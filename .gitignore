@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+
+# Большие исходные данные (около 3,5 ГБ): восстанавливаются по data/README.md
+data/*
+!data/README.md
+
+# Производные и закрытые данные
+derived/
+private/
+closed/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Секреты
+.env
+*.key
