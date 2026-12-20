@@ -1,0 +1,240 @@
+chain_id: "14"
+source: {file: "MSOM-06-038-R2 Data Set in Excel.xls", sha256: "7ce9541b2d2dfc351ca82ea48c6d7a571539fa5fd6ffd2b111ce13d7f0ab1c47", sheets: ["14_SD", "14_LL"]}
+flags: {relDepth_order_artifact: false, mixed_service_levels: false}
+stages:
+  - {id: "Dist_0001", stage_time: 109.83, stage_cost: 4.66, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 3, stage_time_std: null}
+  - {id: "Dist_0002", stage_time: 67.17, stage_cost: 10.85, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 3, stage_time_std: null}
+  - {id: "Dist_0003", stage_time: 58.0, stage_cost: 5.99, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 3, stage_time_std: null}
+  - {id: "Dist_0004", stage_time: 105.96, stage_cost: 11.67, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 3, stage_time_std: null}
+  - {id: "Dist_0005", stage_time: 49.0, stage_cost: 4.59, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 3, stage_time_std: null}
+  - {id: "Manuf_0001", stage_time: 8.0, stage_cost: 18.17, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Manuf_0002", stage_time: 9.0, stage_cost: 71.62, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Manuf_0003", stage_time: 9.0, stage_cost: 16.16, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Manuf_0004", stage_time: 8.0, stage_cost: 6.92, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Manuf_0005", stage_time: 6.0, stage_cost: 12.59, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Manuf_0006", stage_time: 6.0, stage_cost: 19.55, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Manuf_0007", stage_time: 6.0, stage_cost: 17.06, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Manuf_0008", stage_time: 9.0, stage_cost: 18.18, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Manuf_0009", stage_time: 9.0, stage_cost: 14.47, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0001", stage_time: 0.0, stage_cost: 0.0, avg_demand: 317.08, std_dev_demand: 0.49, service_level: 0.96, max_service_time: 1.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0002", stage_time: 5.67, stage_cost: 0.34, avg_demand: 32.0, std_dev_demand: 0.56, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0003", stage_time: 2.88, stage_cost: 0.21, avg_demand: 5.33, std_dev_demand: 0.53, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0004", stage_time: 4.32, stage_cost: 0.19, avg_demand: 12.05, std_dev_demand: 0.43, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0005", stage_time: 3.8, stage_cost: 0.14, avg_demand: 14.46, std_dev_demand: 0.42, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0006", stage_time: 2.9, stage_cost: 0.22, avg_demand: 30.82, std_dev_demand: 0.83, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0007", stage_time: 0.0, stage_cost: 0.0, avg_demand: 656.81, std_dev_demand: 0.92, service_level: 0.96, max_service_time: 1.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0008", stage_time: 4.76, stage_cost: 0.15, avg_demand: 5.35, std_dev_demand: 0.53, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0009", stage_time: 4.38, stage_cost: 0.31, avg_demand: 16.06, std_dev_demand: 0.56, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0010", stage_time: 3.56, stage_cost: 0.22, avg_demand: 25.97, std_dev_demand: 0.49, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0011", stage_time: 0.0, stage_cost: 0.0, avg_demand: 344.8, std_dev_demand: 0.68, service_level: 0.96, max_service_time: 5.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0012", stage_time: 3.36, stage_cost: 0.19, avg_demand: 11.5, std_dev_demand: 0.53, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0013", stage_time: 0.0, stage_cost: 0.0, avg_demand: 145.87, std_dev_demand: 1.29, service_level: 0.96, max_service_time: 4.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0014", stage_time: 4.65, stage_cost: 0.24, avg_demand: 10.74, std_dev_demand: 0.5, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0015", stage_time: 3.39, stage_cost: 0.25, avg_demand: 16.31, std_dev_demand: 0.42, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0016", stage_time: 5.32, stage_cost: 0.13, avg_demand: 4.0, std_dev_demand: 0.61, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0017", stage_time: 2.57, stage_cost: 0.14, avg_demand: 15.57, std_dev_demand: 0.55, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0018", stage_time: 3.77, stage_cost: 0.25, avg_demand: 12.0, std_dev_demand: 0.58, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0019", stage_time: 4.05, stage_cost: 0.23, avg_demand: 46.99, std_dev_demand: 0.43, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0020", stage_time: 0.0, stage_cost: 0.0, avg_demand: 1942.44, std_dev_demand: 0.17, service_level: 0.96, max_service_time: 5.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0021", stage_time: 6.1, stage_cost: 0.25, avg_demand: 33.0, std_dev_demand: 0.48, service_level: 0.96, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0022", stage_time: 0.0, stage_cost: 0.0, avg_demand: 171.78, std_dev_demand: 7.42, service_level: 0.96, max_service_time: 4.0, rel_depth: 1, stage_time_std: null}
+  - {id: "Retail_0023", stage_time: 0.0, stage_cost: 0.0, avg_demand: 26.0, std_dev_demand: 1.31, service_level: 0.96, max_service_time: 3.0, rel_depth: 1, stage_time_std: null}
+  - {id: "Retail_0024", stage_time: 0.0, stage_cost: 0.0, avg_demand: 125.64, std_dev_demand: 10.3, service_level: 0.96, max_service_time: 6.0, rel_depth: 1, stage_time_std: null}
+  - {id: "Retail_0025", stage_time: 0.0, stage_cost: 0.0, avg_demand: 0.51, std_dev_demand: 7.31, service_level: 0.96, max_service_time: 4.0, rel_depth: 1, stage_time_std: null}
+  - {id: "Retail_0026", stage_time: 0.0, stage_cost: 0.0, avg_demand: 206.04, std_dev_demand: 4.39, service_level: 0.96, max_service_time: 2.0, rel_depth: 1, stage_time_std: null}
+  - {id: "Retail_0027", stage_time: 0.0, stage_cost: 0.0, avg_demand: 31.0, std_dev_demand: 0.48, service_level: 0.96, max_service_time: 1.0, rel_depth: 1, stage_time_std: null}
+  - {id: "Retail_0028", stage_time: 0.0, stage_cost: 0.0, avg_demand: 128.82, std_dev_demand: 7.61, service_level: 0.96, max_service_time: 1.0, rel_depth: 1, stage_time_std: null}
+  - {id: "Retail_0029", stage_time: 0.0, stage_cost: 0.0, avg_demand: 65.07, std_dev_demand: 7.6, service_level: 0.96, max_service_time: 5.0, rel_depth: 1, stage_time_std: null}
+  - {id: "Retail_0030", stage_time: 0.0, stage_cost: 0.0, avg_demand: 289.22, std_dev_demand: 7.19, service_level: 0.96, max_service_time: 1.0, rel_depth: 1, stage_time_std: null}
+  - {id: "Retail_0031", stage_time: 0.0, stage_cost: 0.0, avg_demand: 51.73, std_dev_demand: 7.73, service_level: 0.96, max_service_time: 5.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0032", stage_time: 0.0, stage_cost: 0.0, avg_demand: 46.01, std_dev_demand: 9.46, service_level: 0.96, max_service_time: 1.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0033", stage_time: 0.0, stage_cost: 0.0, avg_demand: 47.22, std_dev_demand: 6.19, service_level: 0.96, max_service_time: 1.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0034", stage_time: 0.0, stage_cost: 0.0, avg_demand: 68.73, std_dev_demand: 12.64, service_level: 0.96, max_service_time: 6.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0035", stage_time: 0.0, stage_cost: 0.0, avg_demand: 39.0, std_dev_demand: 0.95, service_level: 0.96, max_service_time: 0.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0036", stage_time: 0.0, stage_cost: 0.0, avg_demand: 27.0, std_dev_demand: 1.04, service_level: 0.96, max_service_time: 0.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0037", stage_time: 0.0, stage_cost: 0.0, avg_demand: 26.0, std_dev_demand: 0.88, service_level: 0.96, max_service_time: 6.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0038", stage_time: 0.0, stage_cost: 0.0, avg_demand: 41.0, std_dev_demand: 0.63, service_level: 0.96, max_service_time: 3.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0039", stage_time: 0.0, stage_cost: 0.0, avg_demand: 50.07, std_dev_demand: 8.86, service_level: 0.96, max_service_time: 6.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0040", stage_time: 0.0, stage_cost: 0.0, avg_demand: 58.64, std_dev_demand: 4.31, service_level: 0.96, max_service_time: 1.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0041", stage_time: 0.0, stage_cost: 0.0, avg_demand: 43.44, std_dev_demand: 5.01, service_level: 0.96, max_service_time: 5.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0042", stage_time: 0.0, stage_cost: 0.0, avg_demand: 72.96, std_dev_demand: 9.15, service_level: 0.96, max_service_time: 3.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0043", stage_time: 0.0, stage_cost: 0.0, avg_demand: 42.0, std_dev_demand: 0.48, service_level: 0.96, max_service_time: 2.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0044", stage_time: 0.0, stage_cost: 0.0, avg_demand: 23.0, std_dev_demand: 1.57, service_level: 0.96, max_service_time: 4.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0045", stage_time: 0.0, stage_cost: 0.0, avg_demand: 4.33, std_dev_demand: 3.96, service_level: 0.96, max_service_time: 1.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0046", stage_time: 0.0, stage_cost: 0.0, avg_demand: 24.21, std_dev_demand: 1.44, service_level: 0.96, max_service_time: 4.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0047", stage_time: 0.0, stage_cost: 0.0, avg_demand: 47.44, std_dev_demand: 8.92, service_level: 0.96, max_service_time: 6.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0048", stage_time: 0.0, stage_cost: 0.0, avg_demand: 56.24, std_dev_demand: 8.79, service_level: 0.96, max_service_time: 16.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0049", stage_time: 0.0, stage_cost: 0.0, avg_demand: 44.11, std_dev_demand: 6.21, service_level: 0.96, max_service_time: 7.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0050", stage_time: 0.0, stage_cost: 0.0, avg_demand: 111.72, std_dev_demand: 4.57, service_level: 0.96, max_service_time: 3.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0051", stage_time: 0.0, stage_cost: 0.0, avg_demand: 19.0, std_dev_demand: 1.89, service_level: 0.96, max_service_time: 6.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0052", stage_time: 0.0, stage_cost: 0.0, avg_demand: 24.0, std_dev_demand: 0.96, service_level: 0.96, max_service_time: 5.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0053", stage_time: 0.0, stage_cost: 0.0, avg_demand: 18.0, std_dev_demand: 1.94, service_level: 0.96, max_service_time: 4.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0054", stage_time: 0.0, stage_cost: 0.0, avg_demand: 22.0, std_dev_demand: 1.32, service_level: 0.96, max_service_time: 1.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0055", stage_time: 0.0, stage_cost: 0.0, avg_demand: 57.19, std_dev_demand: 8.04, service_level: 0.96, max_service_time: 5.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0056", stage_time: 0.0, stage_cost: 0.0, avg_demand: 32.58, std_dev_demand: 11.31, service_level: 0.96, max_service_time: 2.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0057", stage_time: 0.0, stage_cost: 0.0, avg_demand: 28.13, std_dev_demand: 8.94, service_level: 0.96, max_service_time: 4.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0058", stage_time: 0.0, stage_cost: 0.0, avg_demand: 98.37, std_dev_demand: 5.6, service_level: 0.96, max_service_time: 2.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0059", stage_time: 0.0, stage_cost: 0.0, avg_demand: 36.04, std_dev_demand: 10.12, service_level: 0.96, max_service_time: 3.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0060", stage_time: 0.0, stage_cost: 0.0, avg_demand: 18.12, std_dev_demand: 5.27, service_level: 0.96, max_service_time: 6.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0061", stage_time: 0.0, stage_cost: 0.0, avg_demand: 25.86, std_dev_demand: 7.39, service_level: 0.96, max_service_time: 5.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0062", stage_time: 0.0, stage_cost: 0.0, avg_demand: 17.52, std_dev_demand: 6.84, service_level: 0.96, max_service_time: 5.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0063", stage_time: 0.0, stage_cost: 0.0, avg_demand: 60.6, std_dev_demand: 7.9, service_level: 0.96, max_service_time: 1.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0064", stage_time: 0.0, stage_cost: 0.0, avg_demand: 82.74, std_dev_demand: 8.82, service_level: 0.96, max_service_time: 2.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0065", stage_time: 0.0, stage_cost: 0.0, avg_demand: 114.76, std_dev_demand: 5.23, service_level: 0.96, max_service_time: 4.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0066", stage_time: 0.0, stage_cost: 0.0, avg_demand: 194.99, std_dev_demand: 4.54, service_level: 0.96, max_service_time: 5.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Trans_0001", stage_time: 4.1, stage_cost: 0.94, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 0.8}
+  - {id: "Trans_0002", stage_time: 10.02, stage_cost: 2.79, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 2.16}
+  - {id: "Trans_0003", stage_time: 6.48, stage_cost: 2.05, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.85}
+  - {id: "Trans_0004", stage_time: 3.21, stage_cost: 1.73, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 2.31}
+  - {id: "Trans_0005", stage_time: 4.95, stage_cost: 2.66, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 0.89}
+  - {id: "Trans_0006", stage_time: 11.49, stage_cost: 4.97, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 3.37}
+  - {id: "Trans_0007", stage_time: 6.6, stage_cost: 4.56, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.17}
+  - {id: "Trans_0008", stage_time: 4.73, stage_cost: 1.65, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.9}
+  - {id: "Trans_0009", stage_time: 6.07, stage_cost: 1.83, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.21}
+  - {id: "Trans_0010", stage_time: 14.17, stage_cost: 3.64, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 2.38}
+  - {id: "Trans_0011", stage_time: 7.96, stage_cost: 1.86, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.8}
+  - {id: "Trans_0012", stage_time: 4.47, stage_cost: 1.19, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 2.86}
+  - {id: "Trans_0013", stage_time: 4.08, stage_cost: 1.82, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.52}
+  - {id: "Trans_0014", stage_time: 13.8, stage_cost: 4.53, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 2.24}
+  - {id: "Trans_0015", stage_time: 7.24, stage_cost: 4.27, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.38}
+  - {id: "Trans_0016", stage_time: 3.53, stage_cost: 2.57, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 2.88}
+  - {id: "Trans_0017", stage_time: 4.16, stage_cost: 4.17, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.53}
+  - {id: "Trans_0018", stage_time: 12.49, stage_cost: 8.44999999999999, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 2.46}
+  - {id: "Trans_0019", stage_time: 5.34, stage_cost: 7.94, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.61}
+  - {id: "Trans_0020", stage_time: 3.92, stage_cost: 4.68, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.75}
+  - {id: "Trans_0021", stage_time: 4.35, stage_cost: 2.65, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.28}
+  - {id: "Trans_0022", stage_time: 8.11, stage_cost: 3.53, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 2.45}
+  - {id: "Trans_0023", stage_time: 5.49, stage_cost: 3.29, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.84}
+  - {id: "Trans_0024", stage_time: 5.48, stage_cost: 2.69, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.95}
+  - {id: "Trans_0025", stage_time: 5.9, stage_cost: 1.81, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 0.81}
+  - {id: "Trans_0026", stage_time: 7.78, stage_cost: 2.03, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.78}
+  - {id: "Trans_0027", stage_time: 9.0, stage_cost: 2.43, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.77}
+  - {id: "Trans_0028", stage_time: 3.15, stage_cost: 1.23, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.82}
+  - {id: "Trans_0029", stage_time: 3.4, stage_cost: 3.79, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.73}
+  - {id: "Trans_0030", stage_time: 8.51, stage_cost: 7.93, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.44}
+  - {id: "Trans_0031", stage_time: 8.54, stage_cost: 6.99, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 3.43}
+  - {id: "Trans_0032", stage_time: 3.92, stage_cost: 4.11, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.32}
+  - {id: "Trans_0033", stage_time: 5.94, stage_cost: 2.12, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 1.73}
+  - {id: "Trans_0034", stage_time: 8.2, stage_cost: 2.93, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 3.3}
+  - {id: "Trans_0035", stage_time: 5.83, stage_cost: 1.6, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 0.92}
+  - {id: "Trans_0036", stage_time: 4.5, stage_cost: 1.38, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 2.73}
+arcs:
+  - {source: "Dist_0001", target: "Manuf_0001"}
+  - {source: "Dist_0001", target: "Manuf_0004"}
+  - {source: "Dist_0001", target: "Manuf_0005"}
+  - {source: "Dist_0001", target: "Retail_0001"}
+  - {source: "Dist_0002", target: "Manuf_0002"}
+  - {source: "Dist_0002", target: "Manuf_0004"}
+  - {source: "Dist_0002", target: "Manuf_0005"}
+  - {source: "Dist_0002", target: "Manuf_0006"}
+  - {source: "Dist_0002", target: "Retail_0002"}
+  - {source: "Dist_0002", target: "Retail_0005"}
+  - {source: "Dist_0002", target: "Retail_0006"}
+  - {source: "Dist_0002", target: "Retail_0007"}
+  - {source: "Dist_0002", target: "Retail_0008"}
+  - {source: "Dist_0003", target: "Manuf_0003"}
+  - {source: "Dist_0003", target: "Manuf_0004"}
+  - {source: "Dist_0003", target: "Manuf_0005"}
+  - {source: "Dist_0003", target: "Retail_0003"}
+  - {source: "Dist_0003", target: "Retail_0004"}
+  - {source: "Dist_0003", target: "Retail_0009"}
+  - {source: "Dist_0003", target: "Retail_0010"}
+  - {source: "Dist_0003", target: "Retail_0011"}
+  - {source: "Dist_0004", target: "Manuf_0004"}
+  - {source: "Dist_0004", target: "Manuf_0005"}
+  - {source: "Dist_0004", target: "Manuf_0007"}
+  - {source: "Dist_0004", target: "Retail_0012"}
+  - {source: "Dist_0004", target: "Retail_0013"}
+  - {source: "Dist_0004", target: "Retail_0014"}
+  - {source: "Dist_0004", target: "Retail_0015"}
+  - {source: "Dist_0004", target: "Retail_0016"}
+  - {source: "Dist_0005", target: "Manuf_0004"}
+  - {source: "Dist_0005", target: "Manuf_0005"}
+  - {source: "Dist_0005", target: "Manuf_0008"}
+  - {source: "Dist_0005", target: "Manuf_0009"}
+  - {source: "Dist_0005", target: "Retail_0017"}
+  - {source: "Dist_0005", target: "Retail_0018"}
+  - {source: "Dist_0005", target: "Retail_0019"}
+  - {source: "Dist_0005", target: "Retail_0020"}
+  - {source: "Dist_0005", target: "Retail_0021"}
+  - {source: "Manuf_0001", target: "Retail_0022"}
+  - {source: "Manuf_0001", target: "Trans_0001"}
+  - {source: "Manuf_0001", target: "Trans_0002"}
+  - {source: "Manuf_0001", target: "Trans_0003"}
+  - {source: "Manuf_0001", target: "Trans_0004"}
+  - {source: "Manuf_0002", target: "Retail_0023"}
+  - {source: "Manuf_0002", target: "Trans_0005"}
+  - {source: "Manuf_0002", target: "Trans_0006"}
+  - {source: "Manuf_0002", target: "Trans_0007"}
+  - {source: "Manuf_0002", target: "Trans_0008"}
+  - {source: "Manuf_0003", target: "Retail_0024"}
+  - {source: "Manuf_0003", target: "Trans_0009"}
+  - {source: "Manuf_0003", target: "Trans_0010"}
+  - {source: "Manuf_0003", target: "Trans_0011"}
+  - {source: "Manuf_0003", target: "Trans_0012"}
+  - {source: "Manuf_0004", target: "Retail_0025"}
+  - {source: "Manuf_0004", target: "Trans_0013"}
+  - {source: "Manuf_0004", target: "Trans_0014"}
+  - {source: "Manuf_0004", target: "Trans_0015"}
+  - {source: "Manuf_0004", target: "Trans_0016"}
+  - {source: "Manuf_0005", target: "Retail_0026"}
+  - {source: "Manuf_0005", target: "Trans_0017"}
+  - {source: "Manuf_0005", target: "Trans_0018"}
+  - {source: "Manuf_0005", target: "Trans_0019"}
+  - {source: "Manuf_0005", target: "Trans_0020"}
+  - {source: "Manuf_0006", target: "Retail_0027"}
+  - {source: "Manuf_0006", target: "Trans_0021"}
+  - {source: "Manuf_0006", target: "Trans_0022"}
+  - {source: "Manuf_0006", target: "Trans_0023"}
+  - {source: "Manuf_0006", target: "Trans_0024"}
+  - {source: "Manuf_0007", target: "Retail_0028"}
+  - {source: "Manuf_0007", target: "Trans_0025"}
+  - {source: "Manuf_0007", target: "Trans_0026"}
+  - {source: "Manuf_0007", target: "Trans_0027"}
+  - {source: "Manuf_0007", target: "Trans_0028"}
+  - {source: "Manuf_0008", target: "Retail_0029"}
+  - {source: "Manuf_0008", target: "Trans_0029"}
+  - {source: "Manuf_0008", target: "Trans_0030"}
+  - {source: "Manuf_0008", target: "Trans_0031"}
+  - {source: "Manuf_0008", target: "Trans_0032"}
+  - {source: "Manuf_0009", target: "Retail_0030"}
+  - {source: "Manuf_0009", target: "Trans_0033"}
+  - {source: "Manuf_0009", target: "Trans_0034"}
+  - {source: "Manuf_0009", target: "Trans_0035"}
+  - {source: "Manuf_0009", target: "Trans_0036"}
+  - {source: "Trans_0001", target: "Retail_0031"}
+  - {source: "Trans_0002", target: "Retail_0032"}
+  - {source: "Trans_0003", target: "Retail_0033"}
+  - {source: "Trans_0004", target: "Retail_0034"}
+  - {source: "Trans_0005", target: "Retail_0035"}
+  - {source: "Trans_0006", target: "Retail_0036"}
+  - {source: "Trans_0007", target: "Retail_0037"}
+  - {source: "Trans_0008", target: "Retail_0038"}
+  - {source: "Trans_0009", target: "Retail_0039"}
+  - {source: "Trans_0010", target: "Retail_0040"}
+  - {source: "Trans_0011", target: "Retail_0041"}
+  - {source: "Trans_0012", target: "Retail_0042"}
+  - {source: "Trans_0013", target: "Retail_0043"}
+  - {source: "Trans_0014", target: "Retail_0044"}
+  - {source: "Trans_0015", target: "Retail_0045"}
+  - {source: "Trans_0016", target: "Retail_0046"}
+  - {source: "Trans_0017", target: "Retail_0047"}
+  - {source: "Trans_0018", target: "Retail_0048"}
+  - {source: "Trans_0019", target: "Retail_0049"}
+  - {source: "Trans_0020", target: "Retail_0050"}
+  - {source: "Trans_0021", target: "Retail_0051"}
+  - {source: "Trans_0022", target: "Retail_0052"}
+  - {source: "Trans_0023", target: "Retail_0053"}
+  - {source: "Trans_0024", target: "Retail_0054"}
+  - {source: "Trans_0025", target: "Retail_0055"}
+  - {source: "Trans_0026", target: "Retail_0056"}
+  - {source: "Trans_0027", target: "Retail_0057"}
+  - {source: "Trans_0028", target: "Retail_0058"}
+  - {source: "Trans_0029", target: "Retail_0059"}
+  - {source: "Trans_0030", target: "Retail_0060"}
+  - {source: "Trans_0031", target: "Retail_0061"}
+  - {source: "Trans_0032", target: "Retail_0062"}
+  - {source: "Trans_0033", target: "Retail_0063"}
+  - {source: "Trans_0034", target: "Retail_0064"}
+  - {source: "Trans_0035", target: "Retail_0065"}
+  - {source: "Trans_0036", target: "Retail_0066"}

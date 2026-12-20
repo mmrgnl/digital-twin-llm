@@ -1,0 +1,63 @@
+chain_id: "05"
+source: {file: "MSOM-06-038-R2 Data Set in Excel.xls", sha256: "7ce9541b2d2dfc351ca82ea48c6d7a571539fa5fd6ffd2b111ce13d7f0ab1c47", sheets: ["05_SD", "05_LL"]}
+flags: {relDepth_order_artifact: false, mixed_service_levels: false}
+stages:
+  - {id: "Dist_0001", stage_time: 1.0, stage_cost: 2.47, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Manuf_0001", stage_time: 1.0, stage_cost: 0.87, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 3, stage_time_std: null}
+  - {id: "Manuf_0002", stage_time: 2.05, stage_cost: 2.74, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 0.8046738469715541}
+  - {id: "Manuf_0003", stage_time: 2.05, stage_cost: 2.39, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 0.8046738469715541}
+  - {id: "Manuf_0004", stage_time: 2.05, stage_cost: 1.59, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 0.8046738469715541}
+  - {id: "Manuf_0005", stage_time: 2.05, stage_cost: 2.87, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 1, stage_time_std: 0.8046738469715541}
+  - {id: "Part_0001", stage_time: 38.0, stage_cost: 0.8, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 4, stage_time_std: 4.58257569495584}
+  - {id: "Part_0002", stage_time: 34.55, stage_cost: 1.24, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 4, stage_time_std: 1.6874537030686205}
+  - {id: "Part_0003", stage_time: 14.0, stage_cost: 1.2, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 4, stage_time_std: null}
+  - {id: "Part_0004", stage_time: 33.75, stage_cost: 0.85, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 4, stage_time_std: 2.165063509461097}
+  - {id: "Part_0005", stage_time: 33.75, stage_cost: 0.83, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 4, stage_time_std: 2.165063509461097}
+  - {id: "Part_0006", stage_time: 12.0, stage_cost: 1.19, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 4, stage_time_std: null}
+  - {id: "Part_0007", stage_time: 11.75, stage_cost: 1.03, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: 4.82}
+  - {id: "Part_0008", stage_time: 35.0, stage_cost: 14.01, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: 4.23}
+  - {id: "Part_0009", stage_time: 10.0, stage_cost: 1.07, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Part_0010", stage_time: 36.0, stage_cost: 0.83, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: 5.1478150704935}
+  - {id: "Part_0011", stage_time: 10.0, stage_cost: 1.27, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Part_0012", stage_time: 40.2, stage_cost: 17.97, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: 6.17}
+  - {id: "Part_0013", stage_time: 10.0, stage_cost: 0.88, avg_demand: 0.0, std_dev_demand: 0.0, service_level: 0.0, max_service_time: 0.0, rel_depth: 2, stage_time_std: null}
+  - {id: "Retail_0001", stage_time: 5.1, stage_cost: 1.19, avg_demand: 353.0, std_dev_demand: 395.78, service_level: 0.98, max_service_time: 2.0, rel_depth: 0, stage_time_std: 0.3}
+  - {id: "Retail_0002", stage_time: 3.0, stage_cost: 1.45, avg_demand: 482.0, std_dev_demand: 450.28, service_level: 0.98, max_service_time: 2.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0003", stage_time: 2.0, stage_cost: 1.58, avg_demand: 3750.0, std_dev_demand: 2573.63, service_level: 0.98, max_service_time: 2.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0004", stage_time: 3.0, stage_cost: 2.4, avg_demand: 4637.0, std_dev_demand: 3043.73, service_level: 0.98, max_service_time: 2.0, rel_depth: 0, stage_time_std: null}
+  - {id: "Retail_0005", stage_time: 5.1, stage_cost: 1.44, avg_demand: 435.0, std_dev_demand: 458.75, service_level: 0.98, max_service_time: 2.0, rel_depth: 0, stage_time_std: 0.3}
+  - {id: "Retail_0006", stage_time: 5.1, stage_cost: 1.25, avg_demand: 367.0, std_dev_demand: 367.7, service_level: 0.98, max_service_time: 2.0, rel_depth: 0, stage_time_std: 0.3}
+  - {id: "Retail_0007", stage_time: 4.1, stage_cost: 1.59, avg_demand: 2793.0, std_dev_demand: 2048.39, service_level: 0.98, max_service_time: 2.0, rel_depth: 0, stage_time_std: 0.3}
+  - {id: "Retail_0008", stage_time: 3.0, stage_cost: 1.98, avg_demand: 3554.0, std_dev_demand: 3032.27, service_level: 0.98, max_service_time: 2.0, rel_depth: 0, stage_time_std: null}
+arcs:
+  - {source: "Dist_0001", target: "Manuf_0002"}
+  - {source: "Dist_0001", target: "Manuf_0003"}
+  - {source: "Dist_0001", target: "Manuf_0004"}
+  - {source: "Dist_0001", target: "Manuf_0005"}
+  - {source: "Manuf_0001", target: "Dist_0001"}
+  - {source: "Manuf_0002", target: "Retail_0001"}
+  - {source: "Manuf_0002", target: "Retail_0002"}
+  - {source: "Manuf_0003", target: "Retail_0003"}
+  - {source: "Manuf_0003", target: "Retail_0004"}
+  - {source: "Manuf_0004", target: "Retail_0005"}
+  - {source: "Manuf_0004", target: "Retail_0006"}
+  - {source: "Manuf_0005", target: "Retail_0007"}
+  - {source: "Manuf_0005", target: "Retail_0008"}
+  - {source: "Part_0001", target: "Manuf_0001"}
+  - {source: "Part_0002", target: "Manuf_0001"}
+  - {source: "Part_0003", target: "Manuf_0001"}
+  - {source: "Part_0004", target: "Manuf_0001"}
+  - {source: "Part_0005", target: "Manuf_0001"}
+  - {source: "Part_0006", target: "Manuf_0001"}
+  - {source: "Part_0007", target: "Manuf_0002"}
+  - {source: "Part_0008", target: "Manuf_0002"}
+  - {source: "Part_0008", target: "Manuf_0003"}
+  - {source: "Part_0009", target: "Manuf_0003"}
+  - {source: "Part_0010", target: "Manuf_0002"}
+  - {source: "Part_0010", target: "Manuf_0003"}
+  - {source: "Part_0010", target: "Manuf_0004"}
+  - {source: "Part_0010", target: "Manuf_0005"}
+  - {source: "Part_0011", target: "Manuf_0004"}
+  - {source: "Part_0012", target: "Manuf_0004"}
+  - {source: "Part_0012", target: "Manuf_0005"}
+  - {source: "Part_0013", target: "Manuf_0005"}

@@ -56,7 +56,33 @@ data/C_ihtc2024/                   семейство C (ihtc2024.github.io)
 
 ## Команды
 
-Пока кода нет, сборки и тестов нет. Когда появятся, дописать сюда реальные команды (установка окружения, запуск тестов, запуск калибровки). Не придумывать команды заранее.
+Проверено на этапе 0 (2026-12-20):
+
+```
+uv venv --python /usr/local/bin/python3.12 .venv   # создать окружение
+uv sync                                            # поставить зависимости по uv.lock (пакет dtllm editable)
+.venv/bin/python --version                         # 3.12.x
+.venv/bin/pytest -q                                # все тесты
+.venv/bin/pytest -q tests/test_env.py              # проверка окружения
+```
+
+Канон семейства A (этап 1, 2026-12-20):
+
+```
+.venv/bin/python -m dtllm.canon.convert                    # все 38 цепей -> canon/A/chain_NN.yaml (детерминированно)
+.venv/bin/python -m dtllm.canon.convert --chains 01 19 38  # выбранные цепи (--out DIR: другой каталог)
+.venv/bin/pytest -q tests/test_canon.py tests/test_derived.py
+```
+
+Оценщик и калибровка (этап 2, 2026-12-20):
+
+```
+.venv/bin/python -m dtllm.reference.moncayo     # derived/reference/A/moncayo/<группа>/chain_NN.json (152 снимка)
+.venv/bin/python -m dtllm.reference.calibrate   # derived/reference/A/calibration.csv и calibration_summary.json
+.venv/bin/pytest -q tests/test_evaluate.py tests/test_moncayo_reference.py
+```
+
+Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`). Команды точных эталонов появятся на следующих этапах.
 
 ## Как вести документацию
 

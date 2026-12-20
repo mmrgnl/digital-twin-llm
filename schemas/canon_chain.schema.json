@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "canon_chain.schema.json",
+  "title": "Канон цепи поставок семейства A (Willems-38)",
+  "description": "Пропуски в исходных листах заменены нулём (как fillna(0) в main.py); исключение: stage_time_std, пропуск = null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["chain_id", "source", "flags", "stages", "arcs"],
+  "properties": {
+    "chain_id": {"type": "string", "pattern": "^[0-9]{2}$"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "sha256", "sheets"],
+      "properties": {
+        "file": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "sheets": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 2}
+      }
+    },
+    "flags": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["relDepth_order_artifact", "mixed_service_levels"],
+      "properties": {
+        "relDepth_order_artifact": {"type": "boolean"},
+        "mixed_service_levels": {"type": "boolean"}
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "stage_time", "stage_cost", "avg_demand", "std_dev_demand",
+                     "service_level", "max_service_time", "rel_depth", "stage_time_std"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "stage_time": {"type": "number", "minimum": 0},
+          "stage_cost": {"type": "number", "minimum": 0},
+          "avg_demand": {"type": "number", "minimum": 0},
+          "std_dev_demand": {"type": "number", "minimum": 0},
+          "service_level": {"type": "number", "minimum": 0, "maximum": 1},
+          "max_service_time": {"type": "number", "minimum": 0},
+          "rel_depth": {"type": "integer", "minimum": 0},
+          "stage_time_std": {"type": ["number", "null"], "minimum": 0}
+        }
+      }
+    },
+    "arcs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "target"],
+        "properties": {
+          "source": {"type": "string", "minLength": 1},
+          "target": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}
