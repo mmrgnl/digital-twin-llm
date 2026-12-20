@@ -44,7 +44,9 @@ src/dtllm/
     environment.py     среда GSM (модель оценки moncayo | corrected), prompts/system_v1.txt
     baselines.py       общий старт и три локальных поиска (single, block, random_block)
     agent_cli.py       эпизод агента на цепи; experiment.py запуск эксперимента по конфигу
-    paths.py           пути данных A; split/ perturb/ mcp_server/ заглушки этапов 4-5
+    paths.py           пути данных A; mcp_server/ заглушка этапа 5
+    perturb/           возмущённые копии (независимо по стадиям, сырые параметры) и фильтр копий
+    split/             разбиение 38 цепей, копии, эталоны копий, манифест; analysis.py подсчёт H1–H3
 ```
 
 `dtllm.core` не импортирует `dtllm.tasks` и не содержит слов stage/SI/chain/Willems/Moncayo (проверяет `tests/core/test_isolation.py`). Новое семейство (`salbp`, `ihtc`) добавляется как `tasks/<семейство>/` с той же раскладкой. Секреты — только в `.env` (вне Git, шаблон `.env.example`); в промптах, логах и телеметрии ключей быть не должно. Закрытые эталоны и манифест разбиений держать вне этого репозитория или в отдельной закрытой папке (см. ниже).
@@ -121,7 +123,20 @@ uv sync                                            # поставить зави
 .venv/bin/python -m dtllm.tasks.gsm.experiment experiments/gsm/pilot_tune_stub.yaml             # derived/experiments/gsm/<run_id>/
 ```
 
-Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`). Команды следующих этапов появятся позже.
+Возмущённые копии, разбиение, эталоны копий, предрегистрация (этап 4, 2026-12-20; всё в фоне, каждый шаг возобновляемый):
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.split assign        # распределение 38 цепей по частям (печать, без файлов)
+nohup .venv/bin/python -m dtllm.tasks.gsm.split copies --workers 6 --time-limit 300 > log 2>&1 &   # копии с фильтром + эталон moncayo (94 ячейки)
+nohup .venv/bin/python -m dtllm.tasks.gsm.split references --workers 6 --time-limit 300 > log 2>&1 &   # эталон corrected
+.venv/bin/python -m dtllm.tasks.gsm.split summary       # derived/reference/A/perturbed_summary.csv, <closed>/test_summary.csv (для test печатаются только агрегаты)
+.venv/bin/python -m dtllm.tasks.gsm.split finalize      # <closed>/manifest.json, experiments/gsm/split_A.yaml (sha256 манифеста)
+.venv/bin/pytest -q tests/tasks/gsm/test_perturb.py tests/tasks/gsm/test_split.py tests/tasks/gsm/test_analysis.py
+```
+
+Отладка на других каталогах: `--derived-dir DIR`, `--chains 05 07`, `--parts tune test`, `DTLLM_CLOSED_DIR=DIR`. Модули `split`, `perturb`, `analysis` и закрытая папка недоступны агенту (тест изоляции). **Про test в документах и отчётах только агрегаты**, числа по отдельным test-цепям не приводить.
+
+Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`).
 
 ## Как вести документацию
 

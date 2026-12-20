@@ -122,10 +122,15 @@ def _flow(d: dict) -> str:
 
 
 def dump_chain(chain: dict) -> str:
+    src = chain["source"]
+    src_line = (f"source: {_flow(dict(file=src['file'], sha256=src['sha256']))[:-1]}, "
+                f"sheets: [{', '.join(_scalar(s) for s in src['sheets'])}]")
+    if "parent_chain" in src:  # копия этапа 4
+        pert = _flow(dict(version=src["perturbation"]["version"], seed_id=src["perturbation"]["seed_id"]))
+        src_line += f", parent_chain: {_scalar(src['parent_chain'])}, perturbation: {pert}"
     lines = [
         f"chain_id: {_scalar(chain['chain_id'])}",
-        f"source: {_flow(dict(file=chain['source']['file'], sha256=chain['source']['sha256']))[:-1]}, "
-        f"sheets: [{', '.join(_scalar(s) for s in chain['source']['sheets'])}]}}",
+        src_line + "}",
         f"flags: {_flow(chain['flags'])}",
         "stages:",
     ]

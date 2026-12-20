@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "canon_chain.schema.json",
   "title": "Канон цепи поставок семейства A (Willems-38)",
-  "description": "Пропуски в исходных листах заменены нулём (как fillna(0) в main.py); исключение: stage_time_std, пропуск = null.",
+  "description": "Копии (этап 4) имеют chain_id вида cp<8 hex> и поля source.parent_chain, source.perturbation. Пропуски в исходных листах заменены нулём (как fillna(0) в main.py); исключение: stage_time_std, пропуск = null.",
   "type": "object",
   "additionalProperties": false,
   "required": ["chain_id", "source", "flags", "stages", "arcs"],
   "properties": {
-    "chain_id": {"type": "string", "pattern": "^[0-9]{2}$"},
+    "chain_id": {"type": "string", "pattern": "^([0-9]{2}|cp[0-9a-f]{8})$"},
     "source": {
       "type": "object",
       "additionalProperties": false,
@@ -15,7 +15,17 @@
       "properties": {
         "file": {"type": "string"},
         "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-        "sheets": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 2}
+        "sheets": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 2},
+        "parent_chain": {"type": "string", "pattern": "^[0-9]{2}$"},
+        "perturbation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "seed_id"],
+          "properties": {
+            "version": {"type": "string"},
+            "seed_id": {"type": "string", "pattern": "^[0-9a-f]{12}$"}
+          }
+        }
       }
     },
     "flags": {

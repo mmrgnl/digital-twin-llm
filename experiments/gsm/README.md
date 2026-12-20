@@ -29,7 +29,7 @@ derived/experiments/gsm/<run_id>/
 |---|---|
 | `run_id` | имя прогона (буквы, цифры, `.`, `_`, `-`) |
 | `family` | `gsm` |
-| `split` | метка части разбиения (`tune`); сейчас только пометка, манифест появится на этапе 4 |
+| `split` | метка части разбиения (`tune`, `validation`, `control`); пометка, разбиение лежит в `split_A.yaml` |
 | `chains` | номера цепей из `canon/A`, строки (`"01"`) |
 | `eval_models` | `moncayo` и/или `corrected` |
 | `budget` | `max_evaluations`, `max_reads`, `max_model_calls`, `max_seconds`, `max_tokens` |
@@ -44,3 +44,9 @@ derived/experiments/gsm/<run_id>/
 - Закрытая выборка (test) в конфигах не указывается и не читается; пилоты идут только на tune.
 - Правка каркаса после заморозки — новая версия каркаса и новый нетронутый test (см. `CLAUDE.md`).
 - Один эксперимент — один конфиг и один `run_id`; конфиг копируется в каталог прогона.
+
+## Разбиение и копии (этап 4)
+
+`split_A.yaml` — публичный файл разбиения 38 оригиналов: части (`tune`, `validation`, `control`, `test`), публичный seed жеребьёвки, seed-ы и `copy_id` копий tune/validation/control, sha256 манифеста, дата. Список оригиналов test публичен (оригиналы Willems открыты), а копии test, их приватные seed-ы, эталоны и `manifest.json` лежат только в закрытой папке (`DTLLM_CLOSED_DIR`, по умолчанию `~/digital_twin_closed/A`) и в конфигах и логах не упоминаются.
+
+Копии tune/validation/control воспроизводимы и лежат в `derived/canon/A_perturbed/<copy_id>.yaml` (вне git); их эталоны в `derived/reference/A/exact_perturbed/<model>/<copy_id>.json`, сводка `derived/reference/A/perturbed_summary.csv`. Запуск агента на копиях (загрузка по `copy_id`, для test из закрытой папки) появится на этапе 6; сейчас `chains` в конфиге принимает только номера оригиналов. Команды генерации: `CLAUDE.md`, раздел «Команды». Правила: пилоты и подбор каркаса только на tune и validation; test открывается один раз после заморозки (`docs/preregistration_A.md`).
