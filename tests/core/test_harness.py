@@ -1,109 +1,154 @@
+"""Тесты каркаса на игрушечной среде, не связанной ни с одним семейством задач."""
+
 import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 
-from digital_twin_llm.core.harness import PROMPT_VERSION, run_episode
-from digital_twin_llm.core.model import AgentReply, ScriptedStub
-from digital_twin_llm.core.task import Budget
-from digital_twin_llm.tasks.gsm.canon import load_case
-from digital_twin_llm.tasks.gsm.environment import GsmEnvironment
+from dtllm.core.budget import Budget
+from dtllm.core.environment import ToolError, ToolSpec
+from dtllm.core.harness import run_episode
+from dtllm.core.llm.base import AgentReply, ScriptedStub
 
-TOY = Path(__file__).resolve().parents[2] / "canon" / "toy"
-ZERO = {"warehouse": {"si": 0, "s": 0}, "shop": {"si": 0, "s": 0}}
-DELAYED = {"warehouse": {"si": 0, "s": 4}, "shop": {"si": 4, "s": 0}}
-INVALID = {"warehouse": {"si": 0, "s": 4}, "shop": {"si": 0, "s": 0}}
+_NO_ARGS = {"type": "object", "properties": {}, "additionalProperties": False}
 
 
-def _env() -> GsmEnvironment:
-    return GsmEnvironment(load_case(TOY / "warehouse-shop.yaml"))
+class NumberEnv:
+    """Угадать число: оценка |x - 3|, меньше лучше; x < 0 даёт ошибку аргументов."""
 
+    task_id = "number"
+    prompt_version = "number-v1"
 
-class EnvironmentTests(unittest.TestCase):
-    def test_summary_and_neighborhood_without_reference(self) -> None:
-        env = _env()
-        summary = env.summary()
-        self.assertEqual(summary["stages"], 2)
-        self.assertEqual(summary["edge_list"], [["warehouse", "shop"]])
-        self.assertNotIn("optimal", summary)
-        self.assertEqual(env.neighborhood("warehouse")["successors"], ["shop"])
-        with self.assertRaisesRegex(ValueError, "Неизвестная стадия"):
-            env.neighborhood("nobody")
+    def __init__(self) -> None:
+        self._best: tuple[float, dict[str, Any]] | None = None
 
-    def test_propose_updates_current_only_when_feasible(self) -> None:
-        env = _env()
-        start_cost = env.current_solution()["cost"]
-        rejected = env.propose(INVALID)
-        self.assertFalse(rejected["feasible"])
-        self.assertEqual(env.current_solution()["cost"], start_cost)
-        self.assertEqual(rejected["violations"][0]["code"], "edge_service_time")
-        accepted = env.propose(ZERO)
-        self.assertTrue(accepted["feasible"])
-        self.assertEqual(accepted["best_cost"], 5.0)
+    def system_prompt(self) -> str:
+        return "Найди число."
+
+    def brief(self) -> dict[str, Any]:
+        return {"family": "number"}
+
+    def tool_specs(self) -> list[ToolSpec]:
+        return [
+            ToolSpec("look", "Читает условие.", _NO_ARGS, "read"),
+            ToolSpec("guess", "Оценить число x.", {
+                "type": "object", "properties": {"x": {"type": "integer"}},
+                "required": ["x"], "additionalProperties": False,
+            }, "evaluate"),
+            ToolSpec("finish", "Завершить.", _NO_ARGS, "finish"),
+        ]
+
+    def call(self, name: str, arguments: Any) -> dict[str, Any]:
+        if name == "look":
+            return {"hint": "число от 0 до 10"}
+        x = arguments.get("x")
+        if type(x) is not int or x < 0:
+            raise ToolError("x: ожидается целое >= 0.")
+        score = float(abs(x - 3))
+        if self._best is None or score < self._best[0]:
+            self._best = (score, {"x": x})
+        return {"score": score}
+
+    def best(self) -> tuple[float | None, dict[str, Any] | None]:
+        return self._best if self._best is not None else (None, None)
 
 
 class HarnessTests(unittest.TestCase):
-    def test_successful_episode_shows_violation_improvement_and_finish(self) -> None:
+    def test_episode_counts_by_kind_and_returns_best(self) -> None:
         model = ScriptedStub([
-            AgentReply("get_case_summary"),
-            AgentReply("propose_solution", {"stages": INVALID}),
-            AgentReply("propose_solution", {"stages": DELAYED}),
-            AgentReply("propose_solution", {"stages": ZERO}),
+            AgentReply("look"),
+            AgentReply("guess", {"x": 9}),
+            AgentReply("guess", {"x": 4}),
             AgentReply("finish"),
         ])
-        result = run_episode(_env(), model, Budget())
+        result = run_episode(NumberEnv(), model, Budget())
         self.assertEqual(result.stop_reason, "finished")
-        self.assertEqual(result.prompt_version, PROMPT_VERSION)
-        self.assertEqual(result.counters, {
-            "evaluations": 3, "graph_reads": 1, "model_calls": 5, "tokens": 0,
-        })
-        self.assertEqual(result.best_cost, 5.0)
-        self.assertEqual(result.best_candidate, ZERO)
+        self.assertEqual(result.task_id, "number")
+        self.assertEqual(result.prompt_version, "number-v1")
+        self.assertEqual(result.counters, {"evaluations": 2, "reads": 1, "model_calls": 4, "tokens": 0})
+        self.assertEqual((result.best_score, result.best_solution), (1.0, {"x": 4}))
 
-    def test_unknown_tool_and_bad_argument_are_recoverable_errors(self) -> None:
+    def test_bad_arguments_of_evaluate_tool_still_spend_evaluation_budget(self) -> None:
         model = ScriptedStub([
-            AgentReply("nonsense"),
-            AgentReply("get_stage_neighborhood", {"stage_id": 42}),
-            AgentReply("get_stage_neighborhood", {"stage_id": "nobody"}),
+            AgentReply("guess", {"x": "abc"}),
+            AgentReply("guess", {"x": -1}),
+            AgentReply("guess", {"__raw__": "{битый json"}),
         ])
-        result = run_episode(_env(), model, Budget())
-        self.assertEqual(result.stop_reason, "finished")  # сценарий исчерпан → finish
-        self.assertEqual(result.counters["model_calls"], 4)
-        self.assertEqual(result.counters["evaluations"], 0)
+        result = run_episode(NumberEnv(), model, Budget())
+        self.assertEqual(result.counters["evaluations"], 3)
+        self.assertEqual(result.stop_reason, "finished")  # сценарий исчерпан -> finish
+        self.assertEqual((result.best_score, result.best_solution), (None, None))
 
-    def test_malformed_candidate_is_not_counted_as_evaluation(self) -> None:
-        model = ScriptedStub([
-            AgentReply("propose_solution", {"stages": {"warehouse": {"si": "x", "s": 0}}}),
-        ])
-        result = run_episode(_env(), model, Budget())
-        self.assertEqual(result.counters["evaluations"], 0)
+    def test_unknown_tool_is_recoverable_and_spends_only_model_call(self) -> None:
+        model = ScriptedStub([AgentReply("nonsense"), AgentReply(None, raw="текст без вызова")])
+        result = run_episode(NumberEnv(), model, Budget())
+        self.assertEqual(result.counters["model_calls"], 3)
+        self.assertEqual((result.counters["evaluations"], result.counters["reads"]), (0, 0))
 
     def test_evaluation_budget_stops_episode(self) -> None:
-        model = ScriptedStub([AgentReply("propose_solution", {"stages": ZERO})] * 3)
-        result = run_episode(_env(), model, Budget(max_evaluations=1))
+        model = ScriptedStub([AgentReply("guess", {"x": 1})] * 3)
+        result = run_episode(NumberEnv(), model, Budget(max_evaluations=1))
         self.assertEqual(result.stop_reason, "budget_exhausted")
         self.assertEqual(result.counters["evaluations"], 1)
+        self.assertEqual(result.best_score, 2.0)  # без finish засчитывается лучшее решение
 
-    def test_model_call_budget_stops_episode(self) -> None:
-        model = ScriptedStub([AgentReply("get_case_summary")] * 5)
-        result = run_episode(_env(), model, Budget(max_model_calls=2))
+    def test_read_and_model_call_budgets_stop_episode(self) -> None:
+        result = run_episode(NumberEnv(), ScriptedStub([AgentReply("look")] * 5), Budget(max_reads=2))
+        self.assertEqual((result.stop_reason, result.counters["reads"]), ("budget_exhausted", 2))
+        result = run_episode(NumberEnv(), ScriptedStub([AgentReply("look")] * 5), Budget(max_model_calls=2))
+        self.assertEqual((result.stop_reason, result.counters["model_calls"]), ("budget_exhausted", 2))
+
+    def test_token_budget_stops_episode(self) -> None:
+        model = ScriptedStub([AgentReply("look", tokens=60)] * 5)
+        result = run_episode(NumberEnv(), model, Budget(max_tokens=100))
         self.assertEqual(result.stop_reason, "budget_exhausted")
-        self.assertEqual(result.counters["model_calls"], 2)
+        self.assertEqual(result.counters["tokens"], 120)
 
     def test_timeout_stops_before_first_model_call(self) -> None:
-        result = run_episode(_env(), ScriptedStub([]), Budget(max_seconds=0))
-        self.assertEqual(result.stop_reason, "timeout")
-        self.assertEqual(result.counters["model_calls"], 0)
+        result = run_episode(NumberEnv(), ScriptedStub([]), Budget(max_seconds=0))
+        self.assertEqual((result.stop_reason, result.counters["model_calls"]), ("timeout", 0))
 
-    def test_telemetry_is_jsonl_with_start_and_stop(self) -> None:
+    def test_tools_are_passed_to_model(self) -> None:
+        seen = {}
+
+        class Spy:
+            def respond(self, history, tools=None):
+                seen["tools"] = [t["function"]["name"] for t in tools]
+                seen["system"] = history[0]["content"]
+                return AgentReply("finish")
+
+        run_episode(NumberEnv(), Spy(), Budget())
+        self.assertEqual(seen["tools"], ["look", "guess", "finish"])
+        self.assertEqual(seen["system"], "Найди число.")
+
+    def test_environment_without_finish_is_rejected(self) -> None:
+        class NoFinish(NumberEnv):
+            def tool_specs(self):
+                return super().tool_specs()[:2]
+
+        with self.assertRaisesRegex(ValueError, "finish"):
+            run_episode(NoFinish(), ScriptedStub([]), Budget())
+
+    def test_telemetry_is_jsonl_and_new_file_only(self) -> None:
         with TemporaryDirectory() as directory:
-            path = Path(directory) / "episode.jsonl"
-            run_episode(_env(), ScriptedStub([AgentReply("get_case_summary")]),
-                        Budget(), telemetry=path)
+            path = Path(directory) / "sub" / "episode.jsonl"
+            run_episode(NumberEnv(), ScriptedStub([AgentReply("look")]), Budget(), telemetry=path)
             events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
-        self.assertEqual(events[0]["event"], "start")
-        self.assertEqual(events[-1]["event"], "stop")
-        self.assertIn("tool_call", {event["event"] for event in events})
+            self.assertEqual(events[0]["event"], "start")
+            self.assertEqual(events[-1]["event"], "stop")
+            self.assertEqual(events[-1]["reason"], "finished")
+            self.assertIn("tool_call", {event["event"] for event in events})
+            with self.assertRaises(FileExistsError):
+                run_episode(NumberEnv(), ScriptedStub([]), Budget(), telemetry=path)
+
+
+class BudgetTests(unittest.TestCase):
+    def test_validation(self) -> None:
+        for kwargs in ({"max_evaluations": 0}, {"max_reads": -1}, {"max_model_calls": True},
+                       {"max_seconds": float("inf")}, {"max_tokens": 0}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                Budget(**kwargs)
 
 
 if __name__ == "__main__":

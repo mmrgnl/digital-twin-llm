@@ -27,7 +27,27 @@ data/B_salbp/                      семейство B (Scholl 1993, Otto 2013,
 data/C_ihtc2024/                   семейство C (ihtc2024.github.io)
 ```
 
-Код класть в `src/`, тесты в `tests/` (зеркалят структуру `src/`), схемы в `schemas/`, YAML-каноны в `canon/`. Раскладка пакета: `src/digital_twin_llm/core/` — общее ядро (каркас агента, бюджет, телеметрия), `src/digital_twin_llm/tasks/<семейство>/` — свой оценщик, солвер, импорт и базовые линии для каждого семейства (`gsm`, далее `salbp`, `ihtc`). Ядро работает только через интерфейс задачи и не знает о конкретных семействах. Секреты — только в `.env` (вне Git, шаблон `.env.example`); в промптах, логах и телеметрии ключей быть не должно. Закрытые эталоны и манифест разбиений держать вне этого репозитория или в отдельной закрытой папке (см. ниже).
+Код класть в `src/`, тесты в `tests/` (зеркалят структуру `src/`), схемы в `schemas/`, YAML-каноны в `canon/`, эксперименты (конфиги и README) в `experiments/<семейство>/`. Один пакет `dtllm`:
+
+```
+src/dtllm/
+  core/                общее для всех цифровых двойников, без предметных терминов
+    budget.py          Budget, Counters
+    environment.py     протокол среды задачи (brief, tool_specs, call, best), ToolSpec, ToolError
+    harness.py         цикл агента (промпт, ответ модели, инструмент, бюджет, телеметрия)
+    llm/               base.py (AgentModel, ScriptedStub), openai_compat.py (urllib, повторы, .env)
+    telemetry.py       журнал JSONL без ключей
+    config.py          загрузка YAML-конфигов экспериментов, каталог прогона
+    paths.py           REPO_ROOT, DERIVED_DIR, closed_dir()
+  tasks/gsm/           семейство A (цепи поставок): всё про конкретный двойник
+    canon/ model/ reference/ exact/   канон, оценщик, эталоны Moncayo, точный MILP
+    environment.py     среда GSM (модель оценки moncayo | corrected), prompts/system_v1.txt
+    baselines.py       общий старт и три локальных поиска (single, block, random_block)
+    agent_cli.py       эпизод агента на цепи; experiment.py запуск эксперимента по конфигу
+    paths.py           пути данных A; split/ perturb/ mcp_server/ заглушки этапов 4-5
+```
+
+`dtllm.core` не импортирует `dtllm.tasks` и не содержит слов stage/SI/chain/Willems/Moncayo (проверяет `tests/core/test_isolation.py`). Новое семейство (`salbp`, `ihtc`) добавляется как `tasks/<семейство>/` с той же раскладкой. Секреты — только в `.env` (вне Git, шаблон `.env.example`); в промптах, логах и телеметрии ключей быть не должно. Закрытые эталоны и манифест разбиений держать вне этого репозитория или в отдельной закрытой папке (см. ниже).
 
 ## Принятые решения (не пересматривать без нового решения пользователя)
 
@@ -63,32 +83,42 @@ uv venv --python /usr/local/bin/python3.12 .venv   # создать окруже
 uv sync                                            # поставить зависимости по uv.lock (пакет dtllm editable)
 .venv/bin/python --version                         # 3.12.x
 .venv/bin/pytest -q                                # все тесты
-.venv/bin/pytest -q tests/test_env.py              # проверка окружения
+.venv/bin/pytest -q tests/tasks/gsm/test_env.py              # проверка окружения
 ```
 
 Канон семейства A (этап 1, 2026-12-20):
 
 ```
-.venv/bin/python -m dtllm.canon.convert                    # все 38 цепей -> canon/A/chain_NN.yaml (детерминированно)
-.venv/bin/python -m dtllm.canon.convert --chains 01 19 38  # выбранные цепи (--out DIR: другой каталог)
-.venv/bin/pytest -q tests/test_canon.py tests/test_derived.py
+.venv/bin/python -m dtllm.tasks.gsm.canon.convert                    # все 38 цепей -> canon/A/chain_NN.yaml (детерминированно)
+.venv/bin/python -m dtllm.tasks.gsm.canon.convert --chains 01 19 38  # выбранные цепи (--out DIR: другой каталог)
+.venv/bin/pytest -q tests/tasks/gsm/test_canon.py tests/tasks/gsm/test_derived.py
 ```
 
 Оценщик и калибровка (этап 2, 2026-12-20):
 
 ```
-.venv/bin/python -m dtllm.reference.moncayo     # derived/reference/A/moncayo/<группа>/chain_NN.json (152 снимка)
-.venv/bin/python -m dtllm.reference.calibrate   # derived/reference/A/calibration.csv и calibration_summary.json
-.venv/bin/pytest -q tests/test_evaluate.py tests/test_moncayo_reference.py
+.venv/bin/python -m dtllm.tasks.gsm.reference.moncayo     # derived/reference/A/moncayo/<группа>/chain_NN.json (152 снимка)
+.venv/bin/python -m dtllm.tasks.gsm.reference.calibrate   # derived/reference/A/calibration.csv и calibration_summary.json
+.venv/bin/pytest -q tests/tasks/gsm/test_evaluate.py tests/tasks/gsm/test_moncayo_reference.py
 ```
 
 Точный эталон A (этап 3, 2026-12-20):
 
 ```
-.venv/bin/python -m dtllm.exact.run --model both --chains all --time-limit 600 --workers 4   # derived/reference/A/exact/<model>/chain_NN.json (около 55 минут)
-.venv/bin/python -m dtllm.exact.run --model moncayo --chains 16 19 --time-limit 1500          # выборочно (--skip-existing, --no-warm-start)
-.venv/bin/python -m dtllm.exact.summary                                                        # derived/reference/A/exact_summary.csv
-.venv/bin/pytest -q tests/test_exact.py
+.venv/bin/python -m dtllm.tasks.gsm.exact.run --model both --chains all --time-limit 600 --workers 4   # derived/reference/A/exact/<model>/chain_NN.json (около 55 минут)
+.venv/bin/python -m dtllm.tasks.gsm.exact.run --model moncayo --chains 16 19 --time-limit 1500          # выборочно (--skip-existing, --no-warm-start)
+.venv/bin/python -m dtllm.tasks.gsm.exact.summary                                                        # derived/reference/A/exact_summary.csv
+.venv/bin/pytest -q tests/tasks/gsm/test_exact.py
+```
+
+Каркас агента, среда и эксперименты (объединение пакетов, 2026-12-20):
+
+```
+.venv/bin/pytest -q tests/core                                   # ядро: цикл агента, адаптер, изоляция core от tasks
+.venv/bin/pytest -q tests/tasks/gsm/test_environment.py tests/tasks/gsm/test_baselines.py tests/tasks/gsm/test_toy_vectors.py
+.venv/bin/python -m dtllm.tasks.gsm.agent_cli 01 --eval-model corrected --stub                  # эпизод на подставной модели (без API)
+.venv/bin/python -m dtllm.tasks.gsm.agent_cli 07 --model vendor/name:free --evaluations 50      # живая модель (ключ из .env; --url, --user-agent, --request-timeout)
+.venv/bin/python -m dtllm.tasks.gsm.experiment experiments/gsm/pilot_tune_stub.yaml             # derived/experiments/gsm/<run_id>/
 ```
 
 Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`). Команды следующих этапов появятся позже.

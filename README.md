@@ -2,37 +2,27 @@
 
 Исследовательский проект. [Текущий статус](docs/STATUS.md) и [план Willems-MVP](docs/willems-plan.md). Правила работы для Claude Code: [CLAUDE.md](CLAUDE.md).
 
-## Запуск первого стенда
+## Запуск стенда A
 
 В корне проекта, с установленным `uv`:
 
 ```shell
-uv sync --locked --python 3.12
-uv run --locked --offline python -m digital_twin_llm evaluate canon/toy/warehouse-shop.yaml canon/toy/warehouse-shop-start.yaml
-uv run --locked --offline python -m digital_twin_llm evaluate canon/toy/warehouse-shop.yaml canon/toy/warehouse-shop-delayed.yaml
-uv run --locked --offline python -m digital_twin_llm evaluate canon/toy/warehouse-shop.yaml canon/toy/warehouse-shop-invalid.yaml
-uv run --locked --offline python -m unittest discover -s tests -v
+uv sync --python 3.12
+.venv/bin/pytest -q                                                                   # все тесты
+.venv/bin/python -m dtllm.tasks.gsm.agent_cli 01 --eval-model corrected --stub         # эпизод агента на подставной модели, без API
+.venv/bin/python -m dtllm.tasks.gsm.experiment experiments/gsm/pilot_tune_stub.yaml    # пилот по конфигу -> derived/experiments/gsm/<run_id>/
 ```
 
-Для сети «склад → магазин» получатся стоимости `5` и `6,7082039`. Третий кандидат недопустим: склад обещает 4 дня, а магазин рассчитывает на 3. В JSON-ответе у него `feasible: false`, `cost: null` и нарушение `edge_service_time`. Код завершения `0` означает, что JSON-ответ получен; ошибки чтения или формата завершают команду кодом `2`.
+Живая модель: ключ в `.env` (образец `.env.example`), затем `agent_cli 07 --model vendor/name:free` (параметры `--url`, `--user-agent`, `--request-timeout` для Kimi Code и локального llama.cpp). Остальные команды (канон, оценщик, эталоны Moncayo, точный MILP) перечислены в [CLAUDE.md](CLAUDE.md), раздел «Команды».
 
-После установки окружения эти команды работают без сети, API-ключа, внешних архивов или графовой БД. Учебный запуск проверен на Windows с Python 3.12.10, базовые тесты также на Python 3.13.7. Для открытых цепей №01–04 есть отдельная [инструкция калибровки Willems](data/README.md#сверка-открытых-цепей-willems).
+### Структура пакета `dtllm`
 
-### Контракт оценщика GSM
+- `src/dtllm/core/` — общее для всех цифровых двойников: бюджет, протокол среды, цикл агента, адаптеры LLM, телеметрия JSONL, загрузка конфигов. Без предметных терминов.
+- `src/dtllm/tasks/gsm/` — семейство A (цепи поставок, модель гарантированного обслуживания): канон, оценщик в двух моделях (`moncayo`, `corrected`), эталоны Moncayo, точный MILP, среда агента, базовые поиски.
+- `experiments/gsm/` — конфиги и описание экспериментов; результаты пишутся в `derived/experiments/gsm/<run_id>/` (вне git).
+- Подробности: [docs/architecture.md](docs/architecture.md).
 
-- [Канон](schemas/gsm-case.schema.json) (`schema_version: 1`) задаёт неизменяемые стадии и связи; стрелка идёт от поставщика к получателю. [Кандидат](schemas/gsm-candidate.schema.json) с тем же `case_id` задаёт `si` и `s` для каждой стадии. В обоих форматах можно использовать YAML или JSON.
-- Оценщик проверяет целочисленные `SI/S`, пределы обслуживания и условие `S_i ≤ SI_j` на каждой дуге `i → j`. Длительность стадии `T_i` может быть дробной, как на Willems №03. Если `L_i` — сумма длительностей вдоль самого длинного пути до стадии `i` включительно, то `S_i ≤ L_i` и `SI_i ≤ L_i − T_i`; у корня `SI_i = 0`. Дополнительно `N_i = SI_i + T_i − S_i ≥ 0`; необязательный `max_net_lead_time` задаёт верхнюю границу `N_i`.
-- Для допустимого плана стоимость равна сумме `c_i · sqrt(N_i)`. `inventory_cost_coefficient` содержит готовый `c_i`; исходные параметры Willems сохраняются в экспорте канона.
-
-### Независимый эталон
-
-```shell
-uv sync --locked --python 3.12 --extra solver
-uv run --locked --offline --extra solver python -m digital_twin_llm reference canon/toy/warehouse-shop.yaml --time-limit 30
-uv run --locked --offline --extra solver python -m unittest discover -s tests -v
-```
-
-Солвер перебирает значения **целого смещения** `k = SI − S` через MILP: для каждой стадии выбирает одно значение с заранее рассчитанной стоимостью `c_i · sqrt(T_i + k)`. Поэтому дробные длительности не округляются, а между допустимыми значениями корень не аппроксимируется. Кандидат повторно проверяется оценщиком. `OPTIMAL` требует статуса HiGHS и совпадения нижней границы с пересчитанной стоимостью в указанном в JSON допуске; `BKS` сохраняет допустимый план без такого подтверждения. `NO_SOLUTION` означает, что при данном лимите солвер не нашёл кандидата, `NOT_SOLVED` — что модель превысила лимит размера, `INFEASIBLE` — что задача признана недопустимой. Для записи результата без перенаправления вывода есть `--output <новый-файл.json>`.
+В ручных тест-векторах (учебная цепь «склад → магазин», ромб, клиентские пределы) стоимости `5` и `3·sqrt(5) ≈ 6,7082` воспроизводятся оценщиком `dtllm` (см. `tests/tasks/gsm/test_toy_vectors.py`). Один из векторов различает модели: план «задержки» допустим в `corrected` и нарушает скрытую границу в `moncayo`.
 
 ## Идея
 
@@ -99,7 +89,7 @@ uv run --locked --offline --extra solver python -m unittest discover -s tests -v
 | `data/` | Скачанные данные семейств A, B, C (около 3,5 ГБ, в git не входят), описание в `data/README.md` |
 | `docs/STATUS.md` | Что сделано и что осталось |
 | `docs/willems-plan.md` | Задачи A-01–A-13, научный протокол и условия закрытой проверки |
-| `canon/`, `schemas/`, `src/`, `tests/` | Учебные данные, схемы, оценщик и проверки |
+| `canon/`, `schemas/`, `src/`, `tests/`, `experiments/` | Канон цепей A, схема канона, пакет `dtllm` (core + tasks/gsm), тесты, конфиги экспериментов |
 
 ## Данные
 

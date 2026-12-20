@@ -5,27 +5,57 @@
 ## Окружение
 
 - Python 3.12 в `.venv` (создаётся `uv venv --python /usr/local/bin/python3.12 .venv`). Зависимости в `pyproject.toml`, lock-файл `uv.lock`. Запуск: `.venv/bin/python`, тесты `.venv/bin/pytest`.
-- Пакет `dtllm` в `src/dtllm/`, тесты в `tests/`, схемы в `schemas/`, канон в `canon/A/`.
-- Производные данные (эталоны, журналы, прогоны) — в `derived/` (вне git). Закрытая часть (манифест test, приватные seed-ы, эталоны закрытых копий) — **вне репозитория**, в `~/digital_twin_closed/A/`. Код читает её путь из переменной окружения `DTLLM_CLOSED_DIR`; агенту и MCP-серверу этот путь не передаётся.
+- Один пакет `dtllm` в `src/dtllm/` (сборка hatchling), тесты в `tests/` (зеркалят `src/`), схемы в `schemas/`, канон в `canon/A/`, эксперименты в `experiments/<семейство>/`.
+- Производные данные (эталоны, журналы, прогоны) — в `derived/` (вне git). Закрытая часть (манифест test, приватные seed-ы, эталоны закрытых копий) — **вне репозитория**, в `~/digital_twin_closed/A/`. Код читает её путь из переменной окружения `DTLLM_CLOSED_DIR` (`dtllm.core.paths.closed_dir()`, папку не создаёт); агенту и MCP-серверу этот путь не передаётся.
 - Исходные данные `data/` только читать.
 - Фактические версии (снимок 2026-12-20, `uv.lock`): Python 3.12.0, highspy 1.16.1, mcp 2.4.0, ortools 9.15.6755, xlrd 2.0.2, pandas 3.1.2, numpy 2.5.5, scipy 1.18.1, networkx 3.7, pyyaml 6.0.5, jsonschema 4.26.0, anthropic 2.23.0, openai 3.74.1, pytest 9.2.0.
 
-## Модули
+## Структура пакета: core + tasks
+
+Принцип: общий каркас в `core/` одинаков для всех цифровых двойников; всё про конкретный двойник (семейство задач) лежит в `tasks/<семейство>/`; каждый эксперимент — в своей папке `experiments/<семейство>/`. `dtllm.core` не импортирует `dtllm.tasks` и не содержит предметных слов (stage, SI, chain, Willems, Moncayo): проверяет `tests/core/test_isolation.py` по исходникам.
 
 | Модуль | Назначение |
 |---|---|
-| `dtllm.paths` | Пути к данным, канону, `derived/`, закрытой папке |
-| `dtllm.canon.convert` | `.xls` Willems → `canon/A/chain_NN.yaml` (+ хэш источника) |
-| `dtllm.canon.load` | Загрузка и проверка канона по `schemas/canon_chain.schema.json` |
-| `dtllm.model.derived` | Производные величины в двух режимах агрегации |
-| `dtllm.model.evaluate` | Оценщик: стоимость, допустимость, нарушения |
-| `dtllm.reference.moncayo` | Парсер логов Gurobi всех групп прогонов → снимки решений |
-| `dtllm.exact.milp` | Точный солвер (HiGHS) в двух моделях |
-| `dtllm.perturb` | Возмущённые копии с seed-ами |
-| `dtllm.split` | Разбиение, манифест с хэшами |
-| `dtllm.mcp_server` | MCP-сервер (`mcp` v2, `MCPServer`, stdio) |
-| `dtllm.agent` | Цикл агента, провайдеры LLM, драйвер для внешнего агента |
-| `dtllm.baselines` | Простые методы без LLM |
+| `dtllm.core.budget` | `Budget` (лимиты: оценки, чтения, вызовы модели, время, токены), `Counters` |
+| `dtllm.core.environment` | Протокол среды `Environment`, `ToolSpec` (имя, описание, JSON Schema, вид `read` / `evaluate` / `finish`), `ToolError` |
+| `dtllm.core.harness` | `run_episode(env, model, budget, telemetry)`: цикл агента, бюджет по видам инструментов, `EpisodeResult` |
+| `dtllm.core.llm.base` | `AgentModel`, `AgentReply`, `ScriptedStub` |
+| `dtllm.core.llm.openai_compat` | `OpenAICompatModel`: urllib, повторы 429/5xx, `.env`, `--url`, `--user-agent`, таймаут запроса; ключ не логируется |
+| `dtllm.core.telemetry` | Журнал JSONL (новый файл на эпизод, поля с ключами маскируются) |
+| `dtllm.core.config` | Загрузка YAML-конфига эксперимента, `Budget` из конфига, `derived/experiments/<семейство>/<run_id>/` |
+| `dtllm.core.paths` | `REPO_ROOT`, `DERIVED_DIR`, `closed_dir()` |
+| `dtllm.tasks.gsm.paths` | Пути данных A (`DATA_A_DIR`, `WILLEMS_XLS`, `CANON_A_DIR`, `SCHEMAS_DIR`) и реэкспорт общих |
+| `dtllm.tasks.gsm.canon.convert` | `.xls` Willems → `canon/A/chain_NN.yaml` (+ хэш источника) |
+| `dtllm.tasks.gsm.canon.load` | Загрузка и проверка канона по `schemas/canon_chain.schema.json` |
+| `dtllm.tasks.gsm.model.derived` | Производные величины в двух режимах агрегации |
+| `dtllm.tasks.gsm.model.evaluate` | Оценщик: стоимость, допустимость, нарушения |
+| `dtllm.tasks.gsm.reference.moncayo` | Парсер логов Gurobi всех групп прогонов → снимки решений |
+| `dtllm.tasks.gsm.reference.calibrate` | Калибровка оценщика по логам |
+| `dtllm.tasks.gsm.exact` | Точный солвер (HiGHS) в двух моделях: `milp`, `run`, `summary` |
+| `dtllm.tasks.gsm.environment` | `GsmEnvironment(chain, model)`: среда агента, реализует протокол core |
+| `dtllm.tasks.gsm.prompts/system_v1.txt` | Системный промпт (без чисел и имён конкретных цепей) |
+| `dtllm.tasks.gsm.baselines` | Общий старт и три локальных поиска (`single`, `block`, `random_block`) с равным бюджетом K |
+| `dtllm.tasks.gsm.agent_cli` | Эпизод агента по номеру цепи и модели оценки |
+| `dtllm.tasks.gsm.experiment` | Запуск эксперимента по YAML-конфигу (специфика A) |
+| `dtllm.tasks.gsm.perturb` | Заглушка этапа 4: возмущения в сырых параметрах канона, seed-ы |
+| `dtllm.tasks.gsm.split` | Заглушка этапа 4: разбиение, манифест с хэшами |
+| `dtllm.tasks.gsm.mcp_server` | Заглушка этапа 5: MCP-сервер (`mcp` v2, `MCPServer`, stdio) |
+
+### Протокол среды (`dtllm.core.environment.Environment`)
+
+- `task_id`, `prompt_version` (свойства); `system_prompt() -> str`;
+- `brief() -> dict`: короткая сводка для первого сообщения агенту (без эталона);
+- `tool_specs() -> list[ToolSpec]`: инструменты задачи; ровно один вида `finish` с именем `finish`;
+- `call(name, arguments) -> dict`: исполнение инструмента; неверные аргументы дают `ToolError`, текст ошибки возвращается агенту;
+- `best() -> (score | None, solution | None)`: лучшее допустимое решение за эпизод.
+
+Вид инструмента определяет счётчик бюджета: `evaluate` списывает `max_evaluations` за **каждый** вызов, в том числе с неверными аргументами и недопустимым решением (правило плана, этап 5); `read` списывает `max_reads`; `finish` ничего не списывает и завершает эпизод. Каждый ответ модели списывает `max_model_calls`, токены из ответа API идут в `max_tokens`. Если эпизод закончился без `finish` (бюджет, время), засчитывается `best()`. Неизвестный инструмент: ошибка в историю, списывается только вызов модели.
+
+Инструменты GSM (имена как у прототипа коллег): `get_case_summary`, `get_stage_neighborhood`, `get_current_solution` (read); `propose_solution` (evaluate; аргумент `stages: {id: {si, s}}`); `finish`. Недопустимое решение: вердикт с нарушениями `{constraint, stage|arc, amount}` и `cost: null`. В сводке стадии: время, коэффициент `coef` модели, клиентский предел, `max_net_lead_time` (только в модели `moncayo`), `max_path_time`.
+
+### Каталог эксперимента
+
+`experiments/<семейство>/README.md` описывает формат конфига; результаты: `derived/experiments/<семейство>/<run_id>/` (`config.yaml`, `agent/`, `baselines/`, `summary.json`). Каталог прогона создаётся заново, существующий не перезаписывается.
 
 ## Канон цепи (`canon/A/chain_NN.yaml`)
 
@@ -44,7 +74,7 @@ arcs:              # в порядке строк листа NN_LL
 
 ## Модель (строго по `main.py`, файл в `data/.../main.py`)
 
-Производные (`dtllm.model.derived`, аргумент `aggregation`):
+Производные (`dtllm.tasks.gsm.model.derived`, аргумент `aggregation`):
 - старт: `cum_cost_j = stage_cost_j`, `cum_std_j = std_dev_demand_j`;
 - `cum_std`: каждой стадии `a` прибавить к каждому предшественнику `p`: `cum_std_p = sqrt(cum_std_p² + cum_std_a²)` (по каждой дуге, с кратностью путей);
 - `cum_cost`: каждой стадии `a` прибавить к каждому преемнику `s`: `cum_cost_s += cum_cost_a`;
@@ -82,7 +112,7 @@ arcs:              # в порядке строк листа NN_LL
 
 - Добавлена зависимость `openpyxl` (чтение `Graphs/instance_description.xlsx`), `pyproject.toml` и `uv.lock` обновлены.
 - Лист `NN_SD` содержит столбцы: `Stage Name, stageCost, relDepth, stageClassification, avgDemand, stdDevDemand, maxServiceTime, serviceLevel, stageTime, stdDev stageTime, stageTime_k, stageTime_%_k (k=1..6), xPosition, yPosition`. В канон попадают поля спецификации; `stage_time_std` = столбец `stdDev stageTime` (пропуск = null, а не 0: у стадий с детерминированным временем разброса нет). Не сохраняются: `stageClassification`, дискретное распределение времени `stageTime_k` и `stageTime_%_k`, `xPosition`, `yPosition`. Классификацию восстанавливает префикс имени стадии.
-- Формат YAML: стадии и дуги — строки во flow-стиле, `source` — одна строка с `sheets`; запись собственным детерминированным писателем (`dtllm.canon.convert.dump_chain`), числа через `repr(float)`.
+- Формат YAML: стадии и дуги — строки во flow-стиле, `source` — одна строка с `sheets`; запись собственным детерминированным писателем (`dtllm.tasks.gsm.canon.convert.dump_chain`), числа через `repr(float)`.
 - `Derived` дополнительно содержит `sinks` (стадии с предшественниками и без преемников, как `stage_no_successor` в `main.py`); `z` берётся по ним. Порядок топологического обхода: алгоритм Кана, среди готовых стадий первая по строкам листа.
 - `main.py` берёт стадии по номеру строки для первых `G.number_of_nodes()` строк; в данных все стадии имеют дуги, поэтому расхождения нет (проверено тестом на всех 38 цепях).
 - Загрузчик дополнительно проверяет: нет петель, флаги в каноне совпадают с пересчитанными из данных.
@@ -99,10 +129,20 @@ arcs:              # в порядке строк листа NN_LL
 
 ## Фактические отличия от спецификации (этап 3, 2026-12-20)
 
-- Точный MILP `dtllm.exact.milp.solve(chain, model, time_limit, mip_rel_gap=1e-9, warm_start=None, max_vars=3_000_000)`: HiGHS 1.16.1 через `highspy` (один поток на задачу, `mip_feasibility_tolerance=1e-9`, `mip_abs_gap=1e-9`). Формулировка точная, без кусочно-линейного приближения: переменные `S_j`, `SI_j` (только у стадий с предшественниками) целые; one-hot бинарные `y[j,k]` по значениям `tau = T_j + k`, `k` целое, `tau >= 0`; стоимость `coef_j * sqrt(tau) * y`; связь `SI_j + T_j - S_j = sum tau*y`; дуги `S_i <= SI_j`; `S_j <= max_service_time_j` у стадий без преемников. Верхняя граница `tau`: у источников `T`, у остальных `max_time - T` (moncayo) или `max_time` (corrected). `coef` и `max_time` берутся из `compute_derived` с агрегацией модели.
+- Точный MILP `dtllm.tasks.gsm.exact.milp.solve(chain, model, time_limit, mip_rel_gap=1e-9, warm_start=None, max_vars=3_000_000)`: HiGHS 1.16.1 через `highspy` (один поток на задачу, `mip_feasibility_tolerance=1e-9`, `mip_abs_gap=1e-9`). Формулировка точная, без кусочно-линейного приближения: переменные `S_j`, `SI_j` (только у стадий с предшественниками) целые; one-hot бинарные `y[j,k]` по значениям `tau = T_j + k`, `k` целое, `tau >= 0`; стоимость `coef_j * sqrt(tau) * y`; связь `SI_j + T_j - S_j = sum tau*y`; дуги `S_i <= SI_j`; `S_j <= max_service_time_j` у стадий без преемников. Верхняя граница `tau`: у источников `T`, у остальных `max_time - T` (moncayo) или `max_time` (corrected). `coef` и `max_time` берутся из `compute_derived` с агрегацией модели.
 - Модели различаются не только скрытой границей, но и коэффициентами (агрегация `moncayo` против `topological`). Поэтому стоимости двух моделей на цепях 19, 23, 24 и, возможно, других несравнимы напрямую, а «corrected <= moncayo по стоимости» выполняется не всегда (например, цепь 32: 307968 против 288120, обе модели не закрыты за лимит).
 - Проверка: каждое найденное решение (включая лучшее при `TIME_LIMIT`) проходит `evaluate` в той же модели; `feasible=False` или расхождение стоимости более `1e-6` относительной вызывает `ExactError`. В результате `cost` это стоимость оценщика.
 - Результат `ExactResult`: `status` (`OPTIMAL`, `TIME_LIMIT`, `INFEASIBLE`, `NOT_ATTEMPTED`), `cost`, `best_bound`, `gap = (cost - bound)/cost`, `S`, `SI`, `runtime`, `n_vars`, `highs_version`, `reason`, `warm_start_used`. `NOT_ATTEMPTED` возвращается без построения модели, если число переменных больше порога (в прогоне ни разу не сработало: максимум около 134 тыс. переменных).
 - Warm start: решение Moncayo 35min (`setSolution`), включено по умолчанию в CLI (`--no-warm-start` отключает), на корректность не влияет (тест). Файл эталона содержит `warm_start_used`.
-- CLI `dtllm.exact.run` пишет `derived/reference/A/exact/<model>/chain_NN.json` (поля `ExactResult` плюс `chain_id`, `n_stages`, `time_limit`, `snapshot_date`, `solver`). `dtllm.exact.summary` пишет `derived/reference/A/exact_summary.csv`. Признак «доказанно оптимально по H1» это `status_moncayo == OPTIMAL` и `|rel_gap_moncayo| <= 1e-6`; тривиальность это `OPTIMAL` и стоимость `S=SI=0` совпадает с оптимумом (допуск 1e-9).
+- CLI `dtllm.tasks.gsm.exact.run` пишет `derived/reference/A/exact/<model>/chain_NN.json` (поля `ExactResult` плюс `chain_id`, `n_stages`, `time_limit`, `snapshot_date`, `solver`). `dtllm.tasks.gsm.exact.summary` пишет `derived/reference/A/exact_summary.csv`. Признак «доказанно оптимально по H1» это `status_moncayo == OPTIMAL` и `|rel_gap_moncayo| <= 1e-6`; тривиальность это `OPTIMAL` и стоимость `S=SI=0` совпадает с оптимумом (допуск 1e-9).
 - Лимиты в снимке: 600 с на задачу для всех цепей; цепи 16 и 19 в модели moncayo пересчитаны с лимитом 1500 с (при 600 с были `TIME_LIMIT`, на 1500 с `OPTIMAL`). Время решения зависит от машины (8 ядер, 4 задачи параллельно).
+
+## Фактические отличия от спецификации (объединение пакетов, 2026-12-20)
+
+- Пакет коллег `digital_twin_llm` удалён; `dtllm` получил структуру `core/` + `tasks/gsm/`. Модули `canon`, `model`, `reference`, `exact` перенесены в `tasks/gsm/` без изменения логики (канон `canon/A` не изменился, снимки Moncayo и точные эталоны на цепях 01 и 07 совпадают с `derived/reference/A/`). Пути данных A вынесены в `tasks/gsm/paths.py`, общие пути — в `core/paths.py`.
+- Из прототипа коллег перенесены: бюджет (`core/budget.py`, поле `max_graph_reads` стало `max_reads`), цикл агента (промпт, инструменты и вид инструментов приходят от среды), `ScriptedStub`, адаптер OpenAI-совместимого API (логика без изменений; класс назван `OpenAICompatModel`, список инструментов передаётся в `respond`), среда и три локальных поиска (переписаны на `Chain` и `evaluate`, добавлен параметр `model`).
+- Не перенесено: канон/оценщик/кандидаты коллег (`gsm.py`, `canon.py`, схемы `gsm-*.schema.json`), чтение Willems и независимый MILP (`willems.py`, `reference.py`) как дубли `canon.convert`, `model.evaluate`, `exact`; генератор возмущений `perturb_case` (работал на готовых коэффициентах; этап 4 делает возмущения в сырых параметрах канона); CLI `python -m digital_twin_llm`.
+- Изменено правило бюджета: вызов `evaluate`-инструмента с неверными аргументами теперь списывает оценку (у коллег не списывал; правило плана этапа 5). Инструменты чтения списывают бюджет и при ошибке (например, неизвестная стадия).
+- Ручные примеры коллег сохранены как тест-векторы в `tests/tasks/gsm/test_toy_vectors.py` (учебные цепи в формате канона `dtllm` собираются в `tests/tasks/gsm/toy.py`; коэффициент `c_i` у нас выводится из сырых параметров, они подобраны под прежние `c_i`). Стоимости `5` и `3·sqrt(5)`, ромб, клиентские пределы совпали. Расхождение семантики: у коллег граница `max_net_lead_time` задавалась явно и только у архивных цепей, у нас в модели `moncayo` скрытая граница `tau_j <= max_time_j - T_j` действует у всех стадий с предшественниками. Поэтому план «задержки» (`3·sqrt(5)`) допустим в `corrected` и нарушает ровно `hidden_bound` в `moncayo`.
+- Решение агента при инструментах: `stages: {id: {si, s}}` (как у коллег); внутри переводится в формат оценщика `{"S", "SI"}`. Стоимость недопустимого решения агенту не отдаётся (оценщик её считает).
+- Общий старт: нулевые сроки; в модели `moncayo` при нарушении скрытой границы детерминированный ремонт `S` по топологическому порядку. Проверено: допустим на всех 38 цепях в обеих моделях.

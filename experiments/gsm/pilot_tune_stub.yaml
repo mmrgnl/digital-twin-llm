@@ -1,0 +1,23 @@
+# Пилот конвейера на подставной модели: цепь 01 (tune), обе модели оценки.
+# Запуск: .venv/bin/python -m dtllm.tasks.gsm.experiment experiments/gsm/pilot_tune_stub.yaml
+run_id: pilot_tune_stub
+family: gsm
+split: tune        # метка; манифест разбиения появится на этапе 4
+note: "Проверка конвейера без API: подставная модель читает описание цепи и завершает эпизод."
+chains: ["01"]
+eval_models: [moncayo, corrected]
+budget:
+  max_evaluations: 20
+  max_reads: 50
+  max_model_calls: 20
+  max_seconds: 60
+agent:
+  model:
+    kind: stub
+    replies:
+      - {tool: get_case_summary}
+      - {tool: get_current_solution}
+baselines:
+  methods: [single, block, random_block]
+  budget_k: 100
+  seeds: [0]

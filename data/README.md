@@ -31,20 +31,17 @@ SALBP ML dataset. Для ближайшего шага нужен прежде �
 
 ### Сверка открытых цепей Willems
 
-Скачайте архив по [записи Zenodo 8209331](https://zenodo.org/records/8209331). Контрольная сумма из [метаданных Zenodo](https://zenodo.org/api/records/8209331) — MD5 `c64c63be81ea91c8b08e7552ffb1b496`, размер `8 408 809` байт. В PowerShell сумму можно проверить командой `Get-FileHash -Algorithm MD5 <путь-к-zip>`. Распакуйте архив в `data/A_willems38_moncayo/moncayo_gsm_inventory/`. Передайте программе внутренний каталог, в котором находятся `supply_chains_data/` и `sol_gurobi/`:
+Скачайте архив по [записи Zenodo 8209331](https://zenodo.org/records/8209331). Контрольная сумма из [метаданных Zenodo](https://zenodo.org/api/records/8209331) — MD5 `c64c63be81ea91c8b08e7552ffb1b496`, размер `8 408 809` байт. Распакуйте архив в `data/A_willems38_moncayo/moncayo_gsm_inventory/`.
+
+С 2026-12-20 пакет `digital_twin_llm` объединён с `dtllm`; команды `python -m digital_twin_llm willems|reference|evaluate` удалены. Их заменяют (подробности в `CLAUDE.md`, раздел «Команды»):
 
 ```shell
-uv sync --locked --python 3.12 --extra willems --extra solver
-uv run --locked --offline --extra willems --extra solver python -m digital_twin_llm willems "data/A_willems38_moncayo/moncayo_gsm_inventory/LuisMoncayo-Guaranteed-Servive-Time-Inventory-Model-356c3ec" --instance 03
+.venv/bin/python -m dtllm.tasks.gsm.canon.convert --chains 01 02 03 04   # канон цепей -> canon/A
+.venv/bin/python -m dtllm.tasks.gsm.reference.calibrate                   # сверка оценщика с логами Gurobi
+.venv/bin/python -m dtllm.tasks.gsm.exact.run --model both --chains 01 02 03 04 --time-limit 600   # независимый точный MILP
 ```
 
-Калибровка ограничена цепями №01–04 (`tune`). Команда читает два листа и один журнал выбранной цепи. С флагами `--canon --output derived/willems-03.json` она сохраняет канон в новый файл вместо сверки. После создания каталога `derived/` и экспорта канона:
-
-```shell
-uv run --locked --offline --extra willems --extra solver python -m digital_twin_llm reference derived/willems-03.json --time-limit 30 --output derived/willems-03-reference.json
-```
-
-Для других открытых цепей замените `03` на соответствующий номер. Дополнительные архивы B/C, лицензия Gurobi и сервер не нужны.
+Калибровка исторически ограничена цепями №01–04 (`tune`).
 
 **Постановка сверки.** Значения времени сохраняются в исходных единицах листа. Стоимость стадии аккумулируется вперёд по дугам, дисперсия спроса — назад по дугам. Сохраняется правило архивного `main.py`: на ромбе вклад идёт по обоим путям. Коэффициент стадии — `0,2 × квантиль нормального распределения для максимального уровня сервиса среди клиентов × накопленные затраты × корень накопленной дисперсии`. Для стадий с поставщиком включена дополнительная верхняя граница `N_i ≤ L_i − T_i` из архивной постановки Gurobi.
 
