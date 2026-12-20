@@ -1,6 +1,6 @@
 # Статус проекта
 
-Обновлено: 2026-12-21 (этап 4). Правило ведения: при каждом заметном шаге переносить пункт из «Предстоит» в «Сделано» с датой. Рабочий план: [Willems-MVP](willems-plan.md).
+Обновлено: 2026-12-21 (этап 5). Правило ведения: при каждом заметном шаге переносить пункт из «Предстоит» в «Сделано» с датой. Рабочий план: [Willems-MVP](willems-plan.md).
 
 ## Сделано
 
@@ -60,6 +60,7 @@
   - модели различаются коэффициентами, поэтому «corrected ≤ moncayo» по стоимости не общее правило (цепь 32: наоборот, обе не закрыты).
 
 - [x] 2026-12-21. Этап 4 плана: возмущения, разбиение всех 38 цепей, эталоны копий, предрегистрация (код в `tasks/gsm/perturb`, `split`, `analysis`; тесты `test_perturb.py`, `test_split.py`, `test_analysis.py`). `[П]` по прогону:
+- [x] 2026-12-21. Этап 5 плана: MCP-сервер цепей `dtllm.tasks.gsm.mcp_server` (`MCPServer` из `mcp` 2.4.0, stdio, отдельный процесс; аргументы `--canon --model --feedback --tools --budget --log`; инструменты чтения graph/flat, `evaluate`, `evaluate_patch`, `get_current`, `reset`, `best_so_far`, `submit`; бюджет списывается за каждый вызов оценки, включая недопустимые и с неверной схемой; журнал JSONL), общий клиент `dtllm.core.mcp` (`McpEnvironment` для `core/harness`, вид инструмента из `_meta`), драйвер эпизодов `dtllm.core.episodes` (демон, `ctl`, `call`) и обёртка `tasks/gsm/episode_register`. Агенту не отдаются `source`, `parent_chain`, `perturbation`, `seed_id`, `chain_id`, пути (тест); `mcp_server` не импортирует `split`, `perturb`, `reference`, `exact`, `closed_dir` (тест). Тесты: контракт на цепях 01 и 37 во всех режимах, сквозные эпизоды (harness → McpEnvironment → сервер; демон → `call`). Отступления: `best_so_far` при `feedback off` отдаёт последнее допустимое, не лучшее; хук `finalize` в `core/harness.py`. Подробности: `docs/architecture.md`.
   - **Копии:** `perturb_chain` (независимые возмущения `stage_cost`, `std_dev_demand` и `max_service_time` у стадий без преемников, `stage_time`, нейтральные id, перемешивание строк), фильтр копий (а)–(в), до 6 попыток на ячейку. 94 копии: tune 16, validation 16, control 2, test 60. Схема канона расширена (`cp<8 hex>`, `parent_chain`, `perturbation`).
   - **Разбиение** (публичный seed 20261220, принята жеребьёвка 0, `experiments/gsm/split_A.yaml`): tune 8 (01, 02, 03, 04, 05, 14, 28, 37), validation 8 (06, 08, 15, 16, 26, 29, 32, 34), control 2 (13, 31), test 20 (оригиналы публичны: 07, 09, 10, 11, 12, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 30, 33, 35, 36, 38). Оригиналов с `h2_selected`: tune 2, validation 2, control 0, test 11 (всего 15).
   - **Эталоны копий** (MILP HiGHS, лимит 300 с, обе модели; `derived/reference/A/exact_perturbed/`, сводка `perturbed_summary.csv`):
@@ -159,7 +160,7 @@ Job shop (JSPLIB, Taillard, Known-Optima), SimOpt и MABIM (запасы), STARS
 
 ## Следующий шаг
 
-Этап 4 закончен (2026-12-21). Дальше: этап 5 (MCP-обёртка среды; `source` копий агенту не отдавать) и этап 6 (пилоты на tune и validation, выбор базового метода для H3, заморозка `docs/preregistration_A.md`).
+Этапы 4 и 5 закончены (2026-12-21). Дальше: этап 6 (пилоты на tune и validation, выбор базового метода для H3, заморозка `docs/preregistration_A.md`).
 
 Объединение веток (2026-12-20): основа — пакет `dtllm`, код ветки `feat/willems-mvp` переносится в структуру `core/` + `tasks/gsm/`. Дальше этап 4 из `docs/plan_mcp_agent.md` (возмущения, разбиение, предрегистрация) на всех 38 цепях.
 

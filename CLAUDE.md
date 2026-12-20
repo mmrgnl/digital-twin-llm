@@ -134,6 +134,21 @@ nohup .venv/bin/python -m dtllm.tasks.gsm.split references --workers 6 --time-li
 .venv/bin/pytest -q tests/tasks/gsm/test_perturb.py tests/tasks/gsm/test_split.py tests/tasks/gsm/test_analysis.py
 ```
 
+MCP-сервер цепей и драйвер эпизодов (этап 5, 2026-12-21):
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.mcp_server --canon canon/A/chain_01.yaml --model moncayo --feedback on --tools graph --budget 50 --log derived/episodes/ep1.jsonl   # сервер по stdio (его запускает клиент; --log: новый файл)
+.venv/bin/python -m dtllm.core.episodes.daemon --socket /tmp/dtllm-episodes.sock &                      # демон эпизодов (сокет по умолчанию тот же; DTLLM_EPISODES_SOCKET)
+.venv/bin/python -m dtllm.tasks.gsm.episode_register --canon canon/A/chain_01.yaml --model moncayo --feedback on --tools graph --budget 50 --log derived/episodes/ep2.jsonl   # печатает токен
+.venv/bin/python -m dtllm.core.episodes.ctl register --server-cmd '<команда сервера>' [--log PATH]      # то же без обёртки GSM
+.venv/bin/python -m dtllm.core.episodes.call TOKEN tools                                                # агент: список инструментов
+.venv/bin/python -m dtllm.core.episodes.call TOKEN get_summary '{}'                                     # агент: вызов инструмента
+.venv/bin/python -m dtllm.core.episodes.ctl status | close TOKEN | shutdown                              # оркестратор
+.venv/bin/pytest -q tests/core/mcp tests/tasks/gsm/test_mcp_server.py tests/tasks/gsm/test_mcp_e2e.py
+```
+
+Агенту выдаются только токен и команда `call`; путь канона, журналы и `DTLLM_CLOSED_DIR` ему не сообщать. Журнал сервера хранить вне видимости агента.
+
 Отладка на других каталогах: `--derived-dir DIR`, `--chains 05 07`, `--parts tune test`, `DTLLM_CLOSED_DIR=DIR`. Модули `split`, `perturb`, `analysis` и закрытая папка недоступны агенту (тест изоляции). **Про test в документах и отчётах только агрегаты**, числа по отдельным test-цепям не приводить.
 
 Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`).

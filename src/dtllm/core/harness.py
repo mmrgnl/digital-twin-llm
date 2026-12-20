@@ -3,7 +3,9 @@
 Системный промпт и инструменты приходят от среды (`Environment`). Каркас знает только виды
 инструментов: `evaluate` списывает бюджет оценок (каждый вызов, в том числе с неверными
 аргументами и недопустимым решением), `read` списывает бюджет чтений, `finish` завершает
-эпизод. Если агент закончил без `finish` (бюджет, время), засчитывается лучшее решение среды.
+эпизод (если у среды есть метод `finalize`, он вызывается первым, и его `ToolError`
+возвращается агенту без остановки). Если агент закончил без `finish` (бюджет, время),
+засчитывается лучшее решение среды.
 """
 
 import json
@@ -88,6 +90,17 @@ def run_episode(
                 "id": call_id, "name": spec.name, "arguments": dict(reply.arguments),
             }})
             if spec.kind == "finish":
+                # Среда может принять завершение сама (например, MCP-сервер с отправкой решения).
+                finalize = getattr(env, "finalize", None)
+                if callable(finalize):
+                    try:
+                        finalize(reply.arguments)
+                    except ToolError as tool_error:
+                        history.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(
+                            {"error": str(tool_error)}, ensure_ascii=False,
+                        )})
+                        log.log("tool_call", tool=spec.name, kind=spec.kind, ok=False, error=str(tool_error))
+                        continue
                 stop = "finished"
                 break
             if spec.kind == "evaluate":

@@ -40,7 +40,10 @@
 | `dtllm.tasks.gsm.perturb` | Этап 4: `perturb_chain(chain_dict, seed, params)`, `PerturbParams` (с версией), seed-ы, фильтр копий `check_copy` |
 | `dtllm.tasks.gsm.split` | Этап 4 (недоступен агенту): `assign` (разбиение 38 цепей), `pipeline` (копии, эталоны, сводки, манифест), CLI `python -m dtllm.tasks.gsm.split` |
 | `dtllm.tasks.gsm.analysis` | Этап 4: подсчёт H1/H2/H3 по записям прогонов (`RunRecord`, `UnitReference`), критерии и поправка Холма |
-| `dtllm.tasks.gsm.mcp_server` | Заглушка этапа 5: MCP-сервер (`mcp` v2, `MCPServer`, stdio) |
+| `dtllm.core.mcp` | Этап 5: общий MCP-клиент по stdio (`ServerCommand`, `McpConnection`, `SyncMcpClient`) и `McpEnvironment` (протокол среды поверх MCP; вид инструмента из `_meta["dtllm/kind"]` или конфигурации) |
+| `dtllm.core.episodes` | Этап 5: драйвер эпизодов для агентов с одним shell: `daemon`, `ctl`, `call`, `protocol` |
+| `dtllm.tasks.gsm.mcp_server` | Этап 5: MCP-сервер цепей (`mcp` v2, `MCPServer`, stdio): `episode` (логика, бюджет), `tools` (описания), `journal`, `server` (CLI) |
+| `dtllm.tasks.gsm.mcp_command` / `mcp_env` / `episode_register` | Этап 5: команда запуска сервера, `gsm_mcp_environment(...)`, обёртка регистрации эпизода в демоне |
 
 ### Протокол среды (`dtllm.core.environment.Environment`)
 
@@ -57,6 +60,44 @@
 ### Каталог эксперимента
 
 `experiments/<семейство>/README.md` описывает формат конфига; результаты: `derived/experiments/<семейство>/<run_id>/` (`config.yaml`, `agent/`, `baselines/`, `summary.json`). Каталог прогона создаётся заново, существующий не перезаписывается.
+
+### MCP-сервер цепей и драйвер эпизодов (этап 5, 2026-12-21)
+
+Запуск сервера (отдельный процесс, stdio): `python -m dtllm.tasks.gsm.mcp_server --canon PATH --model moncayo|corrected --feedback on|off --tools graph|flat --budget K [--log PATH]`. Сервер читает только один файл канона (оригинал из `canon/A` или копию) и не импортирует `split`, `perturb`, `reference`, `exact`, `analysis`, `closed_dir` (тест по исходникам и по загруженным модулям). Эталоны и `DTLLM_CLOSED_DIR` ему не передаются.
+
+Инструменты (вид в `_meta["dtllm/kind"]`; список зависит от `--tools`):
+
+| Инструмент | Вид | Режим | Что делает |
+|---|---|---|---|
+| `get_summary` | read | оба | число стадий и дуг, источники и стоки (первые 50 id), описание модели и ограничений словами и формулами без чисел цепи (в `moncayo` явно граница `tau_j <= max_time_j - T_j` у стадий с предшественниками, поле `constraint_mode`), обратная связь, бюджет |
+| `list_stages` | read | graph | страницы ≤200, фильтры: `only` (source/sink), `min_depth`/`max_depth` (по `rel_depth`), `id_prefix` |
+| `get_stage(id)` | read | graph | сырые параметры, `max_time`, `coef`, диапазоны `S_range`, `SI_range` (null у источника), `tau_max` (только `moncayo`), флаги источник/сток, число соседей |
+| `get_neighbors(id)` | read | graph | предшественники и преемники |
+| `get_subgraph(id, depth<=3, limit<=200)` | read | graph | узлы с расстоянием и дуги между ними (в обе стороны), флаг `truncated` |
+| `get_instance(offset, limit)` | read | flat | плоский поток: все стадии (`type=stage`, те же поля, что `get_stage`), затем все дуги (`type=arc`), страницы ≤200 |
+| `get_current(offset, limit)` | read | оба | рабочее решение страницами, `solution_id` (null у общего старта) |
+| `reset` | read | оба | рабочее решение = общий старт (`tasks/gsm/baselines.common_start`); бюджет не списывает |
+| `best_so_far` | read | оба | `feedback on`: лучшее оценённое допустимое (id и стоимость); `feedback off`: последнее оценённое допустимое (`basis: last_feasible`), стоимость не отдаётся |
+| `evaluate(S, SI)` | evaluate | оба | полное решение (целые); рабочее решение становится этим кандидатом |
+| `evaluate_patch(changes)` | evaluate | оба | `changes = {id: {"S": int, "SI": int}}` (достаточно одного ключа) поверх рабочего решения; результат становится рабочим решением |
+| `submit(solution_id)` | finish | оба | только id оценённого допустимого решения; после успеха эпизод закрыт |
+
+Правила бюджета K (вызовы `evaluate` и `evaluate_patch`): списывается каждый вызов, включая недопустимые решения, неверные аргументы, неверную схему, неизвестную стадию в патче. Для этого `ChainServer` переопределяет `list_tools` и `call_tool` у `MCPServer`: стандартная проверка схемы отклонила бы неверный вызов до обработчика, не списав бюджет. Исчерпанный бюджет: ответ-ошибка «бюджет исчерпан» (не списывает, журналируется). Чтение и `reset` бюджет сервера не списывают (чтения лимитирует каркас: `max_reads`). После `submit` все инструменты возвращают ошибку «Эпизод закрыт». Ответ `evaluate*`: `solution_id` (`sol1`, `sol2`, ...; получают и недопустимые), `feasible`, `budget_remaining`; при `feedback on` и допустимом решении `cost`; при недопустимом `violations` (до 200: `constraint`, `stage` или `arc`, `amount`, иногда `var`) и `violations_total`, без стоимости; при `feedback off` только допустимо/нет.
+
+Отступление от формулировки плана: при `feedback off` `best_so_far` не может отдавать «лучшее» по стоимости, иначе пара `evaluate` + `best_so_far` превращается в оракул сравнения стоимостей. Отдаётся последнее оценённое допустимое.
+
+Скрыто от агента: `source` (файл Willems, sha256, листы), `parent_chain`, `perturbation`, `seed_id`, `chain_id`, путь и имя файла канона, эталоны, разбиение, закрытая папка. Ответы содержат только параметры самой цепи (id стадий, сырые поля, производные). Тест подставляет канон копии с этими полями и проверяет ответы всех инструментов по ключам и подстрокам.
+
+Журнал JSONL (`--log`, новый файл, существующий не перезаписывается; читает оркестратор, агент пути не знает): `episode_start` (режимы, бюджет, sha256 и путь канона), `call` на каждый вызов (`ts`, `t`, `tool`, `kind`, нормализованные `arguments` с отсортированными ключами, `is_error`, `charged`, `result` как его увидел агент, `budget_remaining`, для оценок ещё `solution_id`, полное `solution` {S, SI}, `internal_cost` в модели сервера и `violations_total`), `episode_end` (`reason`: `submitted`/`closed`, `submitted`, `best_id`, `best_internal_cost`, `evaluations_used`). Стоимость в обеих моделях считает оркестратор по `solution` из журнала; `internal_cost` лишь справка.
+
+`McpEnvironment` (`core/mcp/environment.py`): команда запуска сервера передаётся снаружи (`ServerCommand` или список argv); цикл asyncio идёт в фоновом потоке; инструменты и их вид берутся у сервера (`_meta["dtllm/kind"]`, запасной путь — `kinds` из конфигурации задачи, затем `read_only_hint`); ошибка сервера (`is_error`) становится `ToolError`. Серверный инструмент вида `finish` показывается агенту как `finish` с теми же аргументами (каркас требует имя `finish`). Каркас перед остановкой вызывает необязательный метод среды `finalize(arguments)`; `McpEnvironment.finalize` вызывает серверный `submit`; отказ сервера возвращается агенту как ошибка, эпизод продолжается. `best()` берёт ответ служебного инструмента `best_tool` (для цепей `best_so_far`), снятый до завершения. Сборка для цепей: `tasks.gsm.mcp_env.gsm_mcp_environment(canon, model=, feedback=, tools=, budget=, log=)`, промпт `prompts/system_mcp_v1.txt` (версия `gsm-mcp-system-v1`, предварительный: этап 6 может заменить).
+
+Драйвер эпизодов (`core/episodes`, для агентов с одним shell, например субагентов Claude Code):
+- `python -m dtllm.core.episodes.daemon --socket PATH` держит открытые MCP-сессии; сокет unix, права 0600; путь по умолчанию `/tmp/dtllm-episodes.sock` или переменная `DTLLM_EPISODES_SOCKET`.
+- Оркестратор: `python -m dtllm.core.episodes.ctl register --socket PATH --server-cmd '<команда сервера>' [--log PATH]` печатает токен (`secrets.token_urlsafe(24)`); `ctl close TOKEN`, `ctl status` (короткие необратимые id вместо токенов), `ctl ping`, `ctl shutdown`. `--log` задаёт журнал трафика драйвера (JSONL, токена в нём нет). Для цепей: `python -m dtllm.tasks.gsm.episode_register --canon ... --model ... --feedback ... --tools ... --budget K --log LOG [--socket PATH]`: журнал сервера `LOG`, журнал драйвера `LOG` с суффиксом `.driver.jsonl`.
+- Агент вызывает только `python -m dtllm.core.episodes.call TOKEN tools` (имя, описание, схема, вид каждого инструмента) и `python -m dtllm.core.episodes.call TOKEN <tool> '<json>'`. Ответ: JSON инструмента; ошибка инструмента или демона: `{"error": ...}` и код 1; неверный JSON аргументов: код 2. `call` знает токен и сокет; путь канона, журнала и закрытой папки в его ответах не встречаются (тест). Дочерний сервер получает безопасный минимум окружения (без `DTLLM_CLOSED_DIR`).
+- Протокол демона: одна JSON-строка запроса и ответа по сокету, операции `ping`, `register`, `tools`, `call`, `close`, `status`, `shutdown`. Вызовы одной сессии сериализуются.
+- Ограничение: демон и `call` защищают от случайного раскрытия, а не от злонамеренного агента с shell под тем же пользователем ОС: такой агент способен прочитать командную строку процесса сервера (`ps`) и сам вызвать `ctl register`. Для основных прогонов агент не должен иметь доступа к `ps` и к файлам репозитория помимо `call`, либо демон надо запускать под другим пользователем.
 
 ## Канон цепи (`canon/A/chain_NN.yaml`)
 
@@ -159,3 +200,12 @@ arcs:              # в порядке строк листа NN_LL
 - **Эталоны копий.** Точный MILP в обеих моделях, лимит 300 с, 1 поток на задачу, 6 задач параллельно. «Решение уровня Moncayo» копии = лучшее решение в moncayo; его стоимость в corrected считает оценщик (`level_cost_corrected`); `improvement_corrected = max(0, (level − best_corrected)/level)`; `h2_selected` при значении больше 0,5%.
 - **Изоляция.** Тест `tests/tasks/gsm/test_split.py` разбирает исходники агентских модулей (`core` кроме `paths.py`, `environment`, `baselines`, `agent_cli`, `mcp_server`, `model`, `canon/load`): нельзя имена `closed_dir`, `split`, `perturb`, `analysis`, строки `DTLLM_CLOSED_DIR`, `digital_twin_closed`, `exact_perturbed`, `derived/reference`; а также проверяет, что импорт `environment` и `baselines` не загружает `split` и `perturb`.
 - **Анализ (`analysis.py`).** Формат записи `RunRecord(cluster, unit, method, repeat, eval_model, cost, finished, parse_errors)`; эталон `UnitReference(unit, cluster, ref_moncayo, level_corrected, best_corrected, h2_selected)`. Критерий: односторонний знаково-перестановочный по кластерам (точный при ≤16 кластеров, иначе Монте-Карло), бутстреп-интервал по кластерам, поправка Холма. Функции называются `run_h1`, `run_h2`, `run_h3`, `analyze`.
+
+## Фактические отличия от спецификации (этап 5, 2026-12-21)
+
+- MCP-сервер цепей переопределяет `list_tools` и `call_tool` у `MCPServer` (пакет `mcp` 2.4.0; `FastMCP` переименован в `MCPServer`): декораторы `@tool` проверяют схему до обработчика, что не позволяет списывать бюджет за неверные аргументы. Схемы инструментов объявляются вручную (`tasks/gsm/mcp_server/tools.py`), проверка делается внутри эпизода. Вид инструмента клиент берёт из `_meta["dtllm/kind"]`.
+- `core/harness.py` получил необязательный хук `env.finalize(arguments)` при `finish`; без него поведение прежнее (тесты прежних сред не менялись).
+- `best_so_far` при `feedback off` возвращает последнее допустимое решение, а не лучшее (см. выше).
+- `evaluate` тоже делает оценённое решение рабочим (в плане это сказано только про `evaluate_patch`): так `get_current` всегда показывает последнее оценённое.
+- Нарушения возвращаются при `feedback on` и недопустимом решении; при `feedback off` только `feasible: false`.
+- Для изоляции `core/episodes/daemon.py` разбирает команду без `shlex.split` (имя `split` запрещено тестом изоляции агентских модулей); используется `shlex.shlex(..., whitespace_split=True)`.

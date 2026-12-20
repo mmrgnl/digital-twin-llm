@@ -50,3 +50,19 @@ derived/experiments/gsm/<run_id>/
 `split_A.yaml` — публичный файл разбиения 38 оригиналов: части (`tune`, `validation`, `control`, `test`), публичный seed жеребьёвки, seed-ы и `copy_id` копий tune/validation/control, sha256 манифеста, дата. Список оригиналов test публичен (оригиналы Willems открыты), а копии test, их приватные seed-ы, эталоны и `manifest.json` лежат только в закрытой папке (`DTLLM_CLOSED_DIR`, по умолчанию `~/digital_twin_closed/A`) и в конфигах и логах не упоминаются.
 
 Копии tune/validation/control воспроизводимы и лежат в `derived/canon/A_perturbed/<copy_id>.yaml` (вне git); их эталоны в `derived/reference/A/exact_perturbed/<model>/<copy_id>.json`, сводка `derived/reference/A/perturbed_summary.csv`. Запуск агента на копиях (загрузка по `copy_id`, для test из закрытой папки) появится на этапе 6; сейчас `chains` в конфиге принимает только номера оригиналов. Команды генерации: `CLAUDE.md`, раздел «Команды». Правила: пилоты и подбор каркаса только на tune и validation; test открывается один раз после заморозки (`docs/preregistration_A.md`).
+
+## Агент через MCP (этап 5)
+
+Эпизод агента можно вести не напрямую, а через MCP-сервер цепей (`src/dtllm/tasks/gsm/mcp_server`, отдельный процесс, stdio). Сервер видит один файл канона (оригинал из `canon/A` или копию из `derived/canon/A_perturbed/<copy_id>.yaml`) и не отдаёт агенту `source`, `parent_chain`, `perturbation`, `seed_id`, `chain_id`, путь и имя файла. Параметры эпизода задаются аргументами сервера:
+
+| Параметр | Значения |
+|---|---|
+| `--model` | `moncayo` или `corrected` (модель оценки; в сводке агенту видна только граница `tau_j` словами) |
+| `--feedback` | `on` (стоимость допустимого, нарушения недопустимого) или `off` (только допустимо/нет) |
+| `--tools` | `graph` (список стадий, стадия, соседи, подграф) или `flat` (плоский `get_instance`) |
+| `--budget` | K, число вызовов `evaluate` и `evaluate_patch`; списывается каждый вызов, в том числе недопустимые и с неверными аргументами |
+| `--log` | журнал JSONL эпизода (новый файл): вызовы, оценённые решения, итог; стоимость в обеих моделях считает оркестратор по решению из журнала |
+
+Для моделей с function calling: `gsm_mcp_environment(...)` из `dtllm.tasks.gsm.mcp_env` даёт `McpEnvironment` для `core/harness.run_episode` (контекстный менеджер). Для агентов только с shell (субагенты Claude Code): демон эпизодов, `episode_register` печатает токен, агент работает командой `python -m dtllm.core.episodes.call TOKEN ...`. Команды: `CLAUDE.md`, раздел «Команды»; протокол и правила бюджета: `docs/architecture.md`, раздел «MCP-сервер цепей и драйвер эпизодов».
+
+Цикл «оркестратор → субагент»: запустить демон; для каждого эпизода зарегистрировать (отдельный `--log` на эпизод), передать субагенту токен и текст системного промпта (`prompts/system_mcp_v1.txt`); после завершения `ctl close TOKEN`; затем посчитать стоимость сданного решения (`episode_end.submitted`, решение в записи `call` с этим `solution_id`) в обеих моделях через `model.evaluate` и сравнить с эталоном. Запуск на копиях test (закрытая папка) относится к этапу 7.
