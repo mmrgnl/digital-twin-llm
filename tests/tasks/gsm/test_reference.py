@@ -1,20 +1,20 @@
-import unittest
+﻿import unittest
 from importlib.util import find_spec
 from itertools import product
 from math import sqrt
 from pathlib import Path
 from unittest.mock import patch
 
-from digital_twin_llm.canon import case_from_document, load_case
-from digital_twin_llm.gsm import evaluate
+from digital_twin_llm.tasks.gsm.canon import case_from_document, load_case
+from digital_twin_llm.tasks.gsm.gsm import evaluate
 
-TOY = Path(__file__).resolve().parents[1] / "canon" / "toy"
+TOY = Path(__file__).resolve().parents[3] / "canon" / "toy"
 
 
 @unittest.skipUnless(find_spec("scipy"), "Для тестов солвера нужен --extra solver.")
 class ReferenceTests(unittest.TestCase):
     def setUp(self) -> None:
-        from digital_twin_llm import reference
+        from digital_twin_llm.tasks.gsm import reference
 
         self.reference = reference
         self.limits = reference.ReferenceLimits()

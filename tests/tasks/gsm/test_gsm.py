@@ -1,14 +1,14 @@
-import unittest
+﻿import unittest
 from itertools import product
 from math import sqrt
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from digital_twin_llm.canon import candidate_from_document, case_from_document, load_candidate, load_case
-from digital_twin_llm.gsm import Candidate, ServiceTimes, evaluate
-from digital_twin_llm.willems import SourceStage, moncayo_case_document
+from digital_twin_llm.tasks.gsm.canon import candidate_from_document, case_from_document, load_candidate, load_case
+from digital_twin_llm.tasks.gsm.gsm import Candidate, ServiceTimes, evaluate
+from digital_twin_llm.tasks.gsm.willems import SourceStage, moncayo_case_document
 
-TOY = Path(__file__).resolve().parents[1] / "canon" / "toy"
+TOY = Path(__file__).resolve().parents[3] / "canon" / "toy"
 
 
 class ToyTests(unittest.TestCase):

@@ -7,9 +7,9 @@ from dataclasses import asdict
 from decimal import InvalidOperation
 from pathlib import Path
 
-from .canon import load_candidate, load_case
-from .gsm import evaluate
-from .willems import OPEN_INSTANCES, compare_willems, read_willems
+from .tasks.gsm.canon import load_candidate, load_case
+from .tasks.gsm.gsm import evaluate
+from .tasks.gsm.willems import OPEN_INSTANCES, compare_willems, read_willems
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
             result = asdict(evaluate(load_case(args.case), load_candidate(args.candidate)))
         elif args.command == "reference":
             try:
-                from .reference import ReferenceLimits, solve_reference
+                from .tasks.gsm.reference import ReferenceLimits, solve_reference
             except ImportError as error:
                 raise ValueError("Для расчёта эталона запустите uv с --extra solver.") from error
             limits = ReferenceLimits(time_limit_seconds=args.time_limit, max_choices=args.max_choices)

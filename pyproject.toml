@@ -16,7 +16,13 @@ willems = ["xlrd>=2.0.2,<3"]
 solver = ["scipy>=1.15,<2"]
 
 [tool.setuptools]
-packages = ["digital_twin_llm", "digital_twin_llm.schemas"]
+packages = [
+    "digital_twin_llm",
+    "digital_twin_llm.schemas",
+    "digital_twin_llm.core",
+    "digital_twin_llm.tasks",
+    "digital_twin_llm.tasks.gsm",
+]
 
 [tool.setuptools.package-dir]
 digital_twin_llm = "src/digital_twin_llm"

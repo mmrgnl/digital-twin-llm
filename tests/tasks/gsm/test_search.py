@@ -1,12 +1,12 @@
-import unittest
+﻿import unittest
 from math import sqrt
 from pathlib import Path
 
-from digital_twin_llm.canon import case_from_document, load_case
-from digital_twin_llm.gsm import evaluate
-from digital_twin_llm.search import common_start, local_search, perturb_case
+from digital_twin_llm.tasks.gsm.canon import case_from_document, load_case
+from digital_twin_llm.tasks.gsm.gsm import evaluate
+from digital_twin_llm.tasks.gsm.search import common_start, local_search, perturb_case
 
-TOY = Path(__file__).resolve().parents[1] / "canon" / "toy"
+TOY = Path(__file__).resolve().parents[3] / "canon" / "toy"
 
 
 class PerturbTests(unittest.TestCase):
