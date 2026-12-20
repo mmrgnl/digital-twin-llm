@@ -1,0 +1,5 @@
+schema_version: 1
+case_id: toy_warehouse_shop
+stages:
+  warehouse: {si: 0, s: 0}
+  shop: {si: 0, s: 0}
