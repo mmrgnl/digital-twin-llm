@@ -30,3 +30,4 @@ digital_twin_llm = "src/digital_twin_llm"
 
 [tool.setuptools.package-data]
 "digital_twin_llm.schemas" = ["*.json"]
+"digital_twin_llm.core" = ["prompts/*.txt"]
