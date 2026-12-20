@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Кандидат GSM, версия 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "case_id", "stages"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "case_id": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "stages": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"minLength": 1, "pattern": "\\S"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["si", "s"],
+        "properties": {
+          "si": {"type": "integer", "minimum": 0},
+          "s": {"type": "integer", "minimum": 0}
+        }
+      }
+    }
+  }
+}
