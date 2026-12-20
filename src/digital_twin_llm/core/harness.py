@@ -26,6 +26,45 @@ def _load_prompt() -> str:
     )
 
 
+def tool_schemas() -> list[dict[str, Any]]:
+    """Описания инструментов для API с function calling (OpenAI-совместимые)."""
+    return [
+        {"type": "function", "function": {
+            "name": "get_case_summary",
+            "description": "Полное описание экземпляра: стадии с параметрами и рёбра графа.",
+            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+        }},
+        {"type": "function", "function": {
+            "name": "get_stage_neighborhood",
+            "description": "Предшественники и последователи одной стадии.",
+            "parameters": {"type": "object", "properties": {
+                "stage_id": {"type": "string", "description": "ID стадии из описания экземпляра."},
+            }, "required": ["stage_id"], "additionalProperties": False},
+        }},
+        {"type": "function", "function": {
+            "name": "get_current_solution",
+            "description": "Текущий допустимый план (сроки всех стадий) и его стоимость.",
+            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+        }},
+        {"type": "function", "function": {
+            "name": "propose_solution",
+            "description": "Оценить кандидата: сроки SI и S для КАЖДОЙ стадии, целые >= 0.",
+            "parameters": {"type": "object", "properties": {"stages": {
+                "type": "object",
+                "additionalProperties": {"type": "object", "properties": {
+                    "si": {"type": "integer", "minimum": 0},
+                    "s": {"type": "integer", "minimum": 0},
+                }, "required": ["si", "s"], "additionalProperties": False},
+            }}, "required": ["stages"], "additionalProperties": False},
+        }},
+        {"type": "function", "function": {
+            "name": "finish",
+            "description": "Завершить эпизод, когда улучшений нет или бюджет исчерпан.",
+            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+        }},
+    ]
+
+
 @dataclass(frozen=True)
 class EpisodeResult:
     case_id: str
@@ -112,18 +151,22 @@ def run_episode(
         counters.model_calls += 1
         reply = model.respond(history)
         counters.tokens += reply.tokens
-        history.append({"role": "assistant", "content": reply.raw or reply.tool or ""})
         log("model_reply", tool=reply.tool, tokens=reply.tokens)
         if reply.tool is None or reply.tool not in _TOOLS:
+            history.append({"role": "assistant", "content": reply.raw})
             message = f"Неизвестный инструмент: {reply.tool!r}. Доступны: {sorted(_TOOLS)}."
-            history.append({"role": "tool", "content": message})
+            history.append({"role": "user", "content": message})
             log("tool_error", error=message)
             continue
+        call_id = f"call_{counters.model_calls}"
+        history.append({"role": "assistant", "tool_call": {
+            "id": call_id, "name": reply.tool, "arguments": dict(reply.arguments),
+        }})
         if reply.tool == "finish":
             stop = "finished"
             break
         error, payload = _dispatch(env, reply, counters)
-        history.append({"role": "tool", "content": json.dumps(
+        history.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(
             payload if error is None else {"error": error},
             ensure_ascii=False, default=str,
         )})

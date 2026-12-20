@@ -32,6 +32,17 @@ def main(argv: list[str] | None = None) -> int:
     reference.add_argument("case", type=Path)
     reference.add_argument("--time-limit", type=float, default=30.0, help="Лимит HiGHS в секундах.")
     reference.add_argument("--max-choices", type=int, default=200_000, help="Лимит размера постановки.")
+    agent = commands.add_parser("agent", parents=[output], help="Прогнать эпизод агента через OpenRouter.")
+    agent.add_argument("case", type=Path)
+    agent.add_argument("--model", required=True, help="ID модели OpenRouter, например vendor/name:free.")
+    agent.add_argument("--url", default=None, help="Свой endpoint chat/completions (например, локальный llama.cpp).")
+    agent.add_argument("--api-key", default=None, help="Ключ вместо OPENROUTER_API_KEY из окружения.")
+    agent.add_argument("--evaluations", type=int, default=50, help="Лимит вызовов оценщика.")
+    agent.add_argument("--model-calls", type=int, default=30, help="Лимит вызовов модели.")
+    agent.add_argument("--graph-reads", type=int, default=100, help="Лимит чтений графа.")
+    agent.add_argument("--seconds", type=float, default=600.0, help="Лимит времени эпизода.")
+    agent.add_argument("--max-tokens", type=int, default=None, help="Лимит суммарных токенов.")
+    agent.add_argument("--telemetry", type=Path, default=None, help="Путь к новому файлу телеметрии JSONL.")
     args = parser.parse_args(argv)
 
     try:
@@ -46,6 +57,24 @@ def main(argv: list[str] | None = None) -> int:
             result = asdict(solve_reference(load_case(args.case), limits))
             if result["candidate"] is not None:
                 result["candidate"]["schema_version"] = 1
+        elif args.command == "agent":
+            from .core.harness import run_episode
+            from .core.openrouter import _DEFAULT_URL, OpenRouterModel, load_dotenv
+            from .core.task import Budget
+            from .tasks.gsm.environment import GsmEnvironment
+            load_dotenv()
+            budget = Budget(
+                max_evaluations=args.evaluations, max_graph_reads=args.graph_reads,
+                max_model_calls=args.model_calls, max_seconds=args.seconds,
+                max_tokens=args.max_tokens,
+            )
+            model = OpenRouterModel(
+                args.model, api_key=args.api_key, url=args.url or _DEFAULT_URL,
+            )
+            result = asdict(run_episode(
+                GsmEnvironment(load_case(args.case)), model, budget, telemetry=args.telemetry,
+            ))
+            result["model"] = args.model
         elif args.canon:
             result = read_willems(args.archive, args.instance)
         else:
