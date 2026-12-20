@@ -82,7 +82,16 @@ uv sync                                            # поставить зави
 .venv/bin/pytest -q tests/test_evaluate.py tests/test_moncayo_reference.py
 ```
 
-Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`). Команды точных эталонов появятся на следующих этапах.
+Точный эталон A (этап 3, 2026-12-20):
+
+```
+.venv/bin/python -m dtllm.exact.run --model both --chains all --time-limit 600 --workers 4   # derived/reference/A/exact/<model>/chain_NN.json (около 55 минут)
+.venv/bin/python -m dtllm.exact.run --model moncayo --chains 16 19 --time-limit 1500          # выборочно (--skip-existing, --no-warm-start)
+.venv/bin/python -m dtllm.exact.summary                                                        # derived/reference/A/exact_summary.csv
+.venv/bin/pytest -q tests/test_exact.py
+```
+
+Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`). Команды следующих этапов появятся позже.
 
 ## Как вести документацию
 
