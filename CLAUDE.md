@@ -149,6 +149,20 @@ MCP-сервер цепей и драйвер эпизодов (этап 5, 2026
 
 Агенту выдаются только токен и команда `call`; путь канона, журналы и `DTLLM_CLOSED_DIR` ему не сообщать. Журнал сервера хранить вне видимости агента.
 
+Простые методы и инфраструктура прогонов (этап 6а, 2026-12-21; пилот с моделями не запускался):
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.baselines_tune --date ГГГГ-ММ-ДД --workers 6                 # настройка на tune, проверка на validation: derived/experiments/gsm/baselines_tune/<дата>/ (около 15 минут)
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_tune_example.yaml --run-id ID [--socket PATH]   # демон + эпизоды + манифест (derived/experiments/gsm/ID/episodes.json)
+.venv/bin/python -m dtllm.tasks.gsm.runs.prompt --run-id ID --token TOKEN                         # готовый промпт субагента (шаблон tasks/gsm/prompts/agent_shell_v1.txt)
+.venv/bin/python -m dtllm.tasks.gsm.runs.collect --run-id ID                                      # журналы сервера -> records.jsonl, summary.md
+.venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id ID                      # транскрипты субагентов agent-*.jsonl -> audit.json (недействительные эпизоды)
+.venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_tune_example.yaml --run-id ID --tune-dir derived/experiments/gsm/baselines_tune/<дата>   # простые методы по плану
+.venv/bin/pytest -q tests/tasks/gsm/test_search.py tests/tasks/gsm/test_baselines_tune.py tests/tasks/gsm/test_runs.py
+```
+
+Для test (`part: test` в плане) всё, кроме токенов, пишется в `<closed>/runs/<run_id>/`; не печатать и не копировать оттуда стоимости и эталоны до заморозки. Субагенту выдаётся только промпт из `runs.prompt` (токен и команда `call`).
+
 Отладка на других каталогах: `--derived-dir DIR`, `--chains 05 07`, `--parts tune test`, `DTLLM_CLOSED_DIR=DIR`. Модули `split`, `perturb`, `analysis` и закрытая папка недоступны агенту (тест изоляции). **Про test в документах и отчётах только агрегаты**, числа по отдельным test-цепям не приводить.
 
 Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`).

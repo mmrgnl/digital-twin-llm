@@ -66,3 +66,37 @@ derived/experiments/gsm/<run_id>/
 Для моделей с function calling: `gsm_mcp_environment(...)` из `dtllm.tasks.gsm.mcp_env` даёт `McpEnvironment` для `core/harness.run_episode` (контекстный менеджер). Для агентов только с shell (субагенты Claude Code): демон эпизодов, `episode_register` печатает токен, агент работает командой `python -m dtllm.core.episodes.call TOKEN ...`. Команды: `CLAUDE.md`, раздел «Команды»; протокол и правила бюджета: `docs/architecture.md`, раздел «MCP-сервер цепей и драйвер эпизодов».
 
 Цикл «оркестратор → субагент»: запустить демон; для каждого эпизода зарегистрировать (отдельный `--log` на эпизод), передать субагенту токен и текст системного промпта (`prompts/system_mcp_v1.txt`); после завершения `ctl close TOKEN`; затем посчитать стоимость сданного решения (`episode_end.submitted`, решение в записи `call` с этим `solution_id`) в обеих моделях через `model.evaluate` и сравнить с эталоном. Запуск на копиях test (закрытая папка) относится к этапу 7.
+
+## Прогоны агентов-субагентов и простые методы (этап 6а)
+
+План прогона: YAML (образец `plan_tune_example.yaml`; формат в докстринге `src/dtllm/tasks/gsm/runs/plan.py`): пункты с `part`, `units`, `clusters`, `variants` (V1–V4), `agent_models`, `repeats`, `budget_k`, `eval_models`, `baselines`. Прогон либо целиком открытый (tune, validation, control), либо целиком test.
+
+| Вариант | Инструменты | Обратная связь | Бюджет evaluate |
+|---|---|---|---|
+| V1 | graph | нет | 1 (одна попытка) |
+| V2 | graph | нет | K |
+| V3 | graph | да | K (основной) |
+| V4 | flat | да | K |
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_tune_example.yaml --run-id ID     # демон, эпизоды, манифест
+.venv/bin/python -m dtllm.tasks.gsm.runs.prompt --run-id ID --token TOKEN                            # промпт для субагента
+# ... субагенты Claude Code работают через `python -m dtllm.core.episodes.call TOKEN ...`; после работы:
+.venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts <каталог workflow> --run-id ID
+.venv/bin/python -m dtllm.tasks.gsm.runs.collect --run-id ID
+.venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_tune_example.yaml --run-id ID --tune-dir derived/experiments/gsm/baselines_tune/2026-12-21
+```
+
+```
+derived/experiments/gsm/<run_id>/
+  plan.yaml, episodes.json             план и манифест (у test: токены, варианты, модели агентов, повторы, id элементов)
+  daemon.log                           журнал демона
+  logs/epNNNN.jsonl, .driver.jsonl     журналы сервера и драйвера (у test в закрытой папке)
+  records.jsonl, summary.json/.md      агенты (у test в закрытой папке; в derived только summary_test.json)
+  baseline_records.jsonl               простые методы (у test в закрытой папке)
+  audit.json                           результат аудита транскриптов
+derived/experiments/gsm/baselines_tune/<дата>/   results.csv, summary.csv, selected.json, report.md
+<closed>/runs/<run_id>/                только test: episodes_private.json, logs/, records, сводки
+```
+
+Шаблон промпта субагента: `src/dtllm/tasks/gsm/prompts/agent_shell_v1.txt` (sha256 `d490a7931be21f875a47a0893b5cfa51f5b7e7cc99ea5f27b92d99de5226289d`). Правило аудита: допустима только команда `call` со своим токеном; всё остальное делает эпизод недействительным.
