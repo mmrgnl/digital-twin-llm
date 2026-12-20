@@ -73,7 +73,7 @@ class OpenRouterModel:
 
     def __init__(
         self, model: str, *, api_key: str | None = None, url: str = _DEFAULT_URL,
-        tools: list[dict[str, Any]] | None = None,
+        tools: list[dict[str, Any]] | None = None, user_agent: str | None = None,
         timeout: float = 60.0, max_retries: int = 4, retry_delay: float = 4.0,
     ) -> None:
         self._model = model
@@ -86,6 +86,7 @@ class OpenRouterModel:
             raise ValueError("Параметры повторов должны быть неотрицательными.")
         self._url = url
         self._tools = tools if tools is not None else tool_schemas()
+        self._user_agent = user_agent
         self._timeout = timeout
         self._max_retries = max_retries
         self._retry_delay = retry_delay
@@ -93,6 +94,8 @@ class OpenRouterModel:
     def _post(self, body: dict[str, Any]) -> dict[str, Any]:
         data = json.dumps(body).encode("utf-8")
         headers = {"Authorization": f"Bearer {self._key}", "Content-Type": "application/json"}
+        if self._user_agent is not None:
+            headers["User-Agent"] = self._user_agent
         attempt = 0
         while True:
             req = request.Request(self._url, data=data, headers=headers, method="POST")
@@ -103,6 +106,11 @@ class OpenRouterModel:
                 retriable = http_error.code == 429 or 500 <= http_error.code < 600
                 if not retriable or attempt >= self._max_retries:
                     raise RuntimeError(f"OpenRouter: HTTP {http_error.code} после {attempt + 1} попыток.") from http_error
+                attempt += 1
+                time.sleep(self._retry_delay * attempt)
+            except (error.URLError, TimeoutError) as net_error:
+                if attempt >= self._max_retries:
+                    raise RuntimeError(f"Endpoint недоступен после {attempt + 1} попыток: {net_error}.") from net_error
                 attempt += 1
                 time.sleep(self._retry_delay * attempt)
 

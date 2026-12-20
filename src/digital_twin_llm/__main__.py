@@ -37,6 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     agent.add_argument("--model", required=True, help="ID модели OpenRouter, например vendor/name:free.")
     agent.add_argument("--url", default=None, help="Свой endpoint chat/completions (например, локальный llama.cpp).")
     agent.add_argument("--api-key", default=None, help="Ключ вместо OPENROUTER_API_KEY из окружения.")
+    agent.add_argument("--user-agent", default=None, help="User-Agent для endpoint, которому нужен свой (Kimi).")
+    agent.add_argument("--request-timeout", type=float, default=60.0, help="Таймаут одного запроса к модели, с.")
     agent.add_argument("--evaluations", type=int, default=50, help="Лимит вызовов оценщика.")
     agent.add_argument("--model-calls", type=int, default=30, help="Лимит вызовов модели.")
     agent.add_argument("--graph-reads", type=int, default=100, help="Лимит чтений графа.")
@@ -70,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             model = OpenRouterModel(
                 args.model, api_key=args.api_key, url=args.url or _DEFAULT_URL,
+                user_agent=args.user_agent, timeout=args.request_timeout,
             )
             result = asdict(run_episode(
                 GsmEnvironment(load_case(args.case)), model, budget, telemetry=args.telemetry,

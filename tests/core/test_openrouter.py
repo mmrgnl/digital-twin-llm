@@ -92,6 +92,27 @@ class RetryTests(unittest.TestCase):
         self.assertEqual((reply.tool, reply.raw, reply.tokens), (None, "ok", 3))
         self.assertEqual(len(calls), 2)
 
+    def test_retries_on_network_timeout(self) -> None:
+        from urllib.error import URLError
+
+        class FakeResponse:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return b'{"choices": [{"message": {"content": "ok"}}]}'
+
+        calls = []
+
+        def flaky(req, timeout):
+            calls.append(1)
+            if len(calls) == 1:
+                raise URLError(TimeoutError("timed out"))
+            return FakeResponse()
+
+        with patch("digital_twin_llm.core.openrouter.request.urlopen", flaky):
+            reply = self._model().respond(HISTORY)
+        self.assertEqual(reply.raw, "ok")
+        self.assertEqual(len(calls), 2)
+
     def test_gives_up_after_max_retries(self) -> None:
         def always_limited(req, timeout):
             raise HTTPError(req.full_url, 429, "Too Many Requests", {}, None)
@@ -104,6 +125,23 @@ class RetryTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             with self.assertRaisesRegex(ValueError, "OPENROUTER_API_KEY"):
                 OpenRouterModel("test/model:free")
+
+    def test_user_agent_header_is_sent_when_set(self) -> None:
+        seen = {}
+
+        class FakeResponse:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return b'{"choices": [{"message": {"content": "ok"}}]}'
+
+        def fake_urlopen(req, timeout):
+            seen["ua"] = req.headers.get("User-agent")
+            return FakeResponse()
+
+        model = OpenRouterModel("m", api_key="k", user_agent="opencode/1.0")
+        with patch("digital_twin_llm.core.openrouter.request.urlopen", fake_urlopen):
+            model.respond(HISTORY)
+        self.assertEqual(seen["ua"], "opencode/1.0")
 
     def test_local_server_needs_no_key(self) -> None:
         with patch.dict(os.environ, {}, clear=True):
