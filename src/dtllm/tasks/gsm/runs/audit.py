@@ -630,14 +630,23 @@ def _content_blocks(message: dict) -> list[dict]:
     return [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
 
 
-def first_user_text(records: list[dict]) -> str:
+def initial_user_text(records: list[dict]) -> str:
+    """Все сообщения пользователя до первого ответа модели.
+
+    Среда может поставить перед промптом эпизода служебные сообщения (с 2026-12-22 Claude Code пересылает
+    субагенту запрос пользователя основной сессии), поэтому одного первого сообщения мало.
+    """
+    parts: list[str] = []
     for r in records:
+        if r.get("type") == "assistant":
+            break
         if r.get("type") == "user":
             content = (r.get("message") or {}).get("content")
             if isinstance(content, str):
-                return content
-            return "\n".join(b.get("text", "") for b in _content_blocks(r.get("message") or {}) if b.get("type") == "text")
-    return ""
+                parts.append(content)
+            else:
+                parts += [b.get("text", "") for b in _content_blocks(r.get("message") or {}) if b.get("type") == "text"]
+    return "\n".join(parts)
 
 
 def episode_category(violations: list[dict]) -> str:
@@ -656,7 +665,7 @@ def audit_transcript(path: Path, tokens: set[str], prefixes: dict[str, str] | No
                 records.append(json.loads(line))
             except ValueError:
                 continue
-    prompt = first_user_text(records)
+    prompt = initial_user_text(records)
     found = sorted(t for t in tokens if t in prompt)
     result: dict = {"transcript": path.name, "tool_calls": 0, "violations": [], "own_token": None, "status": "ok",
                     "audit_category": "ok"}

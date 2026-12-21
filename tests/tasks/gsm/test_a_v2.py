@@ -372,3 +372,18 @@ def test_workflow_script_exact_model_ids(tmp_path):
             wf.parse_model_ids(bad)
     js = wf.render_script("r", "A", {"templates": [], "episodes": []})
     assert "model: e.model_id || e.agent_model" in js
+
+
+def test_audit_matches_token_after_leading_harness_message(tmp_path):
+    from dtllm.tasks.gsm.runs.audit import audit_transcript
+    tok, other = "tokA" * 8, "tokB" * 8
+    def user(text): return {"type": "user", "message": {"role": "user", "content": text}}
+    def say(text): return {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": text}]}}
+    def status(*records):
+        p = tmp_path / "agent-x.jsonl"
+        p.write_text("\n".join(json.dumps(r) for r in records), encoding="utf-8")
+        return audit_transcript(p, {tok, other}, rule="v3")
+    assert status(user("служебное"), user(f"токен {tok}"), say("ok"))["own_token"] == tok
+    assert status(user(f"токен {tok}"), say("ok"), user(other))["own_token"] == tok  # после ответа не смотрим
+    assert status(user(other), user(tok), say("ok"))["status"] == "ambiguous"
+    assert status(user("служебное"), say("ok"), user(tok))["status"] == "unmatched"
