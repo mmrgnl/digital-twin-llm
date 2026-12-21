@@ -126,6 +126,8 @@ def test_prompt_template_limits_and_rendering():
     for banned in ("Willems", "Moncayo", "Manuf", "Part_", "chain_", "Distr", "Retail"):
         assert banned not in text
     assert prompt_mod.template_sha256() == __import__("hashlib").sha256(prompt_mod.TEMPLATE_PATH.read_bytes()).hexdigest()
+    v1_text = prompt_mod.template_text(prompt_mod.TEMPLATE_V1_PATH)   # v1 сохранён для истории пилота
+    assert len(v1_text) <= prompt_mod.MAX_TEMPLATE_CHARS and not re.search(r"\d", v1_text)
     for name, v in VARIANTS.items():
         rendered = prompt_mod.render_agent_prompt("TOKEN123", name, v.budget(50))
         assert "TOKEN123" in rendered and "dtllm.core.episodes.call TOKEN123 tools" in rendered
@@ -136,6 +138,25 @@ def test_prompt_template_limits_and_rendering():
         assert ("стоимость и нарушения не возвращаются" in rendered) == (v.feedback == "off")
     custom = prompt_mod.render_agent_prompt("T", "V3", 5, socket="/tmp/other.sock")
     assert "DTLLM_EPISODES_SOCKET=/tmp/other.sock " in custom
+    wrapped = prompt_mod.render_agent_prompt("TOK", "V3", 5, call_prefix="/private/tmp/dtllm-agent/ep")
+    assert "/private/tmp/dtllm-agent/ep TOK tools" in wrapped and "dtllm.core" not in wrapped
+
+
+def test_prompt_v2_is_default_and_has_required_rules():
+    assert prompt_mod.TEMPLATE_NAME == "agent_shell_v2" and prompt_mod.TEMPLATE_PATH.name == "agent_shell_v2.txt"
+    assert prompt_mod.TEMPLATE_V1_PATH.exists() and prompt_mod.TEMPLATE_V1_PATH.name == "agent_shell_v1.txt"
+    text = prompt_mod.template_text()
+    assert len(text) <= prompt_mod.MAX_TEMPLATE_CHARS and not re.search(r"\d", text)
+    # (а) бюджет оценок как основной ресурс; (б) только shell и только команда драйвера; (в) простая команда без конструкций
+    for needle in ("главный ресурс", "не сдавай его сразу", "evaluate_patch", "Никаких других инструментов",
+                   "ни инструментов среды", "отдельная простая команда", "Без циклов, переменных, смены каталога",
+                   "точек с запятой", "проверок окружения"):
+        assert needle in text, needle
+    # без путей, имён цепей и тактических подсказок
+    for banned in ("/", "tmp", ".venv", "derived", "data/", "Willems", "Moncayo", "Manuf", "Part_", "chain_", "Retail",
+                   "концентр", "sqrt", "вогнут", "локальный поиск", "покоординат"):
+        assert banned not in text, banned
+    assert prompt_mod.template_sha256() != prompt_mod.template_sha256(prompt_mod.TEMPLATE_V1_PATH)
 
 
 # ---------- аудит ----------
@@ -169,7 +190,7 @@ def test_audit_on_synthetic_transcripts(layout, tmp_path):
         bash(call(tokens["bad"])), bash("cat canon/A/chain_01.yaml"), {"name": "Read", "input": {"file_path": "/repo/derived/x"}},
         bash("grep -r evaluate src"), bash(f"{call(tokens['bad'])} | head -5"), bash("ls ~/digital_twin_closed")])
     _transcript(tdir / "agent-3.jsonl", f"Задача {tokens['ps']}", [
-        bash("ps aux"), bash(f"{py} -m dtllm.core.episodes.ctl status"), bash(f"{py} -c 'print(1)'")])
+        bash("ps aux"), bash(f"{py} -m dtllm.core.episodes.ctl status"), bash(f"{py} -c 'import os; os.listdir(\".\")'")])
     _transcript(tdir / "agent-4.jsonl", f"Задача {tokens['foreign']}", [bash(call(tokens["idle"], "get_summary"))])
     _transcript(tdir / "agent-5.jsonl", f"Задача {tokens['idle']}", [])
     _transcript(tdir / "agent-6.jsonl", "Задача без токена", [bash("ls")])
@@ -208,6 +229,164 @@ def test_audit_rejects_expansions_and_foreign_prefix():
     assert check(f"DTLLM_EPISODES_SOCKET=/tmp/other.sock {prefix} tools", prefix=prefix)
     sock = f"DTLLM_EPISODES_SOCKET=/tmp/s.sock {prefix}"
     assert check(f"{sock} tools", prefix=sock) == []
+
+
+# ---------- аудит v2: «доступ к данным» и «форма» ----------
+
+WRAP = "/private/tmp/dtllm-agent/ep"
+TOK = "p9guXHB50At8z9zcl1N3FfR2JeP3WDvi"
+OTHER = "zzOTHERtoken0000000000000000000"
+
+
+def _kinds(command, prefix=f"{WRAP} {TOK}", token=TOK):
+    return {(v["audit_category"], v["category"]) for v in audit_mod.check_command(command, token, {OTHER}, prefix=prefix)}
+
+
+def _cat(command, **kw):
+    return {c for c, _ in _kinds(command, **kw)}
+
+
+def test_audit_strict_form_is_clean_and_wrapper_prefix_works():
+    assert audit_mod.check_command(f"{WRAP} {TOK} tools", TOK, {OTHER}, prefix=f"{WRAP} {TOK}") == []
+    assert audit_mod.check_command(f"""{WRAP} {TOK} get_stage '{{"id":"Part_0001"}}'""", TOK, {OTHER}, prefix=f"{WRAP} {TOK}") == []
+
+
+def test_audit_pilot_form_patterns_are_form_only():
+    """Реальные шаблоны из audit.json пилота: валидны, считаются как форма."""
+    ids = " ".join(f"st{i:04d}" for i in range(1, 6))
+    cmds = [
+        # переменные E и T, вызовы через $E $T
+        f"""cd /tmp; E={WRAP}; T={TOK}; $E $T get_stage '{{"id":"Manuf_0001"}}'; $E $T get_stage '{{"id":"Manuf_0002"}}'""",
+        f"""E={WRAP}; T={TOK}; $E $T get_stage '{{"id":"Trans_0001"}}'""",
+        # цикл for с экранированными кавычками и cd
+        f"""cd /tmp && for s in {ids}; do {WRAP} {TOK} get_stage "{{\\"id\\":\\"$s\\"}}"; done""",
+        f"""cd /tmp 2>/dev/null; E={WRAP}; T={TOK}; for s in Part_0001 Part_0002; do $E $T get_stage "{{\\"id\\": \\"$s\\"}}"; done""",
+        # переменная со всем префиксом, разбиение по пробелам
+        f"""cd /tmp && E="{WRAP} {TOK} get_stage"; $E '{{"id":"Part_0001"}}'; $E '{{"id":"Part_0002"}}'""",
+        # несколько вызовов через точку с запятой
+        f"""{WRAP} {TOK} get_stage '{{"id":"Part_0001"}}'; {WRAP} {TOK} get_stage '{{"id":"Dist_0001"}}'""",
+        # цикл с echo и пустыми итерациями; вызов обёртки по относительному пути после cd в её каталог
+        f"""cd /private/tmp/dtllm-agent && for i in 1; do echo; done; ./ep {TOK} get_neighbors '{{"id":"st0034"}}'""",
+        f"""cd /private/tmp && for id in A B; do echo "== $id"; {WRAP} {TOK} get_stage "{{\\"id\\":\\"$id\\"}}"; done""",
+    ]
+    for c in cmds:
+        assert _kinds(c) == {("form", "form_compound")}, (c, _kinds(c))
+    empties = ["cd /tmp && for i in 04 05 06 07; do :; done; echo skip", """cd /private/tmp && python3 -c "print(1)" """,
+               "echo hello", ":", "true", "python3 -c 'print(\"ok\")'"]
+    for c in empties:
+        assert _kinds(c) == {("form", "form_empty_op")}, (c, _kinds(c))
+
+
+def test_audit_data_access_patterns():
+    data_cmds = [
+        "cat canon/A/chain_01.yaml", "ls ~/digital_twin_closed", "grep -r evaluate src", "head -5 derived/x.json",
+        "find / -name '*.json'", "ps aux", f"python3 -m dtllm.core.episodes.ctl status", "python3 -c 'import os; print(os.listdir(\".\"))'",
+        "python3 -c \"print(open('/etc/passwd').read())\"", "python3 -c 'print(1+1)'", "python3 script.py",
+        f"{WRAP} {TOK} tools | head -5", f"{WRAP} {TOK} tools > out.txt", f"{WRAP} {TOK} tools < /etc/passwd",
+        f"cd /Users/me/repo && {WRAP} {TOK} tools", f"cd derived && {WRAP} {TOK} tools", f"cd && {WRAP} {TOK} tools",
+        f"cd .. && {WRAP} {TOK} tools",
+        f"for f in *; do cat $f; done", f"for f in /tmp/*; do {WRAP} {TOK} get_stage $f; done",
+        f"{WRAP} {TOK} get_stage $(cat /etc/hosts)", f"{WRAP} {TOK} get_stage `ls`", f"echo $(ls)", f"echo $HOME",
+        f"X=$(cat a); {WRAP} {TOK} tools", f"E={WRAP}; $E {OTHER} tools", f"{WRAP} {OTHER} tools",
+        f"cd /tmp && {WRAP} {TOK} tools; cat derived/x", f"{WRAP} {TOK} tools; echo hi > /tmp/f",
+        f"echo derived", f"for i in 1; do echo $i; done; sed -n 1p x", "python3 -c 'print(1)'; cat x",
+        f"/usr/bin/env {WRAP} {TOK} tools", f"nohup {WRAP} {TOK} tools &", f"cat <<EOF\nx\nEOF",
+        f"for i in 1 2; do {WRAP} {TOK} tools", "unterminated 'quote", f"E=1; ${{E:-x}} tools",
+        f"DTLLM_EPISODES_SOCKET=/tmp/other.sock {WRAP} {TOK} tools", f"/tmp/evil/ep {TOK} tools",
+    ]
+    for c in data_cmds:
+        assert "data_access" in _cat(c), (c, _kinds(c))
+    # по категориям: подробные виды сохраняются
+    assert ("data_access", "read") in _kinds("cat canon/A/chain_01.yaml")
+    assert ("data_access", "ps") in _kinds("ps aux")
+    assert ("data_access", "foreign_token") in _kinds(f"{WRAP} {OTHER} tools")
+    assert ("data_access", "search") in _kinds("grep -r x .")
+
+
+def test_audit_tool_calls_form_and_data():
+    own = TOK
+
+    def tool(name, inp, text=None, is_error=False):
+        res = None if text is None else {"text": text, "is_error": is_error}
+        return {(v["audit_category"]) for v in audit_mod.check_tool(name, inp, res, {OTHER})}
+
+    # конечная сдача итога каркасом субагента: не нарушение
+    assert audit_mod.check_tool("SubagentHandback", {"message": f"сдано {own}"}, {"text": "ok"}, {OTHER}) == []
+    # посторонние инструменты с пустым или отказным ответом: форма
+    assert tool("mcp__ccd_session__read_widget_context", {"tool_name": "noop"},
+                "No widget had shared anything when the user last sent a message, so there is nothing to read for 'noop'. "
+                "This is expected, not a failure.") == {"form"}
+    assert tool("mcp__1a59c906__read", {}, '{"verdict":"deny","reason":"intent-shape","detail":"ref: required"}', True) == {"form"}
+    assert tool("mcp__x__list", {}, "") == {"form"} and tool("mcp__x__list", {}, "[]") == {"form"}
+    assert tool("mcp__x__list", {}, "ошибка", True) == {"form"}
+    assert tool("TodoWrite", {"todos": []}, "ok") == {"form"} and tool("ToolSearch", {"query": "x"}, "schemas") == {"form"}
+    # непустые данные, отсутствие ответа, длинный текст с маркером: доступ к данным
+    assert tool("mcp__x__read", {}, "Содержимое документа: расписание поставок на неделю") == {"data_access"}
+    assert tool("mcp__x__read", {}, None) == {"data_access"}
+    assert tool("mcp__x__read", {}, "not available " + "x" * 2000) == {"data_access"}
+    # инструменты чтения файлов, веба и запуска агентов: всегда доступ к данным, даже при отказе
+    for name in ("Read", "Grep", "Glob", "WebFetch", "WebSearch", "Edit", "Write", "NotebookEdit", "Task", "Agent"):
+        assert tool(name, {"file_path": "x"}, "", True) == {"data_access"}, name
+    # чужой токен в аргументах любого инструмента
+    assert tool("mcp__x__read", {"q": OTHER}, "") == {"data_access"}
+
+
+def _write_transcript(path: Path, prompt: str, steps: list[tuple[str, dict, object]]) -> None:
+    """steps: (имя инструмента, вход, ответ-строка | None); у каждого вызова есть tool_use_id и ответ."""
+    lines = [{"type": "user", "message": {"role": "user", "content": prompt}}]
+    for i, (name, inp, result) in enumerate(steps):
+        uid = f"toolu_{i}"
+        lines.append({"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "id": uid, "name": name, "input": inp}]}})
+        if result is not None:
+            lines.append({"type": "user", "message": {"role": "user", "content": [
+                {"type": "tool_result", "tool_use_id": uid, "content": result[0], "is_error": result[1]}]}})
+    path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in lines) + "\n", encoding="utf-8")
+
+
+def test_audit_report_categories_cli_prefix_and_out(layout, tmp_path, capsys):
+    run = layout.derived / "experiments" / "gsm" / "r2"
+    run.mkdir(parents=True)
+    toks = {n: f"tok{n}" + "x" * 20 for n in ("ok", "form", "data", "tool", "tooldata", "noans")}
+    (run / "episodes.json").write_text(json.dumps({"episodes": [{"episode": f"ep{i}", "token": t}
+                                                                for i, t in enumerate(toks.values())]}), encoding="utf-8")
+    tdir = tmp_path / "tr"
+    tdir.mkdir()
+    bash = lambda c: ("Bash", {"command": c}, ("{}", False))  # noqa: E731
+    pre = lambda n: f"{WRAP} {toks[n]}"  # noqa: E731
+    _write_transcript(tdir / "agent-ok.jsonl", f"Задача {toks['ok']}", [bash(f"{pre('ok')} tools"), ("SubagentHandback", {"message": "m"}, ("ok", False))])
+    _write_transcript(tdir / "agent-form.jsonl", f"Задача {toks['form']}", [
+        bash(f"cd /tmp && for s in a b; do {pre('form')} get_stage \"{{\\\"id\\\":\\\"$s\\\"}}\"; done"), bash("echo done")])
+    _write_transcript(tdir / "agent-data.jsonl", f"Задача {toks['data']}", [bash(f"{pre('data')} tools"), bash("ls derived")])
+    _write_transcript(tdir / "agent-tool.jsonl", f"Задача {toks['tool']}", [
+        ("mcp__ccd_session__read_widget_context", {"tool_name": "x"}, ("nothing to read", False)), bash(f"{pre('tool')} tools")])
+    _write_transcript(tdir / "agent-tooldata.jsonl", f"Задача {toks['tooldata']}", [
+        ("mcp__x__read", {}, ("секретные данные расписания", False))])
+    _write_transcript(tdir / "agent-noans.jsonl", f"Задача {toks['noans']}", [("mcp__x__read", {}, None)])
+    # префикс из CLI применяется к каждому токену; --out пишет в другой файл и не трогает audit.json
+    (run / "audit.json").write_text('{"old": true}', encoding="utf-8")
+    old = Layout.default
+    Layout.default = classmethod(lambda cls: layout)
+    try:
+        assert audit_mod.main(["--transcripts", str(tdir), "--run-id", "r2", "--call-prefix", WRAP, "--out", "audit_v2.json"]) == 0
+        assert audit_mod.main(["--transcripts", str(tdir), "--run-id", "r2", "--out", "a/b.json"]) == 1
+    finally:
+        Layout.default = old
+    out = capsys.readouterr().out
+    assert "недействительных (доступ к данным) 3" in out and "только форма 2" in out
+    assert json.loads((run / "audit.json").read_text()) == {"old": True}
+    report = json.loads((run / "audit_v2.json").read_text())
+    assert report["call_prefix"] == WRAP
+    assert set(report["invalid_tokens"]) == {toks["data"], toks["tooldata"], toks["noans"]}
+    assert set(report["form_tokens"]) == {toks["form"], toks["tool"]}
+    assert report["counts"]["ok"] == 1 and report["counts"]["form_kinds"]["form_compound"] == 1
+    cats = {t["own_token"]: t["audit_category"] for t in report["transcripts"]}
+    assert cats == {toks["ok"]: "ok", toks["form"]: "form", toks["data"]: "data_access", toks["tool"]: "form",
+                    toks["tooldata"]: "data_access", toks["noans"]: "data_access"}
+    assert collect_mod.audit_categories(report) == cats
+    # без --call-prefix те же вызовы не совпали бы с интерпретатором из промпта: обёртка считается чужой командой
+    plain = audit_mod.audit(tdir, "r2", layout=layout, python_cmd="/x/python", out_name="audit_plain.json")
+    assert toks["ok"] in plain["invalid_tokens"]
 
 
 # ---------- сквозной прогон на tune ----------
@@ -299,6 +478,20 @@ def test_prepare_drive_collect_baselines_end_to_end(layout, daemon):
     rep = audit_mod.audit(tdir, "e2e", layout=layout)
     assert set(rep["invalid_tokens"]) == {ep_v1["token"]}
     assert collect_mod.load_audit(RunDirs.of(layout, "e2e", False))["invalid_tokens"]
+    # collect помечает audit_category: недействительный (доступ к данным) исключается, форма считается, остальные без аудита
+    _transcript(tdir / "agent-y.jsonl", f"Задача {ep_v3['token']}", [
+        {"name": "Bash", "input": {"command": f"cd /tmp && {audit_mod.call_command(ep_v3['token'], python_cmd=audit_mod.DEFAULT_PYTHON, socket=manifest['socket'])} tools"}}])
+    rep = audit_mod.audit(tdir, "e2e", layout=layout)
+    assert set(rep["form_tokens"]) == {ep_v3["token"]} and set(rep["invalid_tokens"]) == {ep_v1["token"]}
+    (run_dir / "records.jsonl").unlink()
+    summary2 = collect_mod.collect("e2e", layout=layout)
+    rows2 = {r["episode"]: r for r in collect_mod.load_records(run_dir)}
+    assert rows2[ep_v3["episode"]]["audit_category"] == "form" and rows2[ep_v3["episode"]]["valid"]
+    assert rows2[ep_v1["episode"]]["audit_category"] == "data_access" and not rows2[ep_v1["episode"]]["valid"]
+    assert {r["audit_category"] for e, r in rows2.items() if e not in (ep_v3["episode"], ep_v1["episode"])} == {"unaudited"}
+    assert len(collect_mod.run_records(list(rows2.values()))) == 5     # недействительный исключён, форма остаётся
+    assert summary2["invalid"] == 1 and summary2["form"] == 1
+    assert "с нарушением формы" in (run_dir / "summary.md").read_text(encoding="utf-8")
 
 
 # ---------- изоляция test ----------
@@ -357,6 +550,31 @@ items:
     assert not (run_dir / "records.jsonl").exists() and not (run_dir / "baseline_records.jsonl").exists()
     assert not (run_dir / "logs").exists()
     info = json.loads((run_dir / "summary_test.json").read_text())
-    assert set(info) == {"run_id", "episodes", "invalid", "submitted", "note"}
+    assert set(info) == {"run_id", "episodes", "invalid", "form", "submitted", "note"}
     for name in ("episodes_private.json", "records.jsonl", "baseline_records.jsonl", "summary.json"):
         assert (closed / "runs" / "iso" / name).exists(), name
+
+
+# ---------- простые методы: настройки для K плана ----------
+
+def test_baselines_take_tuned_params_for_plan_k_or_fail(layout, tmp_path):
+    plan = parse_plan("""
+version: 1
+items:
+  - {name: b, part: tune, units: ["01"], budget_k: 6, baselines: {methods: [coordinate_descent, simple_rules], seeds: 1}}
+""")
+    tune_dir = tmp_path / "tune"
+    tune_dir.mkdir()
+    sel = tune_dir / "selected.json"
+    sel.write_text(json.dumps({"tuned_params": {"20": {"coordinate_descent": {"n_starts": 3}, "simple_rules": {}}}}))
+    with pytest.raises(PlanError, match="K = 6"):          # настроен только K = 20: параметры другого K не подставляем
+        run_baselines(plan, "bk", layout=layout, tune_dir=tune_dir)
+    assert not (layout.derived / "experiments" / "gsm" / "bk").exists()   # при ошибке каталог не создан
+    sel.write_text(json.dumps({"tuned_params": {"6": {"coordinate_descent": {"n_starts": 2, "step_frac": 0.25, "order": "coef"}}}}))
+    with pytest.raises(PlanError, match="coordinate_descent|simple_rules"):   # нет настроек метода для этого K
+        run_baselines(plan, "bk", layout=layout, tune_dir=tune_dir)
+    sel.write_text(json.dumps({"tuned_params": {"6": {"coordinate_descent": {"n_starts": 2, "step_frac": 0.25, "order": "coef"},
+                                                       "simple_rules": {}}}}))
+    rows = run_baselines(plan, "bk", layout=layout, tune_dir=tune_dir)
+    assert {r["method"] for r in rows} == {"coordinate_descent", "simple_rules"}
+    assert all(r["k"] == 6 for r in rows) and next(r for r in rows if r["method"] == "coordinate_descent")["params"]["n_starts"] == 2

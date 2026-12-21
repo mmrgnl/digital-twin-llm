@@ -5,7 +5,7 @@
 
 Для каждого пункта плана с разделом `baselines` и каждой единицы запускает методы в моделях оценки
 (`auto`: moncayo, и corrected у h2_selected), повторы = seed-ы. Параметры: настроенные для данного K из
-`selected.json` прогона настройки (`--tune-dir`), иначе значения по умолчанию. Записи в формате
+`selected.json` (`--tune-dir`; нет настроек для K плана: явная ошибка), без `--tune-dir` значения по умолчанию. Записи в формате
 RunRecord пишутся в `baseline_records.jsonl` (у test в закрытую папку, в `derived/` только число записей).
 `moncayo_polish` помечен как привилегированный (получает решение уровня Moncayo).
 """
@@ -28,11 +28,21 @@ from .units import UnitRef
 
 
 def tuned_params(tune_dir: Path | None, method: str, k: int) -> dict:
+    """Настройки метода для бюджета K из `selected.json`; без `--tune-dir` значения по умолчанию.
+
+    Если настройки для данного K нет (K не настраивался), это ошибка: подставлять параметры другого K нельзя.
+    """
     if tune_dir is None:
         return {}
     selected = json.loads((Path(tune_dir) / "selected.json").read_text(encoding="utf-8"))
-    by_k = selected["tuned_params"].get(str(k), {})
-    return dict(by_k.get(method, {}))
+    by_k = selected["tuned_params"].get(str(k))
+    if by_k is None:
+        raise PlanError(f"в {Path(tune_dir) / 'selected.json'} нет настроек простых методов для K = {k} "
+                        f"(настроены K = {sorted(int(x) for x in selected['tuned_params'])}): запустите "
+                        f"`dtllm.tasks.gsm.baselines_tune --ks {k}` на tune и укажите этот каталог в --tune-dir.")
+    if method not in by_k:
+        raise PlanError(f"в selected.json для K = {k} нет настроек метода {method}.")
+    return dict(by_k[method])
 
 
 def _job(job: dict) -> list[dict]:
@@ -66,8 +76,6 @@ def run_baselines(plan: Plan, run_id: str, *, layout: Layout | None = None, tune
     target = dirs.data / "baseline_records.jsonl"
     if target.exists():
         raise PlanError(f"{target.name} уже существует: прогон простых методов не перезаписывается.")
-    dirs.public.mkdir(parents=True, exist_ok=True)
-    dirs.data.mkdir(parents=True, exist_ok=True)
     jobs = []
     for el in elements:
         item = el.item
@@ -75,6 +83,8 @@ def run_baselines(plan: Plan, run_id: str, *, layout: Layout | None = None, tune
         for model in eval_models_of(item, el.ref):
             jobs.append({"ref": el.ref, "eval_model": model, "methods": list(item.baseline_methods),
                          "seeds": list(item.baseline_seeds), "k": item.budget_k, "params": params})
+    dirs.public.mkdir(parents=True, exist_ok=True)   # настройки для K проверены выше: каталоги создаём после
+    dirs.data.mkdir(parents=True, exist_ok=True)
     jobs.sort(key=lambda j: -len(j["ref"].level_solution["S"]))
     rows: list[dict] = []
     if workers <= 1:

@@ -84,7 +84,7 @@ derived/experiments/gsm/<run_id>/
 # ... субагенты Claude Code работают через `python -m dtllm.core.episodes.call TOKEN ...`; после работы:
 .venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts <каталог workflow> --run-id ID
 .venv/bin/python -m dtllm.tasks.gsm.runs.collect --run-id ID
-.venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_tune_example.yaml --run-id ID --tune-dir derived/experiments/gsm/baselines_tune/2026-12-21
+.venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_tune_example.yaml --run-id ID --tune-dir derived/experiments/gsm/baselines_tune/2026-12-21_k30   # настройки для K плана; нет настроек для K: ошибка
 ```
 
 ```
@@ -94,9 +94,13 @@ derived/experiments/gsm/<run_id>/
   logs/epNNNN.jsonl, .driver.jsonl     журналы сервера и драйвера (у test в закрытой папке)
   records.jsonl, summary.json/.md      агенты (у test в закрытой папке; в derived только summary_test.json)
   baseline_records.jsonl               простые методы (у test в закрытой папке)
-  audit.json                           результат аудита транскриптов
+  audit.json                           результат аудита транскриптов (у пилота: правило v1; audit_v2.json: переоценка правилом v2)
 derived/experiments/gsm/baselines_tune/<дата>/   results.csv, summary.csv, selected.json, report.md
 <closed>/runs/<run_id>/                только test: episodes_private.json, logs/, records, сводки
 ```
 
-Шаблон промпта субагента: `src/dtllm/tasks/gsm/prompts/agent_shell_v1.txt` (sha256 `d490a7931be21f875a47a0893b5cfa51f5b7e7cc99ea5f27b92d99de5226289d`). Правило аудита: допустима только команда `call` со своим токеном; всё остальное делает эпизод недействительным.
+Шаблон промпта субагента по умолчанию: `src/dtllm/tasks/gsm/prompts/agent_shell_v2.txt` (sha256 `f30d2f2ef17a3e6faae1e94b9754bd494006ce96bc870e548f60da909ec88a1f`; v1, sha256 `d490a7931be21f875a47a0893b5cfa51f5b7e7cc99ea5f27b92d99de5226289d`, использовался в пилоте 2026-12-21 и оставлен для истории). Нейтральная обёртка команды: `prompt --call-prefix /private/tmp/dtllm-agent/ep` и `audit --call-prefix /private/tmp/dtllm-agent/ep`.
+
+Правило аудита v2 (две категории; подробно `docs/preregistration_A.md`, раздел 3, правило 7). **«Доступ к данным»**: чтение файлов и каталогов, `ps`, `ctl`, python с иным кодом, пути репозитория, `derived/`, `data/`, закрытая папка, сокет напрямую, чужой токен, конвейеры и подстановки, инструменты чтения, веба и субагентов, MCP с непустым ответом; такой эпизод недействителен (исключается из основной сводки, перезапускается). **«Форма»**: составные команды только из вызовов драйвера со своим токеном (циклы, переменные, `cd` в нейтральный каталог, `;`, `&&`), пустые операции (`echo`, `:`, `true`, `python -c "print(константа)"`), посторонние инструменты с пустым или отказным ответом; эпизод действителен, но считается и сообщается. Любая команда, не отнесённая к допустимым конструкциям, считается «доступом к данным». `records.jsonl` содержит `audit_category` (`data_access`, `form`, `ok`, `unaudited`).
+
+Пилот на tune: `plan_pilot_tune.yaml` (блок A: V3, 8 оригиналов и 8 копий, haiku и sonnet; блок B: абляции V1/V2/V4; K = 30; раздел `baselines` для простых методов при том же K). Результаты и выводы: `docs/STATUS.md`, отчёт `derived/experiments/gsm/pilot_tune_2026-12-21/report.md`.

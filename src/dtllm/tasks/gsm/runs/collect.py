@@ -11,8 +11,11 @@
 Результаты: `records.jsonl` (строка = RunRecord + служебные поля) и `summary.json`/`summary.md`.
 У test записи и сводка лежат в `<closed>/runs/<run_id>/`, а в `derived/...` пишется только
 `summary_test.json` с числом эпизодов (без стоимостей и эталонов).
-Эпизоды, помеченные аудитом недействительными (`audit.json`), в записи для анализа не попадают:
-их нужно перезапустить; после трёх неудачных попыток эпизод засчитывается неуспехом (cost = None).
+Аудит (`audit.json`, правило v2) даёт эпизоду `audit_category`: `data_access` (доступ к данным: эпизод
+недействителен, `valid = False`, в основную сводку и записи для анализа не попадает, его нужно перезапустить;
+после трёх неудачных попыток эпизод засчитывается неуспехом, cost = None), `form` (нарушение формы команды:
+эпизод действителен, число таких эпизодов считается и выводится в сводке), `ok` (нарушений нет),
+`unaudited` (аудита или транскрипта нет; эпизод считается действительным).
 """
 
 from __future__ import annotations
@@ -76,9 +79,17 @@ def episode_outcome(records: list[dict], chain, eval_model: str) -> dict:
             "calls": len(calls), "score_mismatch": mismatches}
 
 
-def load_audit(dirs: RunDirs) -> dict:
-    path = dirs.public / "audit.json"
+def load_audit(dirs: RunDirs, name: str = "audit.json") -> dict:
+    path = dirs.public / name
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def audit_categories(audit: dict) -> dict[str, str]:
+    """Токен -> `data_access` | `form` | `ok` по отчёту аудита (токенов без транскрипта в словаре нет)."""
+    out = {t["own_token"]: "ok" for t in audit.get("transcripts", []) if t.get("own_token")}
+    out.update({t: "form" for t in (audit.get("form_tokens") or {})})
+    out.update({t: "data_access" for t in (audit.get("invalid_tokens") or {})})
+    return out
 
 
 def collect(run_id: str, *, layout: Layout | None = None) -> dict:
@@ -89,7 +100,7 @@ def collect(run_id: str, *, layout: Layout | None = None) -> dict:
     dirs = RunDirs.of(layout, run_id, is_test)
     episodes = json.loads((dirs.private / "episodes_private.json").read_text(encoding="utf-8"))["episodes"] if is_test \
         else head["episodes"]
-    invalid_tokens = set((load_audit(dirs).get("invalid_tokens") or {}))
+    categories = audit_categories(load_audit(dirs))
     refs: dict[str, UnitRef] = {}
     rows: list[dict] = []
     for ep in episodes:
@@ -100,12 +111,14 @@ def collect(run_id: str, *, layout: Layout | None = None) -> dict:
         ref = refs[unit_id]
         chain = ref.unit.load_chain()
         out = episode_outcome(read_journal(Path(ep["log"])), chain, ep["eval_model"])
-        valid = ep["token"] not in invalid_tokens
+        audit_category = categories.get(ep["token"], "unaudited")
+        valid = audit_category != "data_access"
         rows.append({
             "cluster": ref.unit.cluster, "unit": unit_id, "method": agent_label(ep["variant"], ep["agent_model"]),
             "repeat": ep["repeat"], "eval_model": ep["eval_model"], "cost": out["cost"], "finished": out["finished"],
             "parse_errors": out["parse_errors"], "episode": ep["episode"], "variant": ep["variant"],
             "agent_model": ep["agent_model"], "k": ep["k"], "budget": ep["budget"], "valid": valid,
+            "audit_category": audit_category,
             "evaluations_used": out["evaluations_used"], "reason": out["reason"], "has_end": out["has_end"],
             "calls": out["calls"], "score_mismatch": out["score_mismatch"], "chosen": out["chosen"],
             **{f"s_{k}": v for k, v in score(out["cost"], ref, ep["eval_model"]).items() if k != "cost"},
@@ -119,7 +132,7 @@ def collect(run_id: str, *, layout: Layout | None = None) -> dict:
     (dirs.data / "summary.md").write_text(render_summary(summary), encoding="utf-8")
     if is_test:
         info = {"run_id": run_id, "episodes": len(rows), "invalid": sum(not r["valid"] for r in rows),
-                "submitted": sum(r["finished"] for r in rows),
+                "form": sum(r["audit_category"] == "form" for r in rows), "submitted": sum(r["finished"] for r in rows),
                 "note": "записи, эталоны и сводка test лежат только в закрытой папке"}
         (dirs.public / "summary_test.json").write_text(json.dumps(info, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return summary
@@ -148,6 +161,7 @@ def summarize_rows(rows: list[dict], refs: dict[str, UnitRef]) -> dict:
         gaps = [r["s_gap"] for r in valid if r.get("s_gap") is not None]
         out.append({
             "method": method, "eval_model": model, "episodes": len(rs), "valid": len(valid),
+            "form": sum(r.get("audit_category") == "form" for r in valid),
             "no_feasible": sum(r["cost"] is None for r in valid),
             "submitted_share": fmean(r["finished"] for r in valid) if valid else None,
             "parse_error_share": fmean(r["parse_errors"] > 0 for r in valid) if valid else None,
@@ -156,18 +170,20 @@ def summarize_rows(rows: list[dict], refs: dict[str, UnitRef]) -> dict:
             "A1_h1_share": fmean(h1.values()) if h1 else None, "A2_h2_share": fmean(h2.values()) if h2 else None,
             "score_mismatch_episodes": sum(1 for r in valid if r["score_mismatch"]),
         })
-    return {"rows": out, "episodes": len(rows), "invalid": sum(not r["valid"] for r in rows)}
+    return {"rows": out, "episodes": len(rows), "invalid": sum(not r["valid"] for r in rows),
+            "form": sum(1 for r in rows if r["valid"] and r.get("audit_category") == "form")}
 
 
 def render_summary(summary: dict) -> str:
     def f(v, pct=False):
         return "—" if v is None else (f"{100 * v:.1f}%" if pct else f"{v:.3f}")
 
-    lines = [f"Эпизодов: {summary['episodes']}, недействительных по аудиту: {summary['invalid']}", "",
-             "| метод | модель | эпизодов | без решения | сдано | ошибки разбора | оценок | разрыв | A1 | A2 |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [f"Эпизодов: {summary['episodes']}, недействительных по аудиту (доступ к данным): {summary['invalid']}, "
+             f"с нарушением формы (действительны, считаются): {summary.get('form', 0)}", "",
+             "| метод | модель | эпизодов | форма | без решения | сдано | ошибки разбора | оценок | разрыв | A1 | A2 |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in summary["rows"]:
-        lines.append(f"| {r['method']} | {r['eval_model']} | {r['valid']}/{r['episodes']} | {r['no_feasible']} | "
+        lines.append(f"| {r['method']} | {r['eval_model']} | {r['valid']}/{r['episodes']} | {r.get('form', 0)} | {r['no_feasible']} | "
                      f"{f(r['submitted_share'], True)} | {f(r['parse_error_share'], True)} | {f(r['mean_evaluations'])} | "
                      f"{f(r['mean_gap'], True)} | {f(r['A1_h1_share'], True)} | {f(r['A2_h2_share'], True)} |")
     return "\n".join(lines) + "\n"

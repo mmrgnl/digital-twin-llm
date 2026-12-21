@@ -1,4 +1,4 @@
-"""Промпт агента-субагента (только shell): шаблон `prompts/agent_shell_v1.txt`.
+"""Промпт агента-субагента (только shell): шаблон `prompts/agent_shell_v2.txt` (по умолчанию; v1 оставлен для истории пилота).
 
     .venv/bin/python -m dtllm.tasks.gsm.runs.prompt --run-id ID --token TOKEN
 
@@ -20,8 +20,10 @@ from dtllm.tasks.gsm.split.layout import Layout
 
 from .variants import VARIANTS
 
-TEMPLATE_PATH = Path(__file__).resolve().parents[1] / "prompts" / "agent_shell_v1.txt"
-TEMPLATE_NAME = "agent_shell_v1"
+PROMPTS_DIR = Path(__file__).resolve().parents[1] / "prompts"
+TEMPLATE_V1_PATH = PROMPTS_DIR / "agent_shell_v1.txt"   # пилот 2026-12-21, только для истории
+TEMPLATE_PATH = PROMPTS_DIR / "agent_shell_v2.txt"
+TEMPLATE_NAME = "agent_shell_v2"
 MAX_TEMPLATE_CHARS = 4000
 DEFAULT_PYTHON = str(REPO_ROOT / ".venv" / "bin" / "python")
 
@@ -40,7 +42,8 @@ def call_command(token: str, *, python_cmd: str = DEFAULT_PYTHON, socket: str | 
 
 
 def render_agent_prompt(token: str, variant: str, budget: int, *, python_cmd: str = DEFAULT_PYTHON,
-                        socket: str | None = None, template: Path | None = None) -> str:
+                        socket: str | None = None, template: Path | None = None,
+                        call_prefix: str | None = None) -> str:
     v = VARIANTS[variant]
     if v.tools == "graph":
         tools_line = "Данные цепи читай инструментами list_stages, get_stage, get_neighbors, get_subgraph (чтение бесплатно)."
@@ -58,7 +61,8 @@ def render_agent_prompt(token: str, variant: str, budget: int, *, python_cmd: st
         feedback_line = ("Сервер сообщает только, допустимо ли решение; стоимость и нарушения не возвращаются, "
                          "поэтому считай стоимость сам по формулам из сводки.")
     return template_text(template).format(
-        call=call_command(token, python_cmd=python_cmd, socket=socket), tools_line=tools_line,
+        call=f"{call_prefix} {token}" if call_prefix else call_command(token, python_cmd=python_cmd, socket=socket),
+        tools_line=tools_line,
         budget_line=budget_line, feedback_line=feedback_line,
     )
 
@@ -68,6 +72,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--token", required=True)
     ap.add_argument("--python", default=DEFAULT_PYTHON)
+    ap.add_argument("--call-prefix", default=None,
+                    help="готовая команда без токена (нейтральная обёртка); перекрывает --python и сокет")
     args = ap.parse_args(argv)
     manifest_path = Layout.default().derived / "experiments" / "gsm" / args.run_id / "episodes.json"
     try:
@@ -78,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     for ep in manifest["episodes"]:
         if ep["token"] == args.token:
             print(render_agent_prompt(args.token, ep["variant"], ep["budget"], python_cmd=args.python,
-                                      socket=manifest.get("socket")))
+                                      socket=manifest.get("socket"), call_prefix=args.call_prefix))
             return 0
     print("prompt: токен не найден в манифесте прогона.", file=sys.stderr)
     return 1

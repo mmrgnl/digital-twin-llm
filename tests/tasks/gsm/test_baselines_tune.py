@@ -8,7 +8,7 @@ import pytest
 from dtllm.tasks.gsm import baselines_tune as bt
 from dtllm.tasks.gsm.paths import DERIVED_DIR
 from dtllm.tasks.gsm.runs.baselines import run_baselines, tuned_params
-from dtllm.tasks.gsm.runs.plan import parse_plan
+from dtllm.tasks.gsm.runs.plan import PlanError, parse_plan
 from dtllm.tasks.gsm.runs.units import load_split
 from dtllm.tasks.gsm.search import METHOD_NAMES, PARAMS, PRIVILEGED
 from dtllm.tasks.gsm.split.layout import Layout
@@ -50,7 +50,8 @@ def test_tune_small_run_selects_best_without_privileged_and_never_touches_test(t
 
     # настроенные параметры подхватывает запуск простых методов по плану
     assert tuned_params(out, "random_search", 5) == selected["tuned_params"]["5"]["random_search"]
-    assert tuned_params(out, "random_search", 7) == {}
+    with pytest.raises(PlanError, match="K = 7"):   # для K, который не настраивался, явная ошибка (не молчаливые умолчания)
+        tuned_params(out, "random_search", 7)
     assert tuned_params(None, "random_search", 5) == {}
     layout = Layout(tmp_path / "derived", tmp_path / "closed")
     for name in ("reference", "canon"):

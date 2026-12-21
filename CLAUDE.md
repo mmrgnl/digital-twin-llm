@@ -149,15 +149,15 @@ MCP-сервер цепей и драйвер эпизодов (этап 5, 2026
 
 Агенту выдаются только токен и команда `call`; путь канона, журналы и `DTLLM_CLOSED_DIR` ему не сообщать. Журнал сервера хранить вне видимости агента.
 
-Простые методы и инфраструктура прогонов (этап 6а, 2026-12-21; пилот с моделями не запускался):
+Простые методы и инфраструктура прогонов (этап 6а, 2026-12-21; пилот на tune проведён, доработка каркаса этап 6б: промпт v2, аудит v2, настройка при K = 30):
 
 ```
 .venv/bin/python -m dtllm.tasks.gsm.baselines_tune --date ГГГГ-ММ-ДД --workers 6                 # настройка на tune, проверка на validation: derived/experiments/gsm/baselines_tune/<дата>/ (около 15 минут)
 .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_tune_example.yaml --run-id ID [--socket PATH]   # демон + эпизоды + манифест (derived/experiments/gsm/ID/episodes.json)
-.venv/bin/python -m dtllm.tasks.gsm.runs.prompt --run-id ID --token TOKEN                         # готовый промпт субагента (шаблон tasks/gsm/prompts/agent_shell_v1.txt)
+.venv/bin/python -m dtllm.tasks.gsm.runs.prompt --run-id ID --token TOKEN                         # готовый промпт субагента (шаблон tasks/gsm/prompts/agent_shell_v2.txt; --call-prefix КОМАНДА вместо интерпретатора и сокета)
 .venv/bin/python -m dtllm.tasks.gsm.runs.collect --run-id ID                                      # журналы сервера -> records.jsonl, summary.md
-.venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id ID                      # транскрипты субагентов agent-*.jsonl -> audit.json (недействительные эпизоды)
-.venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_tune_example.yaml --run-id ID --tune-dir derived/experiments/gsm/baselines_tune/<дата>   # простые методы по плану
+.venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id ID [--call-prefix КОМАНДА] [--out audit_v2.json]   # транскрипты agent-*.jsonl -> audit.json: «доступ к данным» (недействителен) и «форма» (действителен, считается)
+.venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_tune_example.yaml --run-id ID --tune-dir derived/experiments/gsm/baselines_tune/<дата>   # простые методы по плану (настройки для K плана обязательны, иначе ошибка; K = 30: 2026-12-21_k30)
 .venv/bin/pytest -q tests/tasks/gsm/test_search.py tests/tasks/gsm/test_baselines_tune.py tests/tasks/gsm/test_runs.py
 ```
 
