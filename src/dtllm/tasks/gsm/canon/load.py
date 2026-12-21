@@ -150,7 +150,7 @@ def validate_data(data: dict, *, check_counts: bool = True) -> None:
 
     if compute_flags(data["stages"], data["arcs"]) != data["flags"]:
         raise CanonError(f"цепь {cid}: флаги не согласованы с данными")
-    if check_counts:
+    if check_counts and "parent_chain" not in data["source"]:  # у копий чисел нет в таблицах Willems
         got = (len(ids), len(arcs))
         for name, table in (("instance_description.xlsx", expected_counts_instance_description()),
                             ("Summary Tables", expected_counts_summary_tables())):
@@ -170,6 +170,13 @@ def load_chain(chain_id: str | int, canon_dir: Path | None = None, *, check_coun
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if data.get("chain_id") != cid:
         raise CanonError(f"{path.name}: chain_id={data.get('chain_id')!r}")
+    validate_data(data, check_counts=check_counts)
+    return chain_from_data(data)
+
+
+def load_chain_file(path: Path, *, check_counts: bool = False) -> Chain:
+    """Загрузка канона из произвольного файла (копии этапа 4); chain_id берётся из файла."""
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     validate_data(data, check_counts=check_counts)
     return chain_from_data(data)
 

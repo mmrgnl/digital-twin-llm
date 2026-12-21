@@ -44,7 +44,9 @@ src/dtllm/
     environment.py     среда GSM (модель оценки moncayo | corrected), prompts/system_v1.txt
     baselines.py       общий старт и три локальных поиска (single, block, random_block)
     agent_cli.py       эпизод агента на цепи; experiment.py запуск эксперимента по конфигу
-    paths.py           пути данных A; split/ perturb/ mcp_server/ заглушки этапов 4-5
+    paths.py           пути данных A; mcp_server/ заглушка этапа 5
+    perturb/           возмущённые копии (независимо по стадиям, сырые параметры) и фильтр копий
+    split/             разбиение 38 цепей, копии, эталоны копий, манифест; analysis.py подсчёт H1–H3
 ```
 
 `dtllm.core` не импортирует `dtllm.tasks` и не содержит слов stage/SI/chain/Willems/Moncayo (проверяет `tests/core/test_isolation.py`). Новое семейство (`salbp`, `ihtc`) добавляется как `tasks/<семейство>/` с той же раскладкой. Секреты — только в `.env` (вне Git, шаблон `.env.example`); в промптах, логах и телеметрии ключей быть не должно. Закрытые эталоны и манифест разбиений держать вне этого репозитория или в отдельной закрытой папке (см. ниже).
@@ -121,7 +123,65 @@ uv sync                                            # поставить зави
 .venv/bin/python -m dtllm.tasks.gsm.experiment experiments/gsm/pilot_tune_stub.yaml             # derived/experiments/gsm/<run_id>/
 ```
 
-Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`). Команды следующих этапов появятся позже.
+Возмущённые копии, разбиение, эталоны копий, предрегистрация (этап 4, 2026-12-20; всё в фоне, каждый шаг возобновляемый):
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.split assign        # распределение 38 цепей по частям (печать, без файлов)
+nohup .venv/bin/python -m dtllm.tasks.gsm.split copies --workers 6 --time-limit 300 > log 2>&1 &   # копии с фильтром + эталон moncayo (94 ячейки)
+nohup .venv/bin/python -m dtllm.tasks.gsm.split references --workers 6 --time-limit 300 > log 2>&1 &   # эталон corrected
+.venv/bin/python -m dtllm.tasks.gsm.split summary       # derived/reference/A/perturbed_summary.csv, <closed>/test_summary.csv (для test печатаются только агрегаты)
+.venv/bin/python -m dtllm.tasks.gsm.split finalize      # <closed>/manifest.json, experiments/gsm/split_A.yaml (sha256 манифеста)
+.venv/bin/pytest -q tests/tasks/gsm/test_perturb.py tests/tasks/gsm/test_split.py tests/tasks/gsm/test_analysis.py
+```
+
+MCP-сервер цепей и драйвер эпизодов (этап 5, 2026-12-21):
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.mcp_server --canon canon/A/chain_01.yaml --model moncayo --feedback on --tools graph --budget 50 --log derived/episodes/ep1.jsonl   # сервер по stdio (его запускает клиент; --log: новый файл)
+.venv/bin/python -m dtllm.core.episodes.daemon --socket /tmp/dtllm-episodes.sock &                      # демон эпизодов (сокет по умолчанию тот же; DTLLM_EPISODES_SOCKET)
+.venv/bin/python -m dtllm.tasks.gsm.episode_register --canon canon/A/chain_01.yaml --model moncayo --feedback on --tools graph --budget 50 --log derived/episodes/ep2.jsonl   # печатает токен
+.venv/bin/python -m dtllm.core.episodes.ctl register --server-cmd '<команда сервера>' [--log PATH]      # то же без обёртки GSM
+.venv/bin/python -m dtllm.core.episodes.call TOKEN tools                                                # агент: список инструментов
+.venv/bin/python -m dtllm.core.episodes.call TOKEN get_summary '{}'                                     # агент: вызов инструмента
+.venv/bin/python -m dtllm.core.episodes.ctl status | close TOKEN | shutdown                              # оркестратор
+.venv/bin/pytest -q tests/core/mcp tests/tasks/gsm/test_mcp_server.py tests/tasks/gsm/test_mcp_e2e.py
+```
+
+Агенту выдаются только токен и команда `call`; путь канона, журналы и `DTLLM_CLOSED_DIR` ему не сообщать. Журнал сервера хранить вне видимости агента.
+
+Простые методы и инфраструктура прогонов (этап 6а, 2026-12-21; пилот на tune проведён, доработка каркаса этап 6б: промпт v2, аудит v2, настройка при K = 30):
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.baselines_tune --date ГГГГ-ММ-ДД --workers 6                 # настройка на tune, проверка на validation: derived/experiments/gsm/baselines_tune/<дата>/ (около 15 минут)
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_tune_example.yaml --run-id ID [--socket PATH]   # демон + эпизоды + манифест (derived/experiments/gsm/ID/episodes.json)
+.venv/bin/python -m dtllm.tasks.gsm.runs.prompt --run-id ID --token TOKEN                         # готовый промпт субагента (шаблон tasks/gsm/prompts/agent_shell_v2.txt; --call-prefix КОМАНДА вместо интерпретатора и сокета)
+.venv/bin/python -m dtllm.tasks.gsm.runs.collect --run-id ID                                      # журналы сервера -> records.jsonl, summary.md
+.venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id ID [--call-prefix КОМАНДА] [--out audit_v2.json]   # транскрипты agent-*.jsonl -> audit.json: «доступ к данным» (недействителен) и «форма» (действителен, считается)
+.venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_tune_example.yaml --run-id ID --tune-dir derived/experiments/gsm/baselines_tune/<дата>   # простые методы по плану (настройки для K плана обязательны, иначе ошибка; K = 30: 2026-12-21_k30)
+.venv/bin/pytest -q tests/tasks/gsm/test_search.py tests/tasks/gsm/test_baselines_tune.py tests/tasks/gsm/test_runs.py
+```
+
+Для test (`part: test` в плане) всё, кроме токенов, пишется в `<closed>/runs/<run_id>/`; не печатать и не копировать оттуда стоимости и эталоны до заморозки. Субагенту выдаётся только промпт из `runs.prompt` (токен и команда `call`).
+
+Отладка на других каталогах: `--derived-dir DIR`, `--chains 05 07`, `--parts tune test`, `DTLLM_CLOSED_DIR=DIR`. Модули `split`, `perturb`, `analysis` и закрытая папка недоступны агенту (тест изоляции). **Про test в документах и отчётах только агрегаты**, числа по отдельным test-цепям не приводить.
+
+Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`).
+
+Основной прогон на test (каркас A-v1, заморожен 2026-12-21; проведён 2026-12-21, отчёт `docs/report_A.md`; план `experiments/gsm/plan_test_A_v1.yaml`, предрегистрация `docs/preregistration_A.md`). Test не запускать и результаты не смотреть до коммита заморозки и тега `harness-A-v1`:
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v1.yaml --dry-run        # сетка: 353 эпизода, ничего не регистрируется
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v1.yaml --run-id test_A_v1 --socket /private/tmp/dtllm-agent/episodes.sock
+# эпизоды запускает оркестратор: субагенты Explore (haiku, sonnet), нейтральная команда /private/tmp/dtllm-agent/ep TOKEN, до 12 параллельно (два workflow по 6);
+# промпт: .venv/bin/python -m dtllm.tasks.gsm.runs.prompt --run-id test_A_v1 --token TOKEN --call-prefix /private/tmp/dtllm-agent/ep
+.venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id test_A_v1 --call-prefix /private/tmp/dtllm-agent/ep
+.venv/bin/python -m dtllm.tasks.gsm.runs.collect --run-id test_A_v1                                  # записи в закрытую папку
+.venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_test_A_v1.yaml --run-id test_A_v1 --tune-dir derived/experiments/gsm/baselines_tune/2026-12-21_k30
+.venv/bin/python -m dtllm.tasks.gsm.runs.episode_stats --transcripts DIR --run-id test_A_v1      # токены и время эпизодов (L4) из транскриптов
+.venv/bin/python -m dtllm.tasks.gsm.analysis_report --run-id test_A_v1                              # анализ в закрытую папку; --publish открывает test
+```
+
+Для tune и validation те же команды с открытым планом; итоговый анализ пилота: `analysis_report --run-id pilot2_tune_2026-12-21`. Модуль `analysis_report` (как `collect`, `baselines`) читает закрытую папку и агенту недоступен.
 
 ## Как вести документацию
 

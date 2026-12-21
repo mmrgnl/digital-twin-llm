@@ -151,5 +151,29 @@ class BudgetTests(unittest.TestCase):
                 Budget(**kwargs)
 
 
+class FinalizingEnv(NumberEnv):
+    """Среда с методом finalize: первый finish отклоняется (ToolError), второй принимается."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.finalize_calls: list[Any] = []
+
+    def finalize(self, arguments: Any) -> None:
+        self.finalize_calls.append(dict(arguments))
+        if len(self.finalize_calls) == 1:
+            raise ToolError("пока нельзя")
+
+
+class FinalizeTests(unittest.TestCase):
+    def test_finish_calls_finalize_and_error_keeps_episode_going(self) -> None:
+        env = FinalizingEnv()
+        model = ScriptedStub([AgentReply("finish", {"a": 1}), AgentReply("guess", {"x": 3}), AgentReply("finish", {"a": 2})])
+        result = run_episode(env, model, Budget(max_evaluations=3, max_reads=3, max_model_calls=10))
+        self.assertEqual(result.stop_reason, "finished")
+        self.assertEqual(env.finalize_calls, [{"a": 1}, {"a": 2}])
+        self.assertEqual(result.counters["model_calls"], 3)
+        self.assertEqual(result.counters["evaluations"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

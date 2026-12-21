@@ -1,0 +1,26 @@
+# Повторный пилот на части tune (test и validation не затрагиваются). Прогон: pilot2_tune_2026-12-21 (промпт agent_shell_v2, K = 30).
+#   .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_pilot2_tune.yaml --run-id pilot2_tune_2026-12-21 --socket /private/tmp/dtllm-agent/episodes.sock
+version: 1
+note: "Повторный пилот tune (промпт v2). Блок A: основной вариант V3, 8 оригиналов + первые копии цепей 03, 14, 28, 37, haiku и sonnet. Блок B: абляции V1/V2/V4 на 02, 03, 05, 14, sonnet."
+items:
+  - name: block_A_main
+    part: tune
+    units: ["01", "02", "03", "04", "05", "14", "28", "37",
+            "cpb3a45d5d", "cp99c9696d", "cpef6dbac9", "cpbe630fb2"]
+    variants: [V3]
+    agent_models: [haiku, sonnet]
+    repeats: 1
+    budget_k: 30
+    eval_models: auto
+    baselines:
+      methods: [single, block, random_block, random_search, coordinate_descent, simulated_annealing,
+                simple_rules, moncayo_polish, relaxation_round]
+      seeds: 3
+  - name: block_B_ablations
+    part: tune
+    units: ["02", "03", "05", "14"]
+    variants: [V1, V2, V4]
+    agent_models: [sonnet]
+    repeats: 1
+    budget_k: 30
+    eval_models: auto

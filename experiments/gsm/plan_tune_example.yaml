@@ -1,0 +1,17 @@
+# Образец плана прогона агентов-субагентов и простых методов (этап 6а). Пилот с моделями не запускался.
+# Агенты:    .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_tune_example.yaml --run-id ID
+# Простые:   .venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_tune_example.yaml --run-id ID
+version: 1
+note: "Образец: две малые цепи tune (01 тривиальная, 03 с h2_selected), все варианты V1-V4. K и повторы это плейсхолдеры до пилота."
+items:
+  - name: tune_small
+    part: tune
+    units: ["01", "03"]        # оригиналы; копии: units: copies / all
+    variants: [V1, V2, V3, V4]
+    agent_models: [haiku, sonnet]
+    repeats: 1
+    budget_k: 20
+    eval_models: auto          # moncayo, и corrected у h2_selected
+    baselines:
+      methods: [single, block, random_block, random_search, coordinate_descent, simulated_annealing, simple_rules, moncayo_polish, relaxation_round]
+      seeds: 3
