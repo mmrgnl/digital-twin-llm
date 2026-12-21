@@ -17,9 +17,12 @@ from pathlib import Path
 from .protocol import request, socket_path
 
 
-def register(socket: str | Path | None, server_cmd: str | list[str], log: str | Path | None = None) -> str:
-    """Зарегистрировать эпизод; вернуть токен."""
+def register(socket: str | Path | None, server_cmd: str | list[str], log: str | Path | None = None,
+             *, lazy: bool = False) -> str:
+    """Зарегистрировать эпизод; вернуть токен. `lazy`: сервер стартует при первом обращении агента."""
     payload = {"op": "register", "server_cmd": server_cmd, "log": str(log) if log else None}
+    if lazy:
+        payload["lazy"] = True
     resp = request(socket_path(socket), payload)
     if not resp.get("ok"):
         raise RuntimeError(resp.get("error", "register: отказ"))

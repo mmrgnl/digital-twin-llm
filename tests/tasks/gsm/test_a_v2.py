@@ -362,3 +362,13 @@ items:
         from dtllm.core.episodes.protocol import request
         request(daemon, {"op": "close", "token": e["token"]}, timeout=30)
     assert os.path.exists(eps[0]["canon"])
+
+
+def test_workflow_script_exact_model_ids(tmp_path):
+    ids = wf.parse_model_ids(["sonnet=claude-sonnet-5-5"])
+    assert ids == {"sonnet": "claude-sonnet-5-5"} and wf.parse_model_ids(None) == {}
+    for bad in (["sonnet"], ["=x"], ["sonnet="], ["a=b", "a=c"]):
+        with pytest.raises(ValueError):
+            wf.parse_model_ids(bad)
+    js = wf.render_script("r", "A", {"templates": [], "episodes": []})
+    assert "model: e.model_id || e.agent_model" in js

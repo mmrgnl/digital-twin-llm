@@ -76,6 +76,17 @@ def build_data(manifest: dict, *, call_prefix: str | None = None, python_cmd: st
     return {"templates": [{"key": k, "text": t} for k, t in templates.items()], "episodes": episodes}
 
 
+def parse_model_ids(items: list[str] | None) -> dict[str, str]:
+    """`["sonnet=claude-sonnet-5-5"]` -> словарь: точный id модели вместо алиаса из манифеста."""
+    out: dict[str, str] = {}
+    for item in items or []:
+        alias, sep, model_id = item.partition("=")
+        if not sep or not alias or not model_id or alias in out:
+            raise ValueError(f"--model-id: ожидается АЛИАС=ID без повторов, получено {item!r}")
+        out[alias] = model_id
+    return out
+
+
 def render_script(run_id: str, slice_name: str, data: dict) -> str:
     meta = {"name": f"episodes-{run_id}-{slice_name}", "description":
             f"Запуск эпизодов агентов прогона {run_id}, срез {slice_name}: субагенты Explore, токены встроены из манифеста",
@@ -90,7 +101,7 @@ const bad = D.episodes.filter(e => !TPL[e.template_key])
 if (bad.length) return {{ error: 'нет шаблона', bad: bad.length }}
 const res = await parallel(D.episodes.map((e, i) => () =>
   agent(TPL[e.template_key].split('{PLACEHOLDER}').join(e.token),
-    {{ label: D.slice + ':' + i + ':' + e.agent_model + ':' + e.variant, phase: 'Episodes', model: e.agent_model, agentType: 'Explore' }})
+    {{ label: D.slice + ':' + i + ':' + e.agent_model + ':' + e.variant, phase: 'Episodes', model: e.model_id || e.agent_model, agentType: 'Explore' }})
     .then(r => ({{ token: e.token, ok: true }}), err => ({{ token: e.token, ok: false, error: String(err).slice(0, 300) }}))))
 const out = res.filter(Boolean)
 return {{ slice: D.slice, n: D.episodes.length, ok: out.filter(r => r.ok).length, failed: out.filter(r => !r.ok), missing: D.episodes.length - out.length }}
@@ -104,9 +115,16 @@ def split_slices(episodes: list[dict], n: int) -> list[list[dict]]:
 
 
 def generate(run_id: str, out_dir: Path, *, slices: int = 1, call_prefix: str | None = None,
-             python_cmd: str = DEFAULT_PYTHON, template: str | None = None, layout: Layout | None = None) -> list[Path]:
+             python_cmd: str = DEFAULT_PYTHON, template: str | None = None, layout: Layout | None = None,
+             model_ids: dict[str, str] | None = None) -> list[Path]:
     manifest = load_manifest(run_id, layout)
     data = build_data(manifest, call_prefix=call_prefix, python_cmd=python_cmd, template=template)
+    if model_ids:
+        unknown = set(model_ids) - {e["agent_model"] for e in data["episodes"]}
+        if unknown:
+            raise ValueError(f"--model-id: в манифесте нет моделей {sorted(unknown)}")
+        for e in data["episodes"]:
+            e["model_id"] = model_ids.get(e["agent_model"], e["agent_model"])
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
     for k, eps in enumerate(split_slices(data["episodes"], slices)):
@@ -128,11 +146,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--call-prefix", default=None)
     ap.add_argument("--python", default=DEFAULT_PYTHON)
     ap.add_argument("--template", default=None)
+    ap.add_argument("--model-id", action="append", metavar="АЛИАС=ID",
+                    help="точный id модели вместо алиаса, например sonnet=claude-sonnet-5-5 (можно повторять)")
     args = ap.parse_args(argv)
     try:
         template = template_name(args.template) if args.template else None
         paths = generate(args.run_id, args.out_dir, slices=args.slices, call_prefix=args.call_prefix,
-                         python_cmd=args.python, template=template)
+                         python_cmd=args.python, template=template, model_ids=parse_model_ids(args.model_id))
     except (OSError, ValueError, KeyError) as exc:
         print(f"workflow_script: {exc}", file=sys.stderr)
         return 1

@@ -161,7 +161,7 @@ def _git_commit() -> str:
 
 
 def prepare(plan: Plan, run_id: str, *, layout: Layout | None = None, socket: str | None = None,
-            split_yaml: Path | None = None) -> dict:
+            split_yaml: Path | None = None, lazy: bool = False) -> dict:
     """Зарегистрировать эпизоды плана; вернуть открытый манифест (приватный записан в закрытую папку)."""
     layout = layout or Layout.for_wave(plan.wave)
     split_yaml = split_yaml or split_yaml_for_wave(plan.wave)
@@ -194,7 +194,7 @@ def prepare(plan: Plan, run_id: str, *, layout: Layout | None = None, socket: st
                             argv = server_argv(canon, model=model, feedback=v.feedback, tools=v.tools,
                                                budget=v.budget(item.budget_k), log=log,
                                                cost_info=item.cost_info)
-                            token = register(path, argv, log.with_suffix(".driver.jsonl"))
+                            token = register(path, argv, log.with_suffix(".driver.jsonl"), lazy=lazy)
                             registered.append(token)
                             entries.append({
                                 "episode": ep, "token": token, "item": opaque, "variant": variant,
@@ -242,6 +242,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--run-id")
     ap.add_argument("--socket", default=None)
     ap.add_argument("--dry-run", action="store_true", help="только посчитать эпизоды и проверить файлы, ничего не регистрировать")
+    ap.add_argument("--lazy", action="store_true",
+                    help="серверы эпизодов стартуют при первом обращении агента (обязательно для больших прогонов: "
+                         "около 150 МБ памяти на сервер)")
     args = ap.parse_args(argv)
     if args.dry_run:
         try:
@@ -253,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.run_id:
         ap.error("нужен --run-id (или --dry-run)")
     try:
-        manifest = prepare(load_plan(args.plan), args.run_id, socket=args.socket)
+        manifest = prepare(load_plan(args.plan), args.run_id, socket=args.socket, lazy=args.lazy)
     except (PlanError, OSError, RuntimeError, ValueError) as exc:
         print(f"prepare: {exc}", file=sys.stderr)
         return 1

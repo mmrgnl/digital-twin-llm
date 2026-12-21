@@ -104,3 +104,41 @@ def test_register_log_file_not_overwritten(daemon):
     with pytest.raises(RuntimeError):
         register(sock, [sys.executable, TOY], log)
     assert log.read_text(encoding="utf-8") == "keep"
+
+
+def test_lazy_session_starts_on_first_call_and_releases_after_finish(daemon):
+    sock, tmp = daemon
+    log = Path(tmp) / "lazy.jsonl"
+    eager = register(sock, [sys.executable, TOY])
+    resp = request(sock, {"op": "register", "server_cmd": [sys.executable, TOY], "log": str(log),
+                          "lazy": True, "release_after": 1.0})
+    token = resp["token"]
+    state = {s["log"]: s for s in request(sock, {"op": "status"})["sessions"]}[str(log)]
+    assert state["started"] is False and state["alive"] is False
+    assert agent_call(sock, token, "tools") == agent_call(sock, eager, "tools")
+    for args in (("look",), ("guess", '{"x": 7}'), ("guess", '{"x": "oops"}'), ("best_so_far",)):
+        assert agent_call(sock, token, *args) == agent_call(sock, eager, *args)
+    time.sleep(1.5)  # без finish тишина сервер не останавливает
+    assert agent_call(sock, token, "best_so_far") == agent_call(sock, eager, "best_so_far")
+    assert agent_call(sock, token, "submit", '{"note": "fin"}') == (0, {"submitted": True, "note": "fin"})
+    deadline = time.time() + 15
+    while time.time() < deadline:
+        state = {s["log"]: s for s in request(sock, {"op": "status"})["sessions"]}[str(log)]
+        if not state["alive"]:
+            break
+        time.sleep(0.2)
+    assert state["started"] is True and state["alive"] is False
+    assert request(sock, {"op": "close", "token": token})["ok"]
+    events = [json.loads(line)["event"] for line in log.read_text(encoding="utf-8").splitlines()]
+    assert events[:2] == ["register", "start"] and events[-2:] == ["release", "close"]
+
+
+def test_lazy_bad_command_reports_error_and_close_without_start(daemon):
+    sock, _ = daemon
+    token = register(sock, [sys.executable, "-c", "raise SystemExit(3)"], lazy=True)
+    for _ in range(2):
+        code, out = agent_call(sock, token, "look")
+        assert code == 1 and "Не удалось запустить" in out["error"]
+    never = register(sock, [sys.executable, TOY], lazy=True)
+    assert request(sock, {"op": "close", "token": never})["ok"]
+    assert request(sock, {"op": "close", "token": token})["ok"]
