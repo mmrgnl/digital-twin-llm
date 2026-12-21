@@ -73,7 +73,7 @@ def episode_outcome(records: list[dict], chain, eval_model: str) -> dict:
         chosen = min(feasible, key=lambda s: (feasible[s], s)) if feasible else None
         cost = feasible[chosen] if chosen else None
     parse_errors = sum(1 for r in calls if r.get("is_error") and (r.get("result") or {}).get("error") != BUDGET_ERROR)
-    return {"cost": cost, "chosen": chosen, "finished": finished, "parse_errors": parse_errors,
+    return {"cost": cost, "chosen": chosen, "solution": solutions.get(chosen) if chosen else None, "finished": finished, "parse_errors": parse_errors,
             "evaluations_used": sum(1 for r in calls if r.get("charged")),
             "reason": end.get("reason") if end else "no_episode_end", "has_end": end is not None,
             "calls": len(calls), "score_mismatch": mismatches}
@@ -121,6 +121,7 @@ def collect(run_id: str, *, layout: Layout | None = None) -> dict:
             "audit_category": audit_category,
             "evaluations_used": out["evaluations_used"], "reason": out["reason"], "has_end": out["has_end"],
             "calls": out["calls"], "score_mismatch": out["score_mismatch"], "chosen": out["chosen"],
+            "solution": out["solution"],
             **{f"s_{k}": v for k, v in score(out["cost"], ref, ep["eval_model"]).items() if k != "cost"},
         })
     target = dirs.data / "records.jsonl"

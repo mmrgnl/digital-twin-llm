@@ -22,7 +22,8 @@ from dtllm.tasks.gsm.runs import collect as collect_mod
 from dtllm.tasks.gsm.runs import prompt as prompt_mod
 from dtllm.tasks.gsm.runs.baselines import run_baselines
 from dtllm.tasks.gsm.runs.plan import PlanError, RunDirs, parse_plan
-from dtllm.tasks.gsm.runs.prepare import prepare
+from dtllm.tasks.gsm.analysis_report import analyze_dir
+from dtllm.tasks.gsm.runs.prepare import plan_grid, prepare, render_grid
 from dtllm.tasks.gsm.runs.units import list_units, load_split, unit_reference
 from dtllm.tasks.gsm.runs.variants import VARIANTS
 from dtllm.tasks.gsm.split.layout import Layout
@@ -513,6 +514,15 @@ items:
      budget_k: 5, baselines: {methods: [simple_rules, random_search], seeds: 2}}
 """)
     assert plan.is_test
+    # dry-run: только числа, ничего не создаётся ни в derived, ни в закрытой папке
+    before = sorted(str(p) for p in closed.rglob("*"))
+    grid = plan_grid(plan, layout)
+    assert grid["episodes_total"] == 1 and grid["units_total"] == 1 and grid["test_canons_outside_closed"] == 0
+    assert grid["missing_canon_files"] == 0
+    text = render_grid(grid) + json.dumps(grid)
+    assert copy_id not in text and str(closed) not in text
+    assert sorted(str(p) for p in closed.rglob("*")) == before
+    assert not (layout.derived / "experiments").exists() and not (closed / "runs").exists()
     manifest = prepare(plan, "iso", layout=layout, socket=daemon)
     ep = manifest["episodes"][0]
     assert set(ep) == {"episode", "token", "item", "variant", "agent_model", "repeat", "k", "budget", "tools", "feedback", "attempt"}
@@ -535,6 +545,10 @@ items:
     brows = run_baselines(plan, "iso", layout=layout)
     assert brows and (closed / "runs" / "iso" / "records.jsonl").exists()
     assert (closed / "runs" / "iso" / "baseline_records.jsonl").exists()
+    res, out, is_test = analyze_dir("iso", layout)
+    assert is_test and out == closed / "runs" / "iso"
+    assert (out / "analysis.md").exists() and (out / "analysis.json").exists()
+    assert not (layout.derived / "experiments" / "gsm" / "iso" / "analysis.md").exists()
     # в derived нет путей канона, закрытой папки, id копии, эталонов и записей test
     needles = [str(closed), "digital_twin_closed", copy_id, "cp" + copy_id[2:6], f"{ref.ref_moncayo}"[:9],
                f"{ref.best_corrected}"[:9], f"{ref.level_corrected}"[:9], "chain_01.yaml"]

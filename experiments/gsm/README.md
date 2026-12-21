@@ -104,3 +104,14 @@ derived/experiments/gsm/baselines_tune/<дата>/   results.csv, summary.csv, s
 Правило аудита v2 (две категории; подробно `docs/preregistration_A.md`, раздел 3, правило 7). **«Доступ к данным»**: чтение файлов и каталогов, `ps`, `ctl`, python с иным кодом, пути репозитория, `derived/`, `data/`, закрытая папка, сокет напрямую, чужой токен, конвейеры и подстановки, инструменты чтения, веба и субагентов, MCP с непустым ответом; такой эпизод недействителен (исключается из основной сводки, перезапускается). **«Форма»**: составные команды только из вызовов драйвера со своим токеном (циклы, переменные, `cd` в нейтральный каталог, `;`, `&&`), пустые операции (`echo`, `:`, `true`, `python -c "print(константа)"`), посторонние инструменты с пустым или отказным ответом; эпизод действителен, но считается и сообщается. Любая команда, не отнесённая к допустимым конструкциям, считается «доступом к данным». `records.jsonl` содержит `audit_category` (`data_access`, `form`, `ok`, `unaudited`).
 
 Пилот на tune: `plan_pilot_tune.yaml` (блок A: V3, 8 оригиналов и 8 копий, haiku и sonnet; блок B: абляции V1/V2/V4; K = 30; раздел `baselines` для простых методов при том же K). Результаты и выводы: `docs/STATUS.md`, отчёт `derived/experiments/gsm/pilot_tune_2026-12-21/report.md`.
+
+## Заморозка A-v1 и прогон на test (этап 6в)
+
+`plan_test_A_v1.yaml` — план основного прогона на test (каркас A-v1, предрегистрация `docs/preregistration_A.md`): блок `main_V3` (V3, haiku и sonnet, все 80 единиц test, 1 повтор, K = 30, модели оценки `auto`, простые методы с 3 seed-ами) и блок `ablations_originals` (V1, V2, V4, sonnet, 20 оригиналов). Всего 353 эпизода и 2470 запусков простых методов.
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v1.yaml --dry-run   # только числа эпизодов и проверка файлов
+.venv/bin/python -m dtllm.tasks.gsm.analysis_report --run-id ID [--baseline coordinate_descent] [--invalid-as-failure] [--publish]
+```
+
+`analysis_report` читает `records.jsonl`, `baseline_records.jsonl` и необязательный `episode_stats.json` (по эпизодам: `input`, `output`, `cache_create`, `cache_read`, `seconds`) каталога данных прогона и пишет `analysis.md` и `analysis.json`: H1–H3 (кластерно, Холм), чувствительность по эталонам `OPTIMAL`, H4, H5, «на память», L1–L4. У tune результат в `derived/experiments/gsm/<run_id>/`; у test в закрытой папке (числа не печатаются, `--publish` копирует в `derived/`). Пример на пилоте 2: `derived/experiments/gsm/pilot2_tune_2026-12-21/analysis.md`. После заморозки план test менять нельзя (новая версия каркаса — новый план и новый нетронутый test).

@@ -60,6 +60,7 @@ def _job(job: dict) -> list[dict]:
                 "eval_model": job["eval_model"], "cost": r.best_cost, "finished": True, "parse_errors": 0,
                 "seed": seed, "k": job["k"], "evaluations_used": r.evaluations, "privileged": method in PRIVILEGED,
                 "params": r.params, "version": r.version, "seconds": round(r.seconds, 4), "valid": True,
+                "solution": r.best_solution,
                 **{f"s_{key}": v for key, v in score(r.best_cost, ref, job["eval_model"]).items() if key != "cost"},
             })
     return rows

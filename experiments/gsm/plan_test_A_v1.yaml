@@ -1,0 +1,29 @@
+# План основного прогона на test, каркас A-v1 (заморожен 2026-12-21, см. docs/preregistration_A.md).
+# Test не запускать и результаты не смотреть до заморозки; пути канонов и эталоны test читаются только из закрытой папки.
+#   Проверка сетки без регистрации:  .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v1.yaml --dry-run
+#   Регистрация эпизодов:            .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v1.yaml --run-id test_A_v1 --socket /private/tmp/dtllm-agent/episodes.sock
+#   Простые методы (тот же K = 30):  .venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_test_A_v1.yaml --run-id test_A_v1 --tune-dir derived/experiments/gsm/baselines_tune/2026-12-21_k30
+# Любое изменение этого файла после заморозки это новая версия каркаса и новая нетронутая test-выборка.
+version: 1
+note: "Test A-v1. Блок main: V3 на всех единицах test (20 оригиналов + 60 копий), haiku и sonnet, 1 повтор. Блок ablations: V1, V2, V4 только sonnet на 20 оригиналах test, 1 повтор. Простые методы при K = 30, 3 seed-а."
+items:
+  - name: main_V3
+    part: test
+    units: all
+    variants: [V3]
+    agent_models: [haiku, sonnet]
+    repeats: 1
+    budget_k: 30
+    eval_models: auto
+    baselines:
+      methods: [single, block, random_block, random_search, coordinate_descent, simulated_annealing,
+                simple_rules, moncayo_polish, relaxation_round]
+      seeds: 3
+  - name: ablations_originals
+    part: test
+    units: originals
+    variants: [V1, V2, V4]
+    agent_models: [sonnet]
+    repeats: 1
+    budget_k: 30
+    eval_models: auto

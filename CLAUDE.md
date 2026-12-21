@@ -167,6 +167,22 @@ MCP-сервер цепей и драйвер эпизодов (этап 5, 2026
 
 Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`).
 
+Основной прогон на test (каркас A-v1, заморожен 2026-12-21; план `experiments/gsm/plan_test_A_v1.yaml`, предрегистрация `docs/preregistration_A.md`). Test не запускать и результаты не смотреть до коммита заморозки и тега `harness-A-v1`:
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v1.yaml --dry-run        # сетка: 353 эпизода, ничего не регистрируется
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v1.yaml --run-id test_A_v1 --socket /private/tmp/dtllm-agent/episodes.sock
+# эпизоды запускает оркестратор: субагенты Explore (haiku, sonnet), нейтральная команда /private/tmp/dtllm-agent/ep TOKEN, до 6 параллельно;
+# промпт: .venv/bin/python -m dtllm.tasks.gsm.runs.prompt --run-id test_A_v1 --token TOKEN --call-prefix /private/tmp/dtllm-agent/ep
+.venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id test_A_v1 --call-prefix /private/tmp/dtllm-agent/ep
+.venv/bin/python -m dtllm.tasks.gsm.runs.collect --run-id test_A_v1                                  # записи в закрытую папку
+.venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_test_A_v1.yaml --run-id test_A_v1 --tune-dir derived/experiments/gsm/baselines_tune/2026-12-21_k30
+.venv/bin/python -m dtllm.tasks.gsm.runs.episode_stats --transcripts DIR --run-id test_A_v1      # токены и время эпизодов (L4) из транскриптов
+.venv/bin/python -m dtllm.tasks.gsm.analysis_report --run-id test_A_v1                              # анализ в закрытую папку; --publish открывает test
+```
+
+Для tune и validation те же команды с открытым планом; итоговый анализ пилота: `analysis_report --run-id pilot2_tune_2026-12-21`. Модуль `analysis_report` (как `collect`, `baselines`) читает закрытую папку и агенту недоступен.
+
 ## Как вести документацию
 
 - После заметного шага обновлять `docs/STATUS.md` (перенести пункт из «Предстоит» в «Сделано», дата в формате ГГГГ-ММ-ДД).

@@ -236,3 +236,8 @@ def analyze(records: list[RunRecord], refs: dict[str, UnitReference], *, baselin
         "unfinished_rate": unfinished_rate(records, method),
         "alpha": alpha,
     }
+
+
+# Публичные имена для отчёта (`analysis_report`): одновыборочный и парный критерии по кластерам.
+one_sample_test = _one_sample
+paired_test = _paired

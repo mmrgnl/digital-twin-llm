@@ -1,6 +1,11 @@
 """Подготовка прогона агентов: демон эпизодов, регистрация эпизодов, манифест.
 
     .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/<план>.yaml --run-id ID [--socket PATH]
+    .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/<план>.yaml --dry-run
+
+`--dry-run` ничего не регистрирует и не создаёт (ни демона, ни каталогов): считает эпизоды по ячейкам сетки,
+проверяет, что файлы канонов и эталонов единиц на месте, и печатает только числа эпизодов и единиц
+(для test без id копий, без путей и без значений эталонов).
 
 Поднимает демон эпизодов на сокете (если не запущен), регистрирует по эпизоду на каждую
 комбинацию «единица × вариант × модель агента × повтор × модель оценки» (`episode_register`) и
@@ -30,6 +35,7 @@ from dtllm.core.episodes.ctl import register
 from dtllm.core.episodes.protocol import DEFAULT_SOCKET, request, socket_path
 from dtllm.tasks.gsm.mcp_command import server_argv
 from dtllm.tasks.gsm.paths import REPO_ROOT
+from dtllm.tasks.gsm.search import STOCHASTIC
 from dtllm.tasks.gsm.split.layout import Layout
 
 from .plan import Plan, PlanError, PlanItem, RunDirs, check_run_id, load_plan
@@ -65,6 +71,62 @@ def expand_elements(plan: Plan, layout: Layout, split_yaml: Path | None = None) 
 
 def eval_models_of(item: PlanItem, ref: UnitRef) -> tuple[str, ...]:
     return ref.eval_models() if item.eval_models == "auto" else tuple(item.eval_models)
+
+
+def plan_grid(plan: Plan, layout: Layout | None = None, split_yaml: Path | None = None) -> dict:
+    """Сетка плана без регистрации: число эпизодов по ячейкам (пункт × вариант × модель агента × модель
+    оценки), число единиц, проверка файлов. Только агрегаты: id копий, пути и значения эталонов не возвращаются.
+
+    Для test проверяется ещё, что каноны копий лежат в закрытой папке (`layout.closed`), а не в `derived/`.
+    """
+    layout = layout or Layout.default()
+    elements = expand_elements(plan, layout, split_yaml)   # читает эталоны (для test только из закрытой папки)
+    cells: dict[tuple, dict] = {}
+    missing = 0
+    outside_closed = 0
+    for el in elements:
+        item, ref = el.item, el.ref
+        if not ref.unit.canon_path.exists():
+            missing += 1
+        if item.part == "test" and ref.unit.kind == "copy" and layout.closed not in ref.unit.canon_path.parents:
+            outside_closed += 1
+        for model in eval_models_of(item, ref):
+            for variant in item.variants:
+                for agent_model in item.agent_models:
+                    c = cells.setdefault((item.name, variant, agent_model, model), {
+                        "item": item.name, "part": item.part, "variant": variant, "agent_model": agent_model,
+                        "eval_model": model, "units": 0, "repeats": item.repeats, "k": item.budget_k, "episodes": 0})
+                    c["units"] += 1
+                    c["episodes"] += item.repeats
+    baseline_runs = 0
+    for el in elements:
+        item = el.item
+        if not item.baseline_methods:
+            continue
+        for _ in eval_models_of(item, el.ref):
+            for m in item.baseline_methods:
+                baseline_runs += len(item.baseline_seeds) if m in STOCHASTIC else 1
+    units = {(e.item.name, e.ref.unit.unit_id) for e in elements}
+    return {
+        "plan_sha256": plan.sha256, "test": plan.is_test, "cells": list(cells.values()),
+        "episodes_total": sum(c["episodes"] for c in cells.values()),
+        "units_total": len(units),
+        "h2_selected_units": sum(1 for e in elements if e.ref.h2_selected),
+        "baseline_runs": baseline_runs, "missing_canon_files": missing, "test_canons_outside_closed": outside_closed,
+    }
+
+
+def render_grid(grid: dict) -> str:
+    lines = [f"план sha256 {grid['plan_sha256'][:12]}…, test: {grid['test']}, единиц в пунктах: {grid['units_total']} "
+             f"(из них h2_selected: {grid['h2_selected_units']}), эпизодов агентов: {grid['episodes_total']}, "
+             f"запусков простых методов: {grid['baseline_runs']}",
+             f"нет файла канона: {grid['missing_canon_files']}, каноны копий test вне закрытой папки: "
+             f"{grid['test_canons_outside_closed']}", "",
+             "| пункт | вариант | агент | оценка | единиц | повторов | K | эпизодов |", "|---|---|---|---|---|---|---|---|"]
+    for c in grid["cells"]:
+        lines.append(f"| {c['item']} | {c['variant']} | {c['agent_model']} | {c['eval_model']} | {c['units']} | "
+                     f"{c['repeats']} | {c['k']} | {c['episodes']} |")
+    return "\n".join(lines)
 
 
 def ensure_daemon(socket: str | None, log: Path | None = None, wait: float = 20.0) -> str:
@@ -169,9 +231,19 @@ def prepare(plan: Plan, run_id: str, *, layout: Layout | None = None, socket: st
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("plan", type=Path)
-    ap.add_argument("--run-id", required=True)
+    ap.add_argument("--run-id")
     ap.add_argument("--socket", default=None)
+    ap.add_argument("--dry-run", action="store_true", help="только посчитать эпизоды и проверить файлы, ничего не регистрировать")
     args = ap.parse_args(argv)
+    if args.dry_run:
+        try:
+            print(render_grid(plan_grid(load_plan(args.plan))))
+        except (PlanError, OSError, ValueError, KeyError) as exc:
+            print(f"prepare --dry-run: {exc}", file=sys.stderr)
+            return 1
+        return 0
+    if not args.run_id:
+        ap.error("нужен --run-id (или --dry-run)")
     try:
         manifest = prepare(load_plan(args.plan), args.run_id, socket=args.socket)
     except (PlanError, OSError, RuntimeError, ValueError) as exc:
