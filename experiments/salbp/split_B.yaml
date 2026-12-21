@@ -1,0 +1,577 @@
+version: 1
+date: '2026-12-21'
+public_split_seed: 20261221
+assignment_draws:
+  scholl: 0
+  otto: 0
+rules: 'исходные экземпляры: Scholl n 25-89 (14 графов, до 2 тактов на граф) и Otto n = 20 (12 экземпляров);
+  только доказанный оптимум, подтверждённый литературой; разбиение по графу: Scholl 3/3/8 графов, Otto
+  3/3/6; все такты графа, оригиналы и копии в одной части'
+parts:
+  tune:
+  - gunther
+  - kilbrid
+  - lutz1
+  - n20_392
+  - n20_398
+  - n20_402
+  validation:
+  - buxey
+  - lutz2
+  - n20_131
+  - n20_329
+  - n20_447
+  - roszieg
+  test:
+  - arc83
+  - hahn
+  - heskia
+  - lutz3
+  - n20_109
+  - n20_147
+  - n20_156
+  - n20_160
+  - n20_426
+  - n20_444
+  - sawyer30
+  - tonge70
+  - warnecke
+  - wee_mag
+units:
+  buxey_c36:
+    part: validation
+    graph: buxey
+    set: scholl1993
+    n_tasks: 29
+    cycle_time: 36
+    m_star: 10
+    hard_for_heuristic: false
+    order_strength: 0.507
+    band: <=35
+  buxey_c47:
+    part: validation
+    graph: buxey
+    set: scholl1993
+    n_tasks: 29
+    cycle_time: 47
+    m_star: 7
+    hard_for_heuristic: true
+    order_strength: 0.507
+    band: <=35
+  gunther_c41:
+    part: tune
+    graph: gunther
+    set: scholl1993
+    n_tasks: 35
+    cycle_time: 41
+    m_star: 14
+    hard_for_heuristic: true
+    order_strength: 0.595
+    band: <=35
+  gunther_c49:
+    part: tune
+    graph: gunther
+    set: scholl1993
+    n_tasks: 35
+    cycle_time: 49
+    m_star: 11
+    hard_for_heuristic: false
+    order_strength: 0.595
+    band: <=35
+  kilbrid_c57:
+    part: tune
+    graph: kilbrid
+    set: scholl1993
+    n_tasks: 45
+    cycle_time: 57
+    m_star: 10
+    hard_for_heuristic: false
+    order_strength: 0.445
+    band: 36-60
+  kilbrid_c92:
+    part: tune
+    graph: kilbrid
+    set: scholl1993
+    n_tasks: 45
+    cycle_time: 92
+    m_star: 6
+    hard_for_heuristic: true
+    order_strength: 0.445
+    band: 36-60
+  lutz1_c1572:
+    part: tune
+    graph: lutz1
+    set: scholl1993
+    n_tasks: 32
+    cycle_time: 1572
+    m_star: 10
+    hard_for_heuristic: true
+    order_strength: 0.835
+    band: <=35
+  lutz1_c2020:
+    part: tune
+    graph: lutz1
+    set: scholl1993
+    n_tasks: 32
+    cycle_time: 2020
+    m_star: 8
+    hard_for_heuristic: false
+    order_strength: 0.835
+    band: <=35
+  lutz2_c16:
+    part: validation
+    graph: lutz2
+    set: scholl1993
+    n_tasks: 89
+    cycle_time: 16
+    m_star: 31
+    hard_for_heuristic: true
+    order_strength: 0.776
+    band: '>60'
+  lutz2_c17:
+    part: validation
+    graph: lutz2
+    set: scholl1993
+    n_tasks: 89
+    cycle_time: 17
+    m_star: 29
+    hard_for_heuristic: true
+    order_strength: 0.776
+    band: '>60'
+  n20_131:
+    part: validation
+    graph: n20_131
+    set: otto2013_n20
+    n_tasks: 20
+    cycle_time: 1000
+    m_star: 7
+    hard_for_heuristic: true
+    order_strength: 0.5
+    band: <=35
+  n20_329:
+    part: validation
+    graph: n20_329
+    set: otto2013_n20
+    n_tasks: 20
+    cycle_time: 1000
+    m_star: 10
+    hard_for_heuristic: true
+    order_strength: 0.211
+    band: <=35
+  n20_392:
+    part: tune
+    graph: n20_392
+    set: otto2013_n20
+    n_tasks: 20
+    cycle_time: 1000
+    m_star: 14
+    hard_for_heuristic: false
+    order_strength: 0.521
+    band: <=35
+  n20_398:
+    part: tune
+    graph: n20_398
+    set: otto2013_n20
+    n_tasks: 20
+    cycle_time: 1000
+    m_star: 11
+    hard_for_heuristic: true
+    order_strength: 0.5
+    band: <=35
+  n20_402:
+    part: tune
+    graph: n20_402
+    set: otto2013_n20
+    n_tasks: 20
+    cycle_time: 1000
+    m_star: 12
+    hard_for_heuristic: true
+    order_strength: 0.511
+    band: <=35
+  n20_447:
+    part: validation
+    graph: n20_447
+    set: otto2013_n20
+    n_tasks: 20
+    cycle_time: 1000
+    m_star: 3
+    hard_for_heuristic: false
+    order_strength: 0.8
+    band: <=35
+  roszieg_c16:
+    part: validation
+    graph: roszieg
+    set: scholl1993
+    n_tasks: 25
+    cycle_time: 16
+    m_star: 8
+    hard_for_heuristic: true
+    order_strength: 0.717
+    band: <=35
+  roszieg_c32:
+    part: validation
+    graph: roszieg
+    set: scholl1993
+    n_tasks: 25
+    cycle_time: 32
+    m_star: 4
+    hard_for_heuristic: false
+    order_strength: 0.717
+    band: <=35
+  t-283bb45e:
+    part: test
+    graph: heskia
+    set: scholl1993
+    band: <=35
+  t-2abfa6fc:
+    part: test
+    graph: n20_160
+    set: otto2013_n20
+    band: <=35
+  t-466c34c7:
+    part: test
+    graph: sawyer30
+    set: scholl1993
+    band: <=35
+  t-53ab45ee:
+    part: test
+    graph: warnecke
+    set: scholl1993
+    band: 36-60
+  t-5e0cfd22:
+    part: test
+    graph: hahn
+    set: scholl1993
+    band: 36-60
+  t-67712651:
+    part: test
+    graph: n20_156
+    set: otto2013_n20
+    band: <=35
+  t-6cd6103a:
+    part: test
+    graph: arc83
+    set: scholl1993
+    band: '>60'
+  t-7724019d:
+    part: test
+    graph: sawyer30
+    set: scholl1993
+    band: <=35
+  t-7ac90682:
+    part: test
+    graph: lutz3
+    set: scholl1993
+    band: '>60'
+  t-8a9cf73f:
+    part: test
+    graph: hahn
+    set: scholl1993
+    band: 36-60
+  t-8b459da3:
+    part: test
+    graph: n20_147
+    set: otto2013_n20
+    band: <=35
+  t-8f7e7bbf:
+    part: test
+    graph: tonge70
+    set: scholl1993
+    band: '>60'
+  t-9911c21d:
+    part: test
+    graph: n20_444
+    set: otto2013_n20
+    band: <=35
+  t-9ad8ff94:
+    part: test
+    graph: heskia
+    set: scholl1993
+    band: <=35
+  t-9db51689:
+    part: test
+    graph: arc83
+    set: scholl1993
+    band: '>60'
+  t-a564fe85:
+    part: test
+    graph: tonge70
+    set: scholl1993
+    band: '>60'
+  t-c31574b8:
+    part: test
+    graph: lutz3
+    set: scholl1993
+    band: '>60'
+  t-d0302419:
+    part: test
+    graph: warnecke
+    set: scholl1993
+    band: 36-60
+  t-d3faf15d:
+    part: test
+    graph: n20_109
+    set: otto2013_n20
+    band: <=35
+  t-d46931fb:
+    part: test
+    graph: wee_mag
+    set: scholl1993
+    band: '>60'
+  t-e60210cf:
+    part: test
+    graph: wee_mag
+    set: scholl1993
+    band: '>60'
+  t-f569fbea:
+    part: test
+    graph: n20_426
+    set: otto2013_n20
+    band: <=35
+copies_per_unit:
+  tune: 2
+  validation: 2
+  test: 3
+perturb_version: '1'
+copies_public:
+  validation:
+    buxey_c36:
+    - copy_id: cpe7737407
+      base_seed: 12139460390373898927
+      seed: 10047865121313129241
+      seed_id: cd5825f095d8
+      attempts: 1
+      filter_level: memory_only
+    - copy_id: cpd78b7c2f
+      base_seed: 15257310337094912091
+      seed: 5162482590056683384
+      seed_id: 6522cefc97d5
+      attempts: 1
+      filter_level: memory_only
+    buxey_c47:
+    - copy_id: cp91fd4c68
+      base_seed: 12593542289089565282
+      seed: 10142050693713389853
+      seed_id: 287fdb61b01b
+      attempts: 1
+      filter_level: full
+    - copy_id: cpbefb3713
+      base_seed: 10453675776718700998
+      seed: 10681391886166233469
+      seed_id: 3f3101a96972
+      attempts: 3
+      filter_level: full
+    lutz2_c16:
+    - copy_id: cp2d1606a4
+      base_seed: 3930926969819418067
+      seed: 5530358340323177916
+      seed_id: 11325097bba9
+      attempts: 1
+      filter_level: full
+    - copy_id: cp732d5aba
+      base_seed: 4625864707640844320
+      seed: 9869840135020274049
+      seed_id: ed61a6fcf39f
+      attempts: 1
+      filter_level: full
+    lutz2_c17:
+    - copy_id: cp2c5dd233
+      base_seed: 18286403354056674607
+      seed: 10208814277644750072
+      seed_id: 6c668465b16d
+      attempts: 1
+      filter_level: full
+    - copy_id: cp9491cf8b
+      base_seed: 10964907082010707532
+      seed: 6669193003126830023
+      seed_id: 37b92a272ef5
+      attempts: 2
+      filter_level: full
+    roszieg_c16:
+    - copy_id: cpaafda1de
+      base_seed: 2691762305882543258
+      seed: 9524234213192654221
+      seed_id: cf719efdebd6
+      attempts: 1
+      filter_level: full
+    - copy_id: cp340ca502
+      base_seed: 16326656691781201310
+      seed: 1756740976545962405
+      seed_id: '904948928194'
+      attempts: 5
+      filter_level: full
+    roszieg_c32:
+    - copy_id: cpebd4151c
+      base_seed: 5335737418457805744
+      seed: 7167969167182624421
+      seed_id: 771e78f06a38
+      attempts: 1
+      filter_level: memory_only
+    - copy_id: cpf0115145
+      base_seed: 18251065014701513119
+      seed: 631928464313880345
+      seed_id: 163a5f9c1319
+      attempts: 1
+      filter_level: memory_only
+    n20_329:
+    - copy_id: cpd6d4efbe
+      base_seed: 5412491575495047967
+      seed: 11519320817927924566
+      seed_id: 6801a714fe4a
+      attempts: 2
+      filter_level: full
+    - copy_id: cp2b25d75e
+      base_seed: 10404111718240815615
+      seed: 3838182568015828893
+      seed_id: b344b61fc446
+      attempts: 1
+      filter_level: full
+    n20_131:
+    - copy_id: cpeb652442
+      base_seed: 6272656190930547467
+      seed: 12281000016980123900
+      seed_id: 4091ba7fad5b
+      attempts: 1
+      filter_level: full
+    - copy_id: cpe1e78535
+      base_seed: 8716683870877330854
+      seed: 17321815770168286135
+      seed_id: d5dbc95df3e8
+      attempts: 2
+      filter_level: full
+    n20_447:
+    - copy_id: cp800fc56e
+      base_seed: 7417854032508722319
+      seed: 14892987826026445792
+      seed_id: ce642ceb170b
+      attempts: 1
+      filter_level: memory_only
+    - copy_id: cpcc6da9fe
+      base_seed: 10295355631851803461
+      seed: 7371752395502924699
+      seed_id: 67155f4cf67f
+      attempts: 1
+      filter_level: memory_only
+  tune:
+    gunther_c41:
+    - copy_id: cp5eb84056
+      base_seed: 10229644378479714415
+      seed: 1807445363121164433
+      seed_id: b4b2b5d06fb3
+      attempts: 1
+      filter_level: full
+    - copy_id: cp7eed8a5f
+      base_seed: 9076574429870171916
+      seed: 2581028594824946789
+      seed_id: 90b0d0984e71
+      attempts: 1
+      filter_level: full
+    gunther_c49:
+    - copy_id: cpcf128e23
+      base_seed: 5688810075954202668
+      seed: 9526433738987531746
+      seed_id: 26504d2d6f62
+      attempts: 1
+      filter_level: memory_only
+    - copy_id: cp4fe27aee
+      base_seed: 5999710446777021803
+      seed: 7891748431549596465
+      seed_id: d663c83a76cf
+      attempts: 1
+      filter_level: memory_only
+    kilbrid_c57:
+    - copy_id: cp99a752fe
+      base_seed: 4300351260297109559
+      seed: 11138199626107981271
+      seed_id: eb5e968ed9b0
+      attempts: 1
+      filter_level: memory_only
+    - copy_id: cp2f5a372d
+      base_seed: 1376843962206135450
+      seed: 13997910821756753721
+      seed_id: 98e7c097f4e7
+      attempts: 1
+      filter_level: memory_only
+    kilbrid_c92:
+    - copy_id: cp950d49c2
+      base_seed: 15740740064590475326
+      seed: 7705496773786806741
+      seed_id: 12f9d845c9a5
+      attempts: 6
+      filter_level: memory_only
+    - copy_id: cp2288eb34
+      base_seed: 334867143628062059
+      seed: 7203160090961636622
+      seed_id: c8d22c7a0bc2
+      attempts: 1
+      filter_level: full
+    lutz1_c1572:
+    - copy_id: cp4b1e4657
+      base_seed: 16188086687030008579
+      seed: 16789767933056803207
+      seed_id: 6c4e705955f3
+      attempts: 5
+      filter_level: full
+    - copy_id: cp97cc10ff
+      base_seed: 2095835429417933687
+      seed: 13981059855988928458
+      seed_id: a6e7e2b2154d
+      attempts: 2
+      filter_level: full
+    lutz1_c2020:
+    - copy_id: cpd4884236
+      base_seed: 7599298077724465027
+      seed: 18355965745553994137
+      seed_id: '559185838247'
+      attempts: 1
+      filter_level: memory_only
+    - copy_id: cp10748668
+      base_seed: 5118661418980284593
+      seed: 12492532507492730387
+      seed_id: e872b9cafe2c
+      attempts: 1
+      filter_level: memory_only
+    n20_398:
+    - copy_id: cp4c705ba9
+      base_seed: 17645446453203977179
+      seed: 12395870262994686444
+      seed_id: 0a7b5ed6c78f
+      attempts: 1
+      filter_level: full
+    - copy_id: cp9eadd329
+      base_seed: 17894468043123733458
+      seed: 12695621503518195819
+      seed_id: 6cc08c4d995e
+      attempts: 1
+      filter_level: full
+    n20_402:
+    - copy_id: cp9710527e
+      base_seed: 8811124448783316630
+      seed: 6424617120599352640
+      seed_id: cbf4fc2c35f6
+      attempts: 2
+      filter_level: full
+    - copy_id: cp75487248
+      base_seed: 8033594403101928065
+      seed: 12763128038456637284
+      seed_id: e1b65bc715d1
+      attempts: 6
+      filter_level: memory_only
+    n20_392:
+    - copy_id: cp74875961
+      base_seed: 9211051642364754508
+      seed: 11810497757273222979
+      seed_id: 037320e3b2ff
+      attempts: 1
+      filter_level: memory_only
+    - copy_id: cp808fe43f
+      base_seed: 9025717359048719706
+      seed: 14197088355171792410
+      seed_id: b5444fbeea82
+      attempts: 1
+      filter_level: memory_only
+test_copies:
+  per_unit: 3
+  total: 66
+  note: seed-ы, каноны и эталоны test-копий только в закрытой папке B
+manifest_sha256: 8ae20bc11986e6acba9ec41a13fa2fe76499b014d5f589b150122abe51426ada

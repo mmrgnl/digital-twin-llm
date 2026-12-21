@@ -75,6 +75,17 @@ def _is_agent(method: str) -> bool:
     return method.startswith("agent_")
 
 
+COST_MODES = ("hidden", "form")      # режимы скрытой стоимости A-v2; у A-v1 и пилотов метки без суффикса режима ("full")
+
+
+def split_label(method: str) -> tuple[str, str, str]:
+    """`agent_V3_haiku_hidden` -> (V3, haiku, hidden); метка без суффикса режима -> режим full."""
+    parts = method.split("_")
+    mode = parts[-1] if parts[-1] in COST_MODES else "full"
+    core = parts[:-1] if mode != "full" else parts
+    return core[1] if len(core) > 1 else "", core[-1], mode
+
+
 # ---------- вспомогательное ----------
 
 def _refs(infos: dict[str, UnitInfo], pred=lambda i: True) -> dict[str, UnitReference]:
@@ -285,6 +296,44 @@ def baseline_table(records, infos, methods: list[str]) -> list[dict]:
              "A1": _estimate(_score(records, refs, "H1", m)), "A2": _estimate(_score(records, refs, "H2", m))} for m in methods]
 
 
+# ---------- режимы скрытой стоимости (A-v2) ----------
+
+def _moded_blocks(res: dict, records, infos, rows, mains: list[str], methods: list[str], modes: list[str],
+                  main_variant: str) -> dict:
+    """H4 и H5 отдельно по режимам cost_info, описательное сравнение режимов (парно по кластерам), число оценок."""
+    refs = _refs(infos)
+    res["modes"] = modes
+    res["H4"] = []
+    res["H5"] = {}
+    for mode in modes:
+        in_mode = [m for m in mains if split_label(m)[2] == mode]
+        res["H5"][mode] = h5_block(records, infos, rows, models={m: split_label(m)[1] for m in in_mode}) if in_mode else {}
+        base = next((m for m in in_mode if split_label(m)[1] == "sonnet"), in_mode[0] if in_mode else None)
+        abl = [m for m in methods if split_label(m)[2] == mode and split_label(m)[1] == "sonnet" and m not in mains]
+        if base and abl:
+            res["H4"] += [dict(r, mode=mode) for r in h4_block(records, infos, base=base, others=abl)]
+    models = sorted({split_label(m)[1] for m in mains})
+    cmp_rows = []
+    for model in models:
+        lab = {mode: next((m for m in mains if split_label(m)[1:] == (model, mode)), None) for mode in modes}
+        if len(modes) < 2 or not all(lab.values()):
+            continue
+        a, b = modes[0], modes[1]       # sorted: form, hidden
+        row = {"model": model, "first": b, "second": a}
+        for hyp, key in (("H1", "A1"), ("H2", "A2")):
+            ea, eb = _score(records, refs, hyp, lab[b]), _score(records, refs, hyp, lab[a])
+            row[key] = {b: _estimate(ea), a: _estimate(eb), "diff": _paired_estimate(ea, eb)}
+        cmp_rows.append(row)
+    res["mode_comparison"] = cmp_rows
+    ev = []
+    for m in mains:
+        v = [r.get("evaluations_used", 0) for r in rows if r["method"] == m and r.get("valid", True)]
+        ev.append({"method": m, "model": split_label(m)[1], "mode": split_label(m)[2], "episodes": len(v),
+                   "mean_evaluations": fmean(v) if v else None, "median_evaluations": median(v) if v else None})
+    res["evaluations_by_mode"] = ev
+    return res
+
+
 # ---------- полный анализ ----------
 
 def analyze_run(agent_rows: list[dict], baseline_rows: list[dict], infos: dict[str, UnitInfo], *,
@@ -316,10 +365,14 @@ def analyze_run(agent_rows: list[dict], baseline_rows: list[dict], infos: dict[s
         res["holm_global"] = global_holm(res["confirmatory"])
     res["sensitivity_optimal_only"] = {m: confirmatory(records, opt_h1, opt_h2, method=m, baseline=baseline, p0_h1=p0_h1,
                                                        p0_h2=p0_h2, seed=seed) for m in mains}
-    base_main = next((m for m in mains if m.endswith("sonnet")), mains[0] if mains else None)
-    abl = [m for m in methods if m.endswith("sonnet") and not m.startswith(f"agent_{main_variant}_")]
-    res["H4"] = h4_block(records, infos, base=base_main, others=abl) if base_main and abl else []
-    res["H5"] = h5_block(records, infos, rows, models={m: m.rsplit("_", 1)[-1] for m in mains}) if mains else {}
+    modes = sorted({split_label(m)[2] for m in mains} - {"full"})
+    if modes:
+        res = _moded_blocks(res, records, infos, rows, mains, methods, modes, main_variant)
+    else:
+        base_main = next((m for m in mains if m.endswith("sonnet")), mains[0] if mains else None)
+        abl = [m for m in methods if m.endswith("sonnet") and not m.startswith(f"agent_{main_variant}_")]
+        res["H4"] = h4_block(records, infos, base=base_main, others=abl) if base_main and abl else []
+        res["H5"] = h5_block(records, infos, rows, models={m: m.rsplit("_", 1)[-1] for m in mains}) if mains else {}
     if mains and baseline in base_methods:
         res["memory"] = memory_block(records, infos, methods=mains, control=baseline)
     res["baselines"] = baseline_table(records, infos, base_methods)
@@ -401,7 +454,12 @@ def render_markdown(res: dict, title: str) -> str:
         for b, e in d.items():
             L.append(f"| {m} | {b} | {_ci(e['A1_diff'])} | {_ci(e['A2_diff'])} |")
     L += ["", "## 4. H4: V1, V2, V4 против V3 (sonnet, оригиналы; описательно)", ""]
-    if res["H4"]:
+    if res["H4"] and res.get("modes"):
+        L += ["| режим | вариант | A1 вариант | A1 V3 | ΔA1 | A2 вариант | A2 V3 | ΔA2 |", "|---|---|---|---|---|---|---|---|"]
+        for r in res["H4"]:
+            L.append(f"| {r['mode']} | {r['variant']} | {_ci(r['A1']['variant'])} | {_ci(r['A1']['base'])} | {_ci(r['A1']['diff'])} | "
+                     f"{_ci(r['A2']['variant'])} | {_ci(r['A2']['base'])} | {_ci(r['A2']['diff'])} |")
+    elif res["H4"]:
         L += ["| вариант | A1 вариант | A1 V3 | ΔA1 | A2 вариант | A2 V3 | ΔA2 |", "|---|---|---|---|---|---|---|"]
         for r in res["H4"]:
             L.append(f"| {r['variant']} | {_ci(r['A1']['variant'])} | {_ci(r['A1']['base'])} | {_ci(r['A1']['diff'])} | "
@@ -409,15 +467,19 @@ def render_markdown(res: dict, title: str) -> str:
     else:
         L.append("нет данных по абляциям.")
     L += ["", "## 5. H5: модель агента и размер цепи (описательно)", ""]
-    h5 = res.get("H5") or {}
-    if h5.get("diff"):
-        L.append(f"Разность {h5['first']} минус {h5['second']}: ΔA1 {_ci(h5['diff']['A1'])}; ΔA2 {_ci(h5['diff']['A2'])}.")
-        L.append("")
-    if h5.get("size_groups"):
-        L += ["| группа по размеру | число стадий | кластеров | метод | A1 | A2 | средний разрыв moncayo |", "|---|---|---|---|---|---|---|"]
-        for n, g in enumerate(h5["size_groups"], 1):
-            for label, v in g["by_method"].items():
-                L.append(f"| {n} | {g['n_stages_min']}–{g['n_stages_max']} | {len(g['clusters'])} | {label} | {_ci(v['A1'])} | {_ci(v['A2'])} | {_p(v['mean_gap_moncayo'])} |")
+    h5s = [(None, res.get("H5") or {})] if not res.get("modes") else [(m, res["H5"].get(m) or {}) for m in res["modes"]]
+    for mode, h5 in h5s:
+        pre = f"Режим {mode}. " if mode else ""
+        if h5.get("diff"):
+            L.append(f"{pre}Разность {h5['first']} минус {h5['second']}: ΔA1 {_ci(h5['diff']['A1'])}; ΔA2 {_ci(h5['diff']['A2'])}.")
+            L.append("")
+        if h5.get("size_groups"):
+            L += ["| группа по размеру | число стадий | кластеров | метод | A1 | A2 | средний разрыв moncayo |", "|---|---|---|---|---|---|---|"]
+            for n, g in enumerate(h5["size_groups"], 1):
+                for label, v in g["by_method"].items():
+                    L.append(f"| {n} | {g['n_stages_min']}–{g['n_stages_max']} | {len(g['clusters'])} | {label} | {_ci(v['A1'])} | {_ci(v['A2'])} | {_p(v['mean_gap_moncayo'])} |")
+            if mode:
+                L.append("")
     L += ["", "## 6. Проверка «на память»: оригиналы (исходные id стадий) против копий (нейтральные id)", ""]
     if res.get("memory"):
         L += ["| метод | показатель | оригиналы | копии | оригиналы минус копии | то же минус контроль |", "|---|---|---|---|---|---|"]
@@ -441,6 +503,20 @@ def render_markdown(res: dict, title: str) -> str:
                  f"{_num(l4['mean_evaluations'], 1)} / {_num(l4['median_evaluations'], 0)} | "
                  f"{_num(l4.get('median_output_tokens'), 0)} | {_num(l4.get('median_input_tokens'), 0)} | {_num(t, 0)} |")
     L.append("")
+    if res.get("modes"):
+        L += ["## 8. Режимы скрытой стоимости: hidden и form (описательно)", "",
+              "Метки методов несут суффикс режима (`_hidden`, `_form`); гипотезы H1–H3 в разделах 1–2 проверяются отдельно для каждой пары "
+              "(модель агента × режим), «Холм (3)» внутри пары, «Холм (все)» по всем парам вместе. Здесь разности режимов парно по кластерам, "
+              "без p-значений.", "",
+              "| модель | показатель | hidden | form | hidden минус form |", "|---|---|---|---|---|"]
+        for r in res.get("mode_comparison", []):
+            for key in ("A1", "A2"):
+                e = r[key]
+                L.append(f"| {r['model']} | {key} | {_ci(e['hidden'])} | {_ci(e['form'])} | {_ci(e['diff'])} |")
+        L += ["", "Число оценок сервера на эпизод (L4) по режимам:", "", "| метод | модель | режим | эпизодов | оценок ср. | оценок мед. |", "|---|---|---|---|---|---|"]
+        for r in res.get("evaluations_by_mode", []):
+            L.append(f"| {r['method']} | {r['model']} | {r['mode']} | {r['episodes']} | {_num(r['mean_evaluations'], 2)} | {_num(r['median_evaluations'], 1)} |")
+        L.append("")
     return "\n".join(L)
 
 

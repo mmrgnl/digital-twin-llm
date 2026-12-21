@@ -1,0 +1,33 @@
+instance_id: mertens_c6
+problem: SALBP-1
+set: scholl1993
+name: mertens
+n_tasks: 7
+cycle_time: 6
+tasks:
+- id: 1
+  time: 1
+- id: 2
+  time: 5
+- id: 3
+  time: 4
+- id: 4
+  time: 3
+- id: 5
+  time: 5
+- id: 6
+  time: 6
+- id: 7
+  time: 5
+precedences:
+- [1, 2]
+- [1, 4]
+- [2, 3]
+- [2, 5]
+- [4, 7]
+- [5, 6]
+source:
+  file: scholl_1993/SALBP-data-sets/precedence graphs/MERTENS.IN2
+  md5: 3c181d062b2bf88833b84dac99c55458
+  cycle_time_file: scholl_1993/SALBP-data-sets/SALBP data sets.xlsx
+  cycle_time_md5: 4b159dfdf6528aae786788eef80dba7f

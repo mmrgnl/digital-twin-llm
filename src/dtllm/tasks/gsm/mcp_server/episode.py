@@ -21,13 +21,16 @@ from dtllm.tasks.gsm.model.derived import compute_derived
 from dtllm.tasks.gsm.model.evaluate import MODELS, evaluate
 
 from .journal import Journal, normalize
-from .tools import DEFAULT_PAGE, MAX_PAGE, ToolDef, tool_defs
+from .tools import COST_INFO_MODES, DEFAULT_PAGE, MAX_PAGE, ToolDef, tool_defs
 
 TOL = 1e-9
 MAX_VIOLATIONS = 200
 SUMMARY_IDS = 50
 MAX_EDGES = 2000
 
+# Режим cost_info (A-v2): full — как в A-v1 (формула и коэффициенты видны); form — стоимость описана как сумма
+# скрытых неотрицательных весов на sqrt(tau); hidden — стоимость описана как неизвестная функция решения.
+# В form и hidden инструменты чтения не отдают ничего, из чего вычисляется стоимость.
 RAW_FIELDS = (
     "stage_time", "stage_cost", "avg_demand", "std_dev_demand", "service_level",
     "max_service_time", "rel_depth", "stage_time_std",
@@ -46,11 +49,17 @@ class Episode:
     def __init__(
         self, chain: Chain, *, model: str = "moncayo", feedback: bool = True, tools: str = "graph",
         budget: int = 100, journal: Journal | None = None, canon_info: Mapping[str, Any] | None = None,
+        cost_info: str = "full",
     ) -> None:
         if model not in MODELS:
             raise ValueError(f"--model: moncayo или corrected, получено {model!r}.")
         if not _is_int(budget) or budget <= 0:
             raise ValueError("--budget: положительное целое.")
+        if cost_info not in COST_INFO_MODES:
+            raise ValueError(f"--cost-info: full, form или hidden, получено {cost_info!r}.")
+        if cost_info != "full" and not feedback:
+            raise ValueError("--cost-info form/hidden требует --feedback on (стоимость известна только по ответам сервера).")
+        self._cost_info = cost_info
         self._chain = chain
         self._model = model
         self._feedback = feedback
@@ -75,7 +84,7 @@ class Episode:
         self._submitted: str | None = None
         self._closed = False
         self._extra: dict[str, Any] = {}
-        self._defs: dict[str, ToolDef] = {t.name: t for t in tool_defs(tools)}
+        self._defs: dict[str, ToolDef] = {t.name: t for t in tool_defs(tools, cost_info)}
         self._handlers: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
             "get_summary": self._get_summary, "list_stages": self._list_stages,
             "get_stage": self._get_stage, "get_neighbors": self._get_neighbors,
@@ -83,9 +92,10 @@ class Episode:
             "get_current": self._get_current, "reset": self._reset, "best_so_far": self._best_so_far,
             "evaluate": self._evaluate, "evaluate_patch": self._evaluate_patch, "submit": self._submit,
         }
+        extra_start = {"cost_info": cost_info} if cost_info != "full" else {}
         self._journal.write(
             "episode_start", tools=tools, model=model, feedback=feedback, budget=budget,
-            n_stages=len(self._ids), n_arcs=len(chain.arcs), **dict(canon_info or {}),
+            n_stages=len(self._ids), n_arcs=len(chain.arcs), **extra_start, **dict(canon_info or {}),
         )
 
     # --- публичный интерфейс ---
@@ -192,6 +202,14 @@ class Episode:
         max_time = self._derived.max_time[st.id]
         s_range, si_range = self._ranges(st)
         has_pred = bool(self._preds[st.id])
+        if self._cost_info != "full":
+            # только то, что нужно для ограничений; без параметров стоимости и без границы модели оценки
+            return {
+                "id": st.id, "stage_time": st.stage_time, "max_service_time": st.max_service_time,
+                "rel_depth": st.rel_depth, "max_time": max_time, "S_range": s_range, "SI_range": si_range,
+                "is_source": not has_pred, "is_sink": not self._succs[st.id],
+                "n_predecessors": len(self._preds[st.id]), "n_successors": len(self._succs[st.id]),
+            }
         record: dict[str, Any] = {"id": st.id}
         record.update({f: getattr(st, f) for f in RAW_FIELDS})
         record.update({
@@ -210,6 +228,22 @@ class Episode:
             "На каждой дуге i -> j: S_i <= SI_j.",
             "У стадий без преемников: S_j <= max_service_time_j.",
         ]
+        if self._cost_info != "full":
+            # граница модели оценки (moncayo) не раскрывается: она проявляется только нарушением при evaluate
+            cost_text = (
+                "Стоимость — неизвестная функция решения (S, SI): её значение для допустимого решения возвращает "
+                "сервер при evaluate и evaluate_patch; чем меньше, тем лучше. Параметры, из которых она "
+                "вычисляется, не раскрываются."
+                if self._cost_info == "hidden" else
+                "Стоимость — сумма по стадиям w_j * sqrt(tau_j) со скрытыми неотрицательными весами w_j; веса не "
+                "раскрываются, значение стоимости допустимого решения возвращает сервер при evaluate и "
+                "evaluate_patch; чем меньше, тем лучше.")
+            return {
+                "cost": cost_text,
+                "variables": "Для каждой стадии j: S_j (срок исходящего обслуживания) и SI_j (срок входящего).",
+                "max_time": "max_time_j = T_j + max(max_time_i по предшественникам i); у источников max_time_j = T_j.",
+                "constraints": constraints,
+            }
         if self._model == "moncayo":
             constraints.append(
                 "Граница сети: tau_j <= max_time_j - T_j у стадий с предшественниками.")
@@ -412,6 +446,7 @@ class Episode:
 
 def load_episode(
     canon: Path, *, model: str, feedback: bool, tools: str, budget: int, journal: Journal | None,
+    cost_info: str = "full",
 ) -> Episode:
     import hashlib
 
@@ -421,4 +456,4 @@ def load_episode(
     chain = load_chain_file(Path(canon))
     info = {"canon_sha256": hashlib.sha256(data).hexdigest(), "canon_path": str(canon)}
     return Episode(chain, model=model, feedback=feedback, tools=tools, budget=budget,
-                   journal=journal, canon_info=info)
+                   journal=journal, canon_info=info, cost_info=cost_info)

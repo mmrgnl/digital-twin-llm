@@ -1,0 +1,20 @@
+# Пилот каркаса A-v2 на части tune (test и validation не затрагиваются). Только описание: сам прогон не запускался.
+# Каркас A-v2: промпт agent_shell_v3, аудит v3, повторы 2, токены в workflow передаются программно (runs.workflow_script).
+#   .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_pilot_tune_A_v2.yaml --dry-run
+#   .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_pilot_tune_A_v2.yaml --run-id ID --socket /private/tmp/dtllm-agent/episodes.sock
+#   .venv/bin/python -m dtllm.tasks.gsm.runs.workflow_script --run-id ID --out-dir DIR --call-prefix /private/tmp/dtllm-agent/ep --slices 2
+#   .venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id ID --call-prefix /private/tmp/dtllm-agent/ep --rule v3
+version: 1
+note: "Пилот A-v2 на tune: V3 (haiku, sonnet), 8 оригиналов и 4 копии, два повтора, K = 30."
+template: agent_shell_v3
+audit_rule: v3
+items:
+  - name: pilot_A_v2_main
+    part: tune
+    units: ["01", "02", "03", "04", "05", "14", "28", "37",
+            "cpb3a45d5d", "cp99c9696d", "cpef6dbac9", "cpbe630fb2"]
+    variants: [V3]
+    agent_models: [haiku, sonnet]
+    repeats: 2
+    budget_k: 30
+    eval_models: auto

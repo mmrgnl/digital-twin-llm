@@ -1,0 +1,78 @@
+instance_id: n20_117
+problem: SALBP-1
+set: otto2013_n20
+name: instance_n=20_117
+n_tasks: 20
+cycle_time: 1000
+tasks:
+- id: 1
+  time: 132
+- id: 2
+  time: 120
+- id: 3
+  time: 514
+- id: 4
+  time: 190
+- id: 5
+  time: 209
+- id: 6
+  time: 457
+- id: 7
+  time: 163
+- id: 8
+  time: 491
+- id: 9
+  time: 503
+- id: 10
+  time: 138
+- id: 11
+  time: 138
+- id: 12
+  time: 247
+- id: 13
+  time: 230
+- id: 14
+  time: 169
+- id: 15
+  time: 29
+- id: 16
+  time: 120
+- id: 17
+  time: 247
+- id: 18
+  time: 104
+- id: 19
+  time: 286
+- id: 20
+  time: 154
+precedences:
+- [1, 9]
+- [2, 9]
+- [3, 9]
+- [4, 5]
+- [4, 6]
+- [4, 7]
+- [4, 8]
+- [5, 9]
+- [6, 9]
+- [7, 10]
+- [7, 11]
+- [7, 16]
+- [9, 12]
+- [9, 13]
+- [9, 14]
+- [9, 15]
+- [10, 17]
+- [10, 18]
+- [11, 18]
+- [12, 16]
+- [13, 16]
+- [13, 17]
+- [16, 18]
+- [17, 19]
+- [17, 20]
+source:
+  file: small data set_n=20/instance_n=20_117.alb
+  md5: 4306fc7529e6aeb3184e139b8dc51f8d
+  archive: otto_2013/SALBP_benchmark/small data set_n=20.zip
+  archive_md5: fa7dcb6ff85dd1013dff0433e0a2c49a

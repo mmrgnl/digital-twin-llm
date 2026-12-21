@@ -1,0 +1,108 @@
+instance_id: heskia_c324
+problem: SALBP-1
+set: scholl1993
+name: heskia
+n_tasks: 28
+cycle_time: 324
+tasks:
+- id: 1
+  time: 70
+- id: 2
+  time: 59
+- id: 3
+  time: 33
+- id: 4
+  time: 6
+- id: 5
+  time: 1
+- id: 6
+  time: 27
+- id: 7
+  time: 17
+- id: 8
+  time: 62
+- id: 9
+  time: 31
+- id: 10
+  time: 53
+- id: 11
+  time: 21
+- id: 12
+  time: 19
+- id: 13
+  time: 108
+- id: 14
+  time: 52
+- id: 15
+  time: 5
+- id: 16
+  time: 8
+- id: 17
+  time: 97
+- id: 18
+  time: 8
+- id: 19
+  time: 47
+- id: 20
+  time: 67
+- id: 21
+  time: 17
+- id: 22
+  time: 8
+- id: 23
+  time: 3
+- id: 24
+  time: 21
+- id: 25
+  time: 107
+- id: 26
+  time: 3
+- id: 27
+  time: 2
+- id: 28
+  time: 72
+precedences:
+- [1, 3]
+- [1, 4]
+- [1, 5]
+- [1, 8]
+- [1, 19]
+- [1, 21]
+- [1, 22]
+- [1, 23]
+- [1, 24]
+- [1, 26]
+- [2, 6]
+- [2, 17]
+- [3, 28]
+- [4, 28]
+- [5, 28]
+- [6, 7]
+- [7, 18]
+- [8, 9]
+- [9, 10]
+- [10, 11]
+- [10, 12]
+- [11, 15]
+- [12, 13]
+- [13, 14]
+- [13, 16]
+- [14, 28]
+- [15, 28]
+- [16, 28]
+- [17, 28]
+- [18, 28]
+- [19, 20]
+- [20, 28]
+- [21, 28]
+- [22, 28]
+- [23, 28]
+- [24, 25]
+- [25, 28]
+- [26, 27]
+- [27, 28]
+source:
+  file: scholl_1993/SALBP-data-sets/precedence graphs/HESKIA.IN2
+  md5: 2fa87f295367d6c70384071d1966afd4
+  cycle_time_file: scholl_1993/SALBP-data-sets/SALBP data sets.xlsx
+  cycle_time_md5: 4b159dfdf6528aae786788eef80dba7f

@@ -24,7 +24,7 @@ from dtllm.tasks.gsm.split.layout import Layout
 from .plan import Plan, PlanError, RunDirs, check_run_id, load_plan
 from .prepare import eval_models_of, expand_elements
 from .scoring import score
-from .units import UnitRef
+from .units import split_yaml_for_wave, UnitRef
 
 
 def tuned_params(tune_dir: Path | None, method: str, k: int) -> dict:
@@ -68,7 +68,8 @@ def _job(job: dict) -> list[dict]:
 
 def run_baselines(plan: Plan, run_id: str, *, layout: Layout | None = None, tune_dir: Path | None = None,
                   workers: int = 1, split_yaml: Path | None = None) -> list[dict]:
-    layout = layout or Layout.default()
+    layout = layout or Layout.for_wave(plan.wave)
+    split_yaml = split_yaml or split_yaml_for_wave(plan.wave)
     check_run_id(run_id)
     dirs = RunDirs.of(layout, run_id, plan.is_test)
     elements = [e for e in expand_elements(plan, layout, split_yaml) if e.item.baseline_methods]

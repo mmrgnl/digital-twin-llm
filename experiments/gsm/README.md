@@ -115,3 +115,54 @@ derived/experiments/gsm/baselines_tune/<дата>/   results.csv, summary.csv, s
 ```
 
 `analysis_report` читает `records.jsonl`, `baseline_records.jsonl` и необязательный `episode_stats.json` (по эпизодам: `input`, `output`, `cache_create`, `cache_read`, `seconds`) каталога данных прогона и пишет `analysis.md` и `analysis.json`: H1–H3 (кластерно, Холм), чувствительность по эталонам `OPTIMAL`, H4, H5, «на память», L1–L4. У tune результат в `derived/experiments/gsm/<run_id>/`; у test в закрытой папке (числа не печатаются, `--publish` копирует в `derived/`). Пример на пилоте 2: `derived/experiments/gsm/pilot2_tune_2026-12-21/analysis.md`. После заморозки план test менять нельзя (новая версия каркаса — новый план и новый нетронутый test).
+
+## Каркас A-v2 (доработка по итогам A-v1, черновик 2026-12-21)
+
+Решение и план нового теста: `docs/harness_A_v2.md`. Каркас A-v1 не меняется (файлы `prompts/agent_shell_v2.txt`, `plan_test_A_v1.yaml` заморожены); A-v2 включается явно.
+
+- План: ключи верхнего уровня `template: agent_shell_v3` и `audit_rule: v3` (без них v2). Образец: `plan_pilot_tune_A_v2.yaml` (tune: V3, haiku и sonnet, 8 оригиналов и 4 копии, `repeats: 2`, K = 30; 60 эпизодов; прогон не запускался).
+- Повторы (`repeats` не меньше 2): каждый повтор отдельный эпизод со своим токеном; в анализе среднее по повторам внутри единицы, затем по единицам кластера, затем по кластерам.
+- Токены в workflow передаются программно (в A-v1 список токенов прошёл через ответ модели и один токен исказился).
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_pilot_tune_A_v2.yaml --dry-run
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_pilot_tune_A_v2.yaml --run-id ID --socket /private/tmp/dtllm-agent/episodes.sock
+.venv/bin/python -m dtllm.tasks.gsm.runs.prompt --run-id ID --token TOKEN --call-prefix /private/tmp/dtllm-agent/ep [--template agent_shell_v3]
+.venv/bin/python -m dtllm.tasks.gsm.runs.workflow_script --run-id ID --out-dir DIR --call-prefix /private/tmp/dtllm-agent/ep --slices 2   # DIR/workflow_ID_A.js, _B.js
+.venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id ID --call-prefix /private/tmp/dtllm-agent/ep --rule v3 [--out audit_v3.json]
+.venv/bin/python -m dtllm.tasks.gsm.runs.collect --run-id ID [--audit audit_v3.json]
+```
+
+Правило аудита v3 по сравнению с v2 переводит в «форму» пять случаев без обращения к данным: команду, не исполненную оболочкой (незакрытая кавычка); вызов, отклонённый классификатором разрешений; пустой ответ инструмента приложения; опечатку в собственном токене; опечатку вместо `cd` (`/private tmp 2>/dev/null; ВЫЗОВ`: первое слово — нейтральный каталог, исполнить его нельзя; случай ep0036 пилота `pilot_tune_A_v2h_2026-12-21`). `cd /tmp [2>/dev/null]; ВЫЗОВ` и с `&&` была «формой» и в v2. Правило v3 не применяется к test A-v1.
+
+### Новый тест A-v2: волна копий v2 (черновик 2026-12-21)
+
+- `split_A_v2.yaml` — публичный файл волны v2: те же части и те же 20 test-цепей, что в `split_A.yaml`, число копий (3 на цепь), sha256 манифеста v2. Ни id копий, ни seed-ов, ни чисел эталонов в нём нет. `split_A.yaml` не меняется.
+- Закрытая часть волны лежит в `~/digital_twin_closed/A/v2/` (права 0700; `seeds.json` 0600, `canon/`, `slots/`, `reference/`, `manifest.json`, `test_summary.csv`). Копии A-v1 и их seed-ы остаются в `~/digital_twin_closed/A/` как есть; волна v2 проверяет только непересечение id и seed-ов.
+- `plan_test_A_v2.yaml` — ЧЕРНОВИК плана (решение пользователя 2026-12-21: оба режима скрытой стоимости): V3, haiku и sonnet, 60 свежих копий, пункты `main_V3_hidden` и `main_V3_form` (`cost_info`), `repeats: 2`, K = 30, `template: agent_shell_v4`, `audit_rule: v3`, `wave: v2`, пункт `baselines_K30`. `prepare --dry-run`: 768 эпизодов агентов (по 384 на режим), 1824 запуска простых методов. Предрегистрация `docs/preregistration_A_v2.md` (черновик, к заморозке), прогон не запускать. Ключ плана `wave: v2` переключает `prepare` и `baselines` на закрытую папку `<closed>/v2` и `split_A_v2.yaml`; допустима только часть `test`. Остальные шаги (`audit`, `collect`, `episode_stats`, `analysis_report`) читают закрытую папку из переменной окружения: для A-v2 `DTLLM_CLOSED_DIR=~/digital_twin_closed/A/v2` (каталог прогона `<closed>/v2/runs/<run_id>/`).
+
+```
+nohup .venv/bin/python -m dtllm.tasks.gsm.split copies --wave v2 --workers 6 --time-limit 300 > log 2>&1 &       # 60 копий + эталон moncayo (возобновляемо)
+nohup .venv/bin/python -m dtllm.tasks.gsm.split references --wave v2 --workers 6 --time-limit 300 > log 2>&1 &   # эталон corrected
+.venv/bin/python -m dtllm.tasks.gsm.split summary --wave v2      # <closed>/v2/test_summary.csv; печатаются только агрегаты
+.venv/bin/python -m dtllm.tasks.gsm.split finalize --wave v2     # <closed>/v2/manifest.json и experiments/gsm/split_A_v2.yaml
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v2.yaml --dry-run
+.venv/bin/pytest -q tests/tasks/gsm/test_wave_v2.py
+```
+
+### Скрытая стоимость A-v2 (решение пользователя 2026-12-21)
+
+- Ключ пункта плана `cost_info: full | form | hidden` (по умолчанию `full`, как A-v1). Для `form` и `hidden` нужны `template: agent_shell_v4` и варианты с обратной связью и бюджетом K (V3, V4); у пункта без `variants` (блок простых методов) ключ не используется. Режим идёт в команду сервера (`--cost-info`), в открытый манифест (`cost_info` у эпизода; у test только если не `full`) и в метку метода записей `collect` (`agent_V3_haiku_hidden`).
+- `plan_pilot_tune_A_v2_hidden.yaml` — пилот на tune: V3, haiku и sonnet, 8 оригиналов и 4 копии, повтор 1, K = 30, три пункта: `hidden_V3`, `form_V3`, `baselines_K30` (простые методы, настройки `2026-12-21_k30`). `prepare --dry-run`: 60 эпизодов агентов. Прогон не запускался.
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_pilot_tune_A_v2_hidden.yaml --dry-run
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_pilot_tune_A_v2_hidden.yaml --run-id ID --socket /private/tmp/dtllm-agent/episodes.sock
+.venv/bin/python -m dtllm.tasks.gsm.runs.workflow_script --run-id ID --out-dir DIR --call-prefix /private/tmp/dtllm-agent/ep --slices 2
+.venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id ID --call-prefix /private/tmp/dtllm-agent/ep --rule v3 --out audit_v3.json
+.venv/bin/python -m dtllm.tasks.gsm.runs.collect --run-id ID --audit audit_v3.json
+.venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_pilot_tune_A_v2_hidden.yaml --run-id ID --tune-dir derived/experiments/gsm/baselines_tune/2026-12-21_k30
+.venv/bin/pytest -q tests/tasks/gsm/test_cost_hidden.py
+```
+
+`analysis_report` делит методы агента по режиму `cost_info` (поле записи и суффикс метки `_hidden`, `_form`): H1–H3 для каждой пары «модель × режим», Холм внутри пары и по всем парам, разделы H5 по режимам и «8. Режимы скрытой стоимости» (hidden против form парно по кластерам, число оценок). Для прогонов без режима (A-v1, пилоты с открытыми формулами) вывод прежний, `test_A_v1` воспроизводится побайтно. `p0` для A-v2: `--p0-h1 0.25 --p0-h2 0.2` (`docs/preregistration_A_v2.md`, раздел 4). Тесты: `tests/tasks/gsm/test_a_v2_modes.py`.

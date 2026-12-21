@@ -1,6 +1,6 @@
 """Описания инструментов MCP-сервера цепей: имя, вид, описание, JSON Schema аргументов."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 MAX_PAGE = 200
@@ -83,8 +83,22 @@ ALL_TOOLS: tuple[ToolDef, ...] = (
 )
 
 
-def tool_defs(tools_mode: str) -> list[ToolDef]:
+COST_INFO_MODES = ("full", "form", "hidden")
+
+# Описания инструментов при скрытой стоимости (A-v2): ничего не говорят о формуле и коэффициентах.
+_HIDDEN_DESCRIPTIONS: dict[str, str] = {
+    "get_summary": "Сводка: число стадий и дуг, источники и стоки, постановка и ограничения, бюджет.",
+    "get_stage": "Стадия по id: время стадии T, срок max_service_time, max_time, допустимые диапазоны S и SI.",
+}
+
+
+def tool_defs(tools_mode: str, cost_info: str = "full") -> list[ToolDef]:
     if tools_mode not in ("graph", "flat"):
         raise ValueError(f"--tools: graph или flat, получено {tools_mode!r}.")
-    return [t for t in ALL_TOOLS if not (t.graph_only and tools_mode == "flat")
+    if cost_info not in COST_INFO_MODES:
+        raise ValueError(f"--cost-info: full, form или hidden, получено {cost_info!r}.")
+    defs = [t for t in ALL_TOOLS if not (t.graph_only and tools_mode == "flat")
             and not (t.flat_only and tools_mode == "graph")]
+    if cost_info == "full":
+        return defs
+    return [replace(t, description=_HIDDEN_DESCRIPTIONS.get(t.name, t.description)) for t in defs]

@@ -149,6 +149,17 @@
 - Для test результаты пишутся в `<closed>/runs/<run_id>/analysis.{md,json}` (права 0600), в stdout числа не печатаются; `--publish` копирует файлы в `derived/experiments/gsm/<run_id>/` (открытие test, после аудита). Недействительные по аудиту эпизоды исключаются; `--invalid-as-failure` засчитывает их неуспехом (правило после трёх попыток).
 - `analysis.py` получил публичные имена `one_sample_test` и `paired_test`. Формат записей `collect` и `baselines` дополнен полем `solution` (словарь `S`, `SI` итогового решения; у записей пилотов его нет, тогда L2 в отчёте «—»).
 
+### Каркас A-v2 (черновик, 2026-12-21)
+
+Решение: `docs/harness_A_v2.md`. A-v1 заморожен; всё новое включается явно, умолчания воспроизводят A-v1.
+
+- **Шаблоны промпта** (`runs/prompt.py`): реестр `TEMPLATES` (`agent_shell_v1`, `agent_shell_v2`, `agent_shell_v3`), `template_path/name/text/sha256` принимают имя или путь; `render_agent_prompt(..., template=...)`. Шаблон v3 использует плейсхолдер `{search_line}`, который `search_line(variant)` строит по варианту (у V1 нет призыва продолжать поиск, у вариантов с обратной связью оценки названы источником истины, у крупных цепей предложены правки частями через `evaluate_patch`); v2 и v1 плейсхолдера не имеют, их рендер побайтно прежний (тест с sha256). CLI `runs.prompt --template`; без него шаблон берётся из манифеста, несовпадение с манифестом даёт ошибку.
+- **План** (`runs/plan.py`): необязательные ключи верхнего уровня `template` и `audit_rule`; `Plan.template`, `Plan.audit_rule`. `prepare` пишет в манифест `prompt_template`, `prompt_sha256` (по выбранному шаблону), `audit_rule`; `--dry-run` печатает шаблон и правило.
+- **Аудит** (`runs/audit.py`): `--rule v2|v3` (по умолчанию v2). `v3_form_violation(name, command, dumped, result, own_token, prefix, violations)` заменяет нарушения «доступ к данным» одним нарушением «форма» в четырёх случаях (`form_unexecuted`, `form_permission_denied`, `form_empty_response`, `form_token_typo`; условия в докстринге модуля); `levenshtein`, `is_empty_payload`. Чужой токен не смягчается. `audit(..., rule="v3")` отказывает для test с шаблоном `agent_shell_v2`. В отчёте поле `rule`. `collect --audit ИМЯ` читает выбранный отчёт.
+- **Workflow-скрипт** (`runs/workflow_script.py`): `generate(run_id, out_dir, slices, call_prefix, python_cmd, template)` читает открытый манифест `episodes.json` (токен, вариант, модель агента, бюджет; приватный манифест test не нужен и не читается), строит шаблоны с `{TOKEN}` по (вариант, бюджет), проверяет для каждого эпизода равенство подстановки и `render_agent_prompt`, пишет `workflow_<run_id>_<срез>.js` (права 0600): `export const meta` литералом, данные `const D = {...}`, `parallel` по эпизодам, `agent(..., {model, agentType: 'Explore'})`; результат — число завершённых и токены упавших эпизодов. Каждый токен встречается в файле один раз.
+- **Повторы**: `PlanItem.repeats` порождает отдельные эпизоды (`repeat` = 0..R−1); `analysis._unit_means` усредняет повторы внутри единицы, затем единицы внутри кластера; тест `tests/tasks/gsm/test_a_v2.py`.
+- Тесты A-v2: `tests/tasks/gsm/test_a_v2.py` (рендер v2, лимиты v3, план, четыре случая аудита, отказ v3 для test A-v1, workflow-скрипт с `node --check`, повторы).
+
 ## Канон цепи (`canon/A/chain_NN.yaml`)
 
 ```yaml

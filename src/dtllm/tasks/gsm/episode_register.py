@@ -22,12 +22,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", choices=["moncayo", "corrected"], default="moncayo")
     p.add_argument("--feedback", choices=["on", "off"], default="on")
     p.add_argument("--tools", choices=["graph", "flat"], default="graph")
+    p.add_argument("--cost-info", choices=["full", "form", "hidden"], default="full")
     p.add_argument("--budget", type=int, required=True)
     p.add_argument("--log", type=Path, default=None)
     p.add_argument("--socket", default=None, help="Сокет демона (по умолчанию из окружения или /tmp).")
     args = p.parse_args(argv)
     command = server_argv(args.canon, model=args.model, feedback=args.feedback, tools=args.tools,
-                          budget=args.budget, log=args.log)
+                          budget=args.budget, log=args.log, cost_info=args.cost_info)
     driver_log = args.log.with_suffix(".driver.jsonl") if args.log else None
     try:
         print(register(args.socket, command, driver_log))

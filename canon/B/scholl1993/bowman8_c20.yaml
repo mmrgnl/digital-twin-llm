@@ -1,0 +1,37 @@
+instance_id: bowman8_c20
+problem: SALBP-1
+set: scholl1993
+name: bowman8
+n_tasks: 8
+cycle_time: 20
+tasks:
+- id: 1
+  time: 11
+- id: 2
+  time: 17
+- id: 3
+  time: 9
+- id: 4
+  time: 5
+- id: 5
+  time: 8
+- id: 6
+  time: 12
+- id: 7
+  time: 10
+- id: 8
+  time: 3
+precedences:
+- [1, 2]
+- [2, 3]
+- [2, 4]
+- [3, 5]
+- [3, 6]
+- [4, 6]
+- [5, 7]
+- [6, 8]
+source:
+  file: scholl_1993/SALBP-data-sets/precedence graphs/BOWMAN8.IN2
+  md5: ff90a68830136dfce83e47be5223d48e
+  cycle_time_file: scholl_1993/SALBP-data-sets/SALBP data sets.xlsx
+  cycle_time_md5: 4b159dfdf6528aae786788eef80dba7f

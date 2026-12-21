@@ -9,6 +9,11 @@
 3. `build_summaries`: `perturbed_summary.csv` (без test) и `closed/test_summary.csv`.
 4. `finalize`: `manifest.json` (закрытая папка), его sha256 и публичный `experiments/gsm/split_A.yaml`.
 
+Волна v2 (каркас A-v2, `Layout.for_wave("v2")`): те же шаги только для части test, закрытое содержимое в
+`<closed>/v2/` (`seeds.json`, `canon/`, `slots/`, `reference/`, `manifest.json`, `test_summary.csv`), публичный
+файл `experiments/gsm/split_A_v2.yaml`. Файлы A-v1 не читаются и не пишутся, кроме проверки непересечения: id
+копий и приватные seed-ы волны v2 не должны совпадать с A-v1 (`v1_exclusions`).
+
 Модуль недоступен агенту: он читает закрытую папку и приватные seed-ы.
 """
 
@@ -42,10 +47,11 @@ from dtllm.tasks.gsm.split.assign import (
     COPIES_PER_CHAIN, CONTROL, PARTS, SPLIT_SEED, Assignment, assign, size_band,
 )
 from dtllm.tasks.gsm.split.layout import (
-    Layout, load_original_dict, load_originals_summary, sha256_file, slot_key, write_json,
+    Layout, WAVE_V1, load_original_dict, load_originals_summary, sha256_file, slot_key, write_json,
 )
 
 SPLIT_YAML = REPO_ROOT / "experiments" / "gsm" / "split_A.yaml"
+SPLIT_YAML_V2 = REPO_ROOT / "experiments" / "gsm" / "split_A_v2.yaml"
 H2_THRESHOLD = 0.005
 TIME_LIMIT = 300.0
 MAX_ATTEMPTS = 6
@@ -55,6 +61,41 @@ MANIFEST_VERSION = 1
 def make_assignment(layout: Layout | None = None) -> Assignment:
     n, h2 = load_originals_summary(layout)
     return assign(n, h2, SPLIT_SEED)
+
+
+def wave_parts(layout: Layout) -> tuple[str, ...]:
+    """Части, с которыми работает размещение: все в волне v1, только test в остальных волнах."""
+    return PARTS if layout.wave == WAVE_V1 else ("test",)
+
+
+def v1_manifest_path(layout: Layout) -> Path:
+    """Манифест A-v1 (закрытая папка на уровень выше папки волны); только для проверок непересечения."""
+    return layout.closed.parent / "manifest.json"
+
+
+def v1_exclusions(layout: Layout) -> tuple[set[str], set[int]]:
+    """id копий и приватные базовые seed-ы A-v1, которые волна не должна повторять (читается в память)."""
+    if layout.wave == WAVE_V1:
+        return set(), set()
+    ids: set[str] = set()
+    mp = v1_manifest_path(layout)
+    if mp.exists():
+        ids = set(json.loads(mp.read_text())["copies"])
+    seeds: set[int] = set()
+    sp = layout.closed.parent / "seeds.json"
+    if sp.exists():
+        seeds = {int(v) for v in json.loads(sp.read_text()).values()}
+    return ids, seeds
+
+
+def check_assignment_v1(layout: Layout, a: Assignment) -> None:
+    """Разбиение оригиналов в волне v2 не меняется: части совпадают с манифестом A-v1 (если он есть)."""
+    mp = v1_manifest_path(layout)
+    if layout.wave == WAVE_V1 or not mp.exists():
+        return
+    v1 = json.loads(mp.read_text())["parts"]
+    if {p: list(v1[p]) for p in PARTS} != {p: list(a.parts[p]) for p in PARTS}:
+        raise RuntimeError("разбиение оригиналов не совпадает с манифестом A-v1")
 
 
 def list_slots(a: Assignment) -> list[dict]:
@@ -72,13 +113,22 @@ def public_base_seed(part: str, parent: str, k: int) -> int:
 
 
 def load_private_seeds(layout: Layout, slots: list[dict]) -> dict[str, int]:
-    """Приватные базовые seed-ы test: создаются один раз (secrets.randbits(64)) и сохраняются."""
+    """Приватные базовые seed-ы test: создаются один раз (secrets.randbits(64)) и сохраняются.
+    В волне v2 они не совпадают с seed-ами A-v1 (и друг с другом); папка волны получает права 0700."""
     layout.closed.mkdir(parents=True, exist_ok=True)
+    if layout.wave != WAVE_V1:
+        layout.closed.chmod(0o700)
     seeds = json.loads(layout.seeds_path.read_text()) if layout.seeds_path.exists() else {}
+    _, taken = v1_exclusions(layout)
+    taken = taken | {int(v) for v in seeds.values()}
     changed = False
     for s in slots:
         if s["part"] == "test" and s["key"] not in seeds:
-            seeds[s["key"]] = secrets.randbits(64)
+            v = secrets.randbits(64)
+            while v in taken:
+                v = secrets.randbits(64)
+            seeds[s["key"]] = v
+            taken.add(v)
             changed = True
     if changed:
         write_json(layout.seeds_path, seeds)
@@ -105,7 +155,8 @@ def _best_warm_start(chain, original_solution, rename):
 
 def run_slot(job: dict) -> dict:
     """Рабочая функция процесса: все попытки одной ячейки; пишет файлы, возвращает краткий итог."""
-    layout = Layout(Path(job["derived"]), Path(job["closed"]))
+    layout = Layout(Path(job["derived"]), Path(job["closed"]), job.get("wave", WAVE_V1))
+    forbidden = set(job.get("forbidden_ids", ()))
     part, parent, k = job["part"], job["parent"], job["k"]
     params = PerturbParams(**{**asdict(PerturbParams()), **job.get("params", {})})
     fparams = FilterParams()
@@ -122,6 +173,8 @@ def run_slot(job: dict) -> dict:
         seed = derive_seed(job["base_seed"], j)
         data, rename = perturb_chain_full(orig_data, seed, params)
         validate_data(data, check_counts=False)
+        if data["chain_id"] in forbidden:  # id копии A-v1: попытка не используется
+            continue
         chain = chain_from_data(data)
         ws = _best_warm_start(chain, orig_solution, rename)
         res = solve(chain, "moncayo", time_limit=job["time_limit"], warm_start=ws)
@@ -132,7 +185,7 @@ def run_slot(job: dict) -> dict:
         attempts.append(rec)
         kept.append((seed, data, rename, res, fr))
         if fr.passed:
-            accepted = j
+            accepted = len(kept) - 1  # индекс в attempts/kept (совпадает с j, если попытки не пропускались)
             break
     filter_level = level
     if accepted is None:  # фильтр не пройден: берём первую попытку с допустимым решением (в), помечаем
@@ -169,7 +222,10 @@ def _note(part: str, msg: str) -> None:
 def run_copies(layout: Layout, a: Assignment, *, workers: int = 6, time_limit: float = TIME_LIMIT,
                max_attempts: int = MAX_ATTEMPTS, parts: tuple[str, ...] = PARTS,
                chains: tuple[str, ...] | None = None) -> int:
+    parts = tuple(p for p in parts if p in wave_parts(layout))
     slots = [s for s in list_slots(a) if s["part"] in parts and (not chains or s["parent"] in chains)]
+    check_assignment_v1(layout, a)
+    forbidden_ids, _ = v1_exclusions(layout)
     private = load_private_seeds(layout, slots) if "test" in parts else {}
     n_stages, _ = load_originals_summary(layout)
     jobs = []
@@ -178,7 +234,8 @@ def run_copies(layout: Layout, a: Assignment, *, workers: int = 6, time_limit: f
             continue
         base = private[s["key"]] if s["part"] == "test" else public_base_seed(s["part"], s["parent"], s["k"])
         jobs.append({**s, "base_seed": base, "derived": str(layout.derived), "closed": str(layout.closed),
-                     "time_limit": time_limit, "max_attempts": max_attempts})
+                     "time_limit": time_limit, "max_attempts": max_attempts,
+                     "wave": layout.wave, "forbidden_ids": sorted(forbidden_ids)})
     jobs.sort(key=lambda j: -n_stages[j["parent"]])
     print(f"ячеек к расчёту: {len(jobs)} из {len(slots)}, workers={workers}, лимит {time_limit} с", flush=True)
     failed, t0 = 0, time.time()
@@ -205,7 +262,7 @@ def run_copies(layout: Layout, a: Assignment, *, workers: int = 6, time_limit: f
 
 
 def _ref_job(job: dict) -> dict:
-    layout = Layout(Path(job["derived"]), Path(job["closed"]))
+    layout = Layout(Path(job["derived"]), Path(job["closed"]), job.get("wave", WAVE_V1))
     part, cid = job["part"], job["copy_id"]
     chain = load_chain_file(layout.canon_path(part, cid))
     m = json.loads(layout.ref_path(part, "moncayo", cid).read_text())
@@ -220,7 +277,10 @@ def _ref_job(job: dict) -> dict:
 
 
 def iter_slots(layout: Layout, a: Assignment):
+    allowed = wave_parts(layout)
     for s in list_slots(a):
+        if s["part"] not in allowed:
+            continue
         p = layout.slot_path(s["part"], s["key"])
         if p.exists():
             yield json.loads(p.read_text())
@@ -228,6 +288,7 @@ def iter_slots(layout: Layout, a: Assignment):
 
 def run_references(layout: Layout, a: Assignment, *, workers: int = 6, time_limit: float = TIME_LIMIT,
                    parts: tuple[str, ...] = PARTS, chains: tuple[str, ...] | None = None) -> int:
+    parts = tuple(p for p in parts if p in wave_parts(layout))
     jobs = []
     for sl in iter_slots(layout, a):
         if chains and sl["parent_chain"] not in chains:
@@ -236,6 +297,7 @@ def run_references(layout: Layout, a: Assignment, *, workers: int = 6, time_limi
             continue
         jobs.append({"part": sl["part"], "copy_id": sl["copy_id"], "parent": sl["parent_chain"],
                      "derived": str(layout.derived), "closed": str(layout.closed), "time_limit": time_limit,
+                     "wave": layout.wave,
                      "n": json.loads(layout.ref_path(sl["part"], "moncayo", sl["copy_id"]).read_text())["n_stages"]})
     jobs.sort(key=lambda j: -j["n"])
     print(f"эталонов corrected к расчёту: {len(jobs)}, workers={workers}", flush=True)
@@ -315,6 +377,10 @@ def aggregate(rows: list[dict]) -> dict:
 
 
 def build_summaries(layout: Layout, a: Assignment) -> dict:
+    if layout.wave != WAVE_V1:  # волна v2: только test, публичную сводку A-v1 не трогаем
+        tst = summary_rows(layout, a, ("test",))
+        _write_csv(layout.closed / "test_summary.csv", tst)
+        return {"test": aggregate(tst)}
     pub = summary_rows(layout, a, ("tune", "validation", "control"))
     _write_csv(layout.originals_ref / "perturbed_summary.csv", pub)
     tst = summary_rows(layout, a, ("test",))
@@ -333,12 +399,18 @@ def _git(*args: str) -> str:
 
 def build_manifest(layout: Layout, a: Assignment) -> dict:
     from dtllm.tasks.gsm.paths import CANON_A_DIR
-    originals = {c: sha256_file(CANON_A_DIR / f"chain_{c}.yaml") for p in PARTS for c in a.parts[p]}
+    allowed = wave_parts(layout)
+    originals = {c: sha256_file(CANON_A_DIR / f"chain_{c}.yaml") for p in allowed for c in a.parts[p]}
     copies = {}
     for sl in iter_slots(layout, a):
         copies[sl["copy_id"]] = {"part": sl["part"], "parent_chain": sl["parent_chain"], "k": sl["k"],
                                  "sha256": sha256_file(layout.canon_path(sl["part"], sl["copy_id"]))}
+    extra = {}
+    if layout.wave != WAVE_V1:
+        mp = v1_manifest_path(layout)
+        extra = {"wave": layout.wave, "v1_manifest_sha256": sha256_file(mp) if mp.exists() else None}
     return {
+        **extra,
         "version": MANIFEST_VERSION,
         "date": datetime.date.today().isoformat(),
         "public_split_seed": a.seed, "assignment_draw": a.draw, "parts": a.parts,
@@ -359,7 +431,10 @@ _QuotedDigitsDumper.add_representer(
     str, lambda d, v: d.represent_scalar("tag:yaml.org,2002:str", v, style="'" if v.isdigit() else None))
 
 
-def finalize(layout: Layout, a: Assignment, *, split_yaml: Path = SPLIT_YAML) -> str:
+def finalize(layout: Layout, a: Assignment, *, split_yaml: Path | None = None) -> str:
+    split_yaml = split_yaml or (SPLIT_YAML if layout.wave == WAVE_V1 else SPLIT_YAML_V2)
+    if layout.wave != WAVE_V1 and split_yaml.resolve() == SPLIT_YAML.resolve():
+        raise ValueError("волна v2 не пишет в split_A.yaml (файл A-v1)")
     manifest = build_manifest(layout, a)
     mpath = layout.closed / "manifest.json"
     write_json(mpath, manifest)
@@ -391,6 +466,11 @@ def finalize(layout: Layout, a: Assignment, *, split_yaml: Path = SPLIT_YAML) ->
                         "note": "seed-ы, каноны и эталоны test копий только в закрытой папке"},
         "manifest_sha256": digest,
     }
+    if layout.wave != WAVE_V1:
+        doc["wave"] = layout.wave
+        doc["rules"] = ("волна A-v2: те же 20 test-цепей и то же разбиение, что в A-v1; свежие копии с новыми "
+                        "приватными seed-ами; фильтр копий и эталоны как в A-v1")
+        doc["test_copies"]["note"] = "seed-ы, каноны и эталоны копий только в закрытой папке волны v2"
     split_yaml.parent.mkdir(parents=True, exist_ok=True)
     split_yaml.write_text(yaml.dump(doc, Dumper=_QuotedDigitsDumper, allow_unicode=True, sort_keys=False, width=100), encoding="utf-8")
     return digest

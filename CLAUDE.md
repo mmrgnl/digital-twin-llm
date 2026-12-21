@@ -163,6 +163,48 @@ MCP-сервер цепей и драйвер эпизодов (этап 5, 2026
 
 Для test (`part: test` в плане) всё, кроме токенов, пишется в `<closed>/runs/<run_id>/`; не печатать и не копировать оттуда стоимости и эталоны до заморозки. Субагенту выдаётся только промпт из `runs.prompt` (токен и команда `call`).
 
+Каркас A-v2 (черновик 2026-12-21, решение `docs/harness_A_v2.md`; A-v1 заморожен и не меняется; без коммитов до решения пользователя):
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_pilot_tune_A_v2.yaml --dry-run                         # 60 эпизодов, шаблон agent_shell_v3, аудит v3
+.venv/bin/python -m dtllm.tasks.gsm.runs.prompt --run-id ID --token TOKEN --call-prefix КОМАНДА [--template agent_shell_v3]   # без --template берётся шаблон манифеста
+.venv/bin/python -m dtllm.tasks.gsm.runs.workflow_script --run-id ID --out-dir DIR --call-prefix КОМАНДА --slices 2         # JS workflow с токенами из манифеста (не через ответ модели)
+.venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id ID --call-prefix КОМАНДА --rule v3 [--out audit_v3.json]   # --rule v2 по умолчанию; v3 не для test A-v1
+.venv/bin/python -m dtllm.tasks.gsm.runs.collect --run-id ID --audit audit_v3.json
+.venv/bin/pytest -q tests/tasks/gsm/test_a_v2.py
+```
+
+A-v2: скрытая стоимость (решение пользователя 2026-12-21, `docs/harness_A_v2.md`, раздел 7; режимы `cost_info`: `full` по умолчанию, как A-v1, побайтно; `form`; `hidden`; только с шаблоном `agent_shell_v4` и вариантами с обратной связью):
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.mcp_server --canon canon/A/chain_01.yaml --budget 30 --cost-info hidden   # сервер без формул и коэффициентов (form: известна лишь форма w * sqrt(tau))
+.venv/bin/python -m dtllm.tasks.gsm.episode_register --canon canon/A/chain_01.yaml --budget 30 --cost-info form   # то же при регистрации эпизода
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_pilot_tune_A_v2_hidden.yaml --dry-run     # 60 эпизодов (hidden и form) и блок простых методов; ключ плана cost_info у пункта
+.venv/bin/python -m dtllm.tasks.gsm.runs.prompt --run-id ID --token TOKEN --call-prefix КОМАНДА                  # шаблон agent_shell_v4 берётся из манифеста; cost_info эпизода тоже
+.venv/bin/pytest -q tests/tasks/gsm/test_cost_hidden.py
+```
+
+Новый test A-v2: волна копий v2 (2026-12-21; только test, закрытое содержимое в `~/digital_twin_closed/A/v2/`, файлы A-v1 не трогаются; черновик плана, предрегистрация не заморожена, прогон не запускать):
+
+```
+nohup .venv/bin/python -m dtllm.tasks.gsm.split copies --wave v2 --workers 6 --time-limit 300 > log 2>&1 &       # 60 свежих копий + эталон moncayo (возобновляемо)
+nohup .venv/bin/python -m dtllm.tasks.gsm.split references --wave v2 --workers 6 --time-limit 300 > log 2>&1 &   # эталон corrected
+.venv/bin/python -m dtllm.tasks.gsm.split summary --wave v2      # <closed>/v2/test_summary.csv (печатаются только агрегаты)
+.venv/bin/python -m dtllm.tasks.gsm.split finalize --wave v2     # <closed>/v2/manifest.json, experiments/gsm/split_A_v2.yaml
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v2.yaml --dry-run                   # ключ плана wave: v2
+.venv/bin/pytest -q tests/tasks/gsm/test_wave_v2.py
+```
+
+Для шагов после prepare (audit, collect, episode_stats, analysis_report) при волне v2 задавать `DTLLM_CLOSED_DIR=~/digital_twin_closed/A/v2`.
+
+План test A-v2 (решение 2026-12-21: оба режима стоимости, hidden и form; черновик, предрегистрация `docs/preregistration_A_v2.md` не заморожена, прогон не запускать; 768 эпизодов + 1824 запуска простых методов):
+
+```
+.venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v2.yaml --dry-run
+.venv/bin/python -m dtllm.tasks.gsm.analysis_report --run-id ID --p0-h1 0.25 --p0-h2 0.2   # H1–H3 по паре (модель × режим), для A-v1 и пилотов без режимов вывод прежний
+.venv/bin/pytest -q tests/tasks/gsm/test_a_v2_modes.py                                      # анализ по режимам, аудит v3 (случай «вместо cd»)
+```
+
 Отладка на других каталогах: `--derived-dir DIR`, `--chains 05 07`, `--parts tune test`, `DTLLM_CLOSED_DIR=DIR`. Модули `split`, `perturb`, `analysis` и закрытая папка недоступны агенту (тест изоляции). **Про test в документах и отчётах только агрегаты**, числа по отдельным test-цепям не приводить.
 
 Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`).
