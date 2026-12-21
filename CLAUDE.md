@@ -167,12 +167,12 @@ MCP-сервер цепей и драйвер эпизодов (этап 5, 2026
 
 Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`).
 
-Основной прогон на test (каркас A-v1, заморожен 2026-12-21; план `experiments/gsm/plan_test_A_v1.yaml`, предрегистрация `docs/preregistration_A.md`). Test не запускать и результаты не смотреть до коммита заморозки и тега `harness-A-v1`:
+Основной прогон на test (каркас A-v1, заморожен 2026-12-21; проведён 2026-12-21, отчёт `docs/report_A.md`; план `experiments/gsm/plan_test_A_v1.yaml`, предрегистрация `docs/preregistration_A.md`). Test не запускать и результаты не смотреть до коммита заморозки и тега `harness-A-v1`:
 
 ```
 .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v1.yaml --dry-run        # сетка: 353 эпизода, ничего не регистрируется
 .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v1.yaml --run-id test_A_v1 --socket /private/tmp/dtllm-agent/episodes.sock
-# эпизоды запускает оркестратор: субагенты Explore (haiku, sonnet), нейтральная команда /private/tmp/dtllm-agent/ep TOKEN, до 6 параллельно;
+# эпизоды запускает оркестратор: субагенты Explore (haiku, sonnet), нейтральная команда /private/tmp/dtllm-agent/ep TOKEN, до 12 параллельно (два workflow по 6);
 # промпт: .venv/bin/python -m dtllm.tasks.gsm.runs.prompt --run-id test_A_v1 --token TOKEN --call-prefix /private/tmp/dtllm-agent/ep
 .venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id test_A_v1 --call-prefix /private/tmp/dtllm-agent/ep
 .venv/bin/python -m dtllm.tasks.gsm.runs.collect --run-id test_A_v1                                  # записи в закрытую папку
