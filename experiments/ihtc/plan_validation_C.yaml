@@ -1,0 +1,15 @@
+# Проверка каркаса c2 на validation: 20 задач, не использованных при настройке каркаса; haiku и sonnet, 1 повтор, K = 30.
+# Порядок команд: docs/family_C_runs.md. Оговорка: лучший простой метод выбран на этих же задачах.
+version: 1
+note: каркас c2 на validation перед предрегистрацией; K = 30, haiku и sonnet
+template: agent_shell_c2
+audit_rule: v3
+items:
+  - name: validation
+    part: validation
+    units: all
+    agent_models: [haiku, sonnet]
+    repeats: 1
+    budget_k: 30
+    harness: {min_evaluations: 30, batch: true}
+    baselines: {methods: [random_greedy, local_search, simulated_annealing, random_search], seeds: 3}
