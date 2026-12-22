@@ -1,0 +1,30 @@
+{
+ "gin": {
+  "oof": {
+   "macro_mae_mean": 1604378.356567552,
+   "macro_mae_sd": 87361.56288802542,
+   "pooled_mae_mean": 1636995.3572239743,
+   "macro_mape_mean": 2349.655165459733
+  },
+  "validation": {
+   "macro_mae_mean": 3502584.7646203726,
+   "macro_mae_sd": 15872.63679272615,
+   "pooled_mae_mean": 3116912.7225483907,
+   "macro_mape_mean": 110.27168221628827
+  }
+ },
+ "gin_no_edge": {
+  "oof": {
+   "macro_mae_mean": 1583289.6694922731,
+   "macro_mae_sd": 80578.34362161845,
+   "pooled_mae_mean": 1631353.7072842303,
+   "macro_mape_mean": 11769.320932577173
+  },
+  "validation": {
+   "macro_mae_mean": 3486275.544313842,
+   "macro_mae_sd": 70551.84832517883,
+   "pooled_mae_mean": 3152400.4700348144,
+   "macro_mape_mean": 193.75147445383985
+  }
+ }
+}

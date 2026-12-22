@@ -1,0 +1,752 @@
+{
+ "selection_runs": [
+  {
+   "feature_set": "core",
+   "model": "constant",
+   "config": {},
+   "cv_macro_mae": 1595507.5260691368
+  },
+  {
+   "feature_set": "core",
+   "model": "ridge",
+   "config": {
+    "alpha": 0.001
+   },
+   "cv_macro_mae": 6.744433707756104e+20
+  },
+  {
+   "feature_set": "core",
+   "model": "ridge",
+   "config": {
+    "alpha": 0.01
+   },
+   "cv_macro_mae": 7.814595062661146e+19
+  },
+  {
+   "feature_set": "core",
+   "model": "ridge",
+   "config": {
+    "alpha": 0.1
+   },
+   "cv_macro_mae": 2890232422340292.5
+  },
+  {
+   "feature_set": "core",
+   "model": "ridge",
+   "config": {
+    "alpha": 1.0
+   },
+   "cv_macro_mae": 172577893433.30176
+  },
+  {
+   "feature_set": "core",
+   "model": "ridge",
+   "config": {
+    "alpha": 10.0
+   },
+   "cv_macro_mae": 53034825375.10943
+  },
+  {
+   "feature_set": "core",
+   "model": "ridge",
+   "config": {
+    "alpha": 100.0
+   },
+   "cv_macro_mae": 1963726244.2416599
+  },
+  {
+   "feature_set": "core",
+   "model": "extratrees",
+   "config": {
+    "max_depth": null,
+    "min_samples_leaf": 1,
+    "max_features": "sqrt"
+   },
+   "cv_macro_mae": 1510380.6166050043
+  },
+  {
+   "feature_set": "core",
+   "model": "extratrees",
+   "config": {
+    "max_depth": null,
+    "min_samples_leaf": 1,
+    "max_features": 0.7
+   },
+   "cv_macro_mae": 1518286.8895696453
+  },
+  {
+   "feature_set": "core",
+   "model": "extratrees",
+   "config": {
+    "max_depth": null,
+    "min_samples_leaf": 3,
+    "max_features": "sqrt"
+   },
+   "cv_macro_mae": 1503652.7954240602
+  },
+  {
+   "feature_set": "core",
+   "model": "extratrees",
+   "config": {
+    "max_depth": null,
+    "min_samples_leaf": 3,
+    "max_features": 0.7
+   },
+   "cv_macro_mae": 1536869.0417375297
+  },
+  {
+   "feature_set": "core",
+   "model": "extratrees",
+   "config": {
+    "max_depth": 12,
+    "min_samples_leaf": 1,
+    "max_features": "sqrt"
+   },
+   "cv_macro_mae": 1523513.5525238323
+  },
+  {
+   "feature_set": "core",
+   "model": "extratrees",
+   "config": {
+    "max_depth": 12,
+    "min_samples_leaf": 1,
+    "max_features": 0.7
+   },
+   "cv_macro_mae": 1524873.2097709025
+  },
+  {
+   "feature_set": "core",
+   "model": "extratrees",
+   "config": {
+    "max_depth": 12,
+    "min_samples_leaf": 3,
+    "max_features": "sqrt"
+   },
+   "cv_macro_mae": 1504169.2566171575
+  },
+  {
+   "feature_set": "core",
+   "model": "extratrees",
+   "config": {
+    "max_depth": 12,
+    "min_samples_leaf": 3,
+    "max_features": 0.7
+   },
+   "cv_macro_mae": 1537675.3833858687
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 2,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1496208.8632151205
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 2,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1496420.7441099067
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 10,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1692348.897737017
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 10,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1691903.8890656903
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_child_samples": 2,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1576932.585971973
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_child_samples": 2,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1576915.2495525286
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_child_samples": 10,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1692348.897737017
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_child_samples": 10,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1691903.8890656903
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 15,
+    "min_child_samples": 2,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1542209.3177037968
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 15,
+    "min_child_samples": 2,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1542211.4542314722
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 15,
+    "min_child_samples": 10,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1778233.156159961
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 15,
+    "min_child_samples": 10,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1776799.098064235
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 31,
+    "min_child_samples": 2,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1564854.6060526145
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 31,
+    "min_child_samples": 2,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1564854.3925592676
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 31,
+    "min_child_samples": 10,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1778233.156159961
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 31,
+    "min_child_samples": 10,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1776799.098064235
+  },
+  {
+   "feature_set": "full",
+   "model": "constant",
+   "config": {},
+   "cv_macro_mae": 1595507.5260691368
+  },
+  {
+   "feature_set": "full",
+   "model": "ridge",
+   "config": {
+    "alpha": 0.001
+   },
+   "cv_macro_mae": 1.036020707764524e+39
+  },
+  {
+   "feature_set": "full",
+   "model": "ridge",
+   "config": {
+    "alpha": 0.01
+   },
+   "cv_macro_mae": 5.756559857266631e+34
+  },
+  {
+   "feature_set": "full",
+   "model": "ridge",
+   "config": {
+    "alpha": 0.1
+   },
+   "cv_macro_mae": 1.0321480447957263e+30
+  },
+  {
+   "feature_set": "full",
+   "model": "ridge",
+   "config": {
+    "alpha": 1.0
+   },
+   "cv_macro_mae": 4.281485468835226e+19
+  },
+  {
+   "feature_set": "full",
+   "model": "ridge",
+   "config": {
+    "alpha": 10.0
+   },
+   "cv_macro_mae": 48497235995.21409
+  },
+  {
+   "feature_set": "full",
+   "model": "ridge",
+   "config": {
+    "alpha": 100.0
+   },
+   "cv_macro_mae": 614868377.977677
+  },
+  {
+   "feature_set": "full",
+   "model": "extratrees",
+   "config": {
+    "max_depth": null,
+    "min_samples_leaf": 1,
+    "max_features": "sqrt"
+   },
+   "cv_macro_mae": 1510274.1740046362
+  },
+  {
+   "feature_set": "full",
+   "model": "extratrees",
+   "config": {
+    "max_depth": null,
+    "min_samples_leaf": 1,
+    "max_features": 0.7
+   },
+   "cv_macro_mae": 1487808.266084475
+  },
+  {
+   "feature_set": "full",
+   "model": "extratrees",
+   "config": {
+    "max_depth": null,
+    "min_samples_leaf": 3,
+    "max_features": "sqrt"
+   },
+   "cv_macro_mae": 1480544.5083983508
+  },
+  {
+   "feature_set": "full",
+   "model": "extratrees",
+   "config": {
+    "max_depth": null,
+    "min_samples_leaf": 3,
+    "max_features": 0.7
+   },
+   "cv_macro_mae": 1499438.8180616787
+  },
+  {
+   "feature_set": "full",
+   "model": "extratrees",
+   "config": {
+    "max_depth": 12,
+    "min_samples_leaf": 1,
+    "max_features": "sqrt"
+   },
+   "cv_macro_mae": 1503210.4033062127
+  },
+  {
+   "feature_set": "full",
+   "model": "extratrees",
+   "config": {
+    "max_depth": 12,
+    "min_samples_leaf": 1,
+    "max_features": 0.7
+   },
+   "cv_macro_mae": 1492367.0377771412
+  },
+  {
+   "feature_set": "full",
+   "model": "extratrees",
+   "config": {
+    "max_depth": 12,
+    "min_samples_leaf": 3,
+    "max_features": "sqrt"
+   },
+   "cv_macro_mae": 1479519.9869505898
+  },
+  {
+   "feature_set": "full",
+   "model": "extratrees",
+   "config": {
+    "max_depth": 12,
+    "min_samples_leaf": 3,
+    "max_features": 0.7
+   },
+   "cv_macro_mae": 1500039.4279815392
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 2,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1768942.2493342082
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 2,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1768947.2054323175
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 10,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1721490.0972303443
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 10,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1735289.1708113372
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_child_samples": 2,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1895217.7987156634
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_child_samples": 2,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1895217.1937672247
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_child_samples": 10,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1721490.0972303443
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_child_samples": 10,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1735289.1708113372
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 15,
+    "min_child_samples": 2,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1780491.5888608503
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 15,
+    "min_child_samples": 2,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1780491.586253887
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 15,
+    "min_child_samples": 10,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1757897.336435791
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 15,
+    "min_child_samples": 10,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1758816.993753725
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 31,
+    "min_child_samples": 2,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1903083.4507151656
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 31,
+    "min_child_samples": 2,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1903083.4508111528
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 31,
+    "min_child_samples": 10,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1757897.336435791
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.1,
+    "num_leaves": 31,
+    "min_child_samples": 10,
+    "n_estimators": 1500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1758816.993753725
+  }
+ ],
+ "best_per_pair": [
+  {
+   "feature_set": "core",
+   "model": "constant",
+   "config": {},
+   "cv_macro_mae": 1595507.5260691368
+  },
+  {
+   "feature_set": "core",
+   "model": "ridge",
+   "config": {
+    "alpha": 100.0
+   },
+   "cv_macro_mae": 1963726244.2416599
+  },
+  {
+   "feature_set": "core",
+   "model": "extratrees",
+   "config": {
+    "max_depth": null,
+    "min_samples_leaf": 3,
+    "max_features": "sqrt"
+   },
+   "cv_macro_mae": 1503652.7954240602
+  },
+  {
+   "feature_set": "core",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 2,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1496208.8632151205
+  },
+  {
+   "feature_set": "full",
+   "model": "constant",
+   "config": {},
+   "cv_macro_mae": 1595507.5260691368
+  },
+  {
+   "feature_set": "full",
+   "model": "ridge",
+   "config": {
+    "alpha": 100.0
+   },
+   "cv_macro_mae": 614868377.977677
+  },
+  {
+   "feature_set": "full",
+   "model": "extratrees",
+   "config": {
+    "max_depth": 12,
+    "min_samples_leaf": 3,
+    "max_features": "sqrt"
+   },
+   "cv_macro_mae": 1479519.9869505898
+  },
+  {
+   "feature_set": "full",
+   "model": "lightgbm",
+   "config": {
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 10,
+    "n_estimators": 500,
+    "feature_fraction": 0.8
+   },
+   "cv_macro_mae": 1721490.0972303443
+  }
+ ],
+ "lightgbm_best": {
+  "feature_set": "core",
+  "model": "lightgbm",
+  "config": {
+   "learning_rate": 0.05,
+   "num_leaves": 15,
+   "min_child_samples": 2,
+   "n_estimators": 500,
+   "feature_fraction": 0.8
+  },
+  "cv_macro_mae": 1496208.8632151205
+ },
+ "tabular_best": {
+  "feature_set": "full",
+  "model": "extratrees",
+  "config": {
+   "max_depth": 12,
+   "min_samples_leaf": 3,
+   "max_features": "sqrt"
+  },
+  "cv_macro_mae": 1479519.9869505898
+ }
+}

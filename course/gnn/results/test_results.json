@@ -1,0 +1,150 @@
+{
+ "evaluated_at": "2026-12-22T12:13:15+00:00",
+ "frozen_sha256": "a45e9181ed1c78e86a9c1db335b7b16c548bae7f3d9ae5517137e15b2988ea81",
+ "models": {
+  "constant[core]": {
+   "macro_mae_mean": 1039272.660487195,
+   "macro_mae_sd": 0.0,
+   "pooled_mae_mean": 930031.8143541117,
+   "macro_mape_mean": 181.44235272080698,
+   "pooled_mape_mean": 222.47639777733622,
+   "n_runs": 1,
+   "stochastic": false,
+   "per_run_macro_mae": [
+    1039272.660487195
+   ]
+  },
+  "ridge[core]": {
+   "macro_mae_mean": 1028270.4078617323,
+   "macro_mae_sd": 0.0,
+   "pooled_mae_mean": 913380.8850515834,
+   "macro_mape_mean": 61.18378554951613,
+   "pooled_mape_mean": 59.82349392323093,
+   "n_runs": 1,
+   "stochastic": false,
+   "per_run_macro_mae": [
+    1028270.4078617323
+   ]
+  },
+  "extratrees[core]": {
+   "macro_mae_mean": 977722.701602843,
+   "macro_mae_sd": 15486.628639522094,
+   "pooled_mae_mean": 846081.2551517731,
+   "macro_mape_mean": 63.220867959705785,
+   "pooled_mape_mean": 65.69719560245865,
+   "n_runs": 5,
+   "stochastic": true,
+   "per_run_macro_mae": [
+    961245.9910698348,
+    995086.9946812287,
+    995834.9169398019,
+    960553.7360693661,
+    975891.8692539841
+   ]
+  },
+  "lightgbm[core]": {
+   "macro_mae_mean": 1282644.8446585133,
+   "macro_mae_sd": 95485.44767171056,
+   "pooled_mae_mean": 1267424.7755309036,
+   "macro_mape_mean": 462.4547050542416,
+   "pooled_mape_mean": 608.8108484769471,
+   "n_runs": 5,
+   "stochastic": true,
+   "per_run_macro_mae": [
+    1198079.7791125933,
+    1407447.013988826,
+    1151907.6576700937,
+    1356818.7277531791,
+    1298971.0447678757
+   ]
+  },
+  "constant[full]": {
+   "macro_mae_mean": 1039272.660487195,
+   "macro_mae_sd": 0.0,
+   "pooled_mae_mean": 930031.8143541117,
+   "macro_mape_mean": 181.44235272080698,
+   "pooled_mape_mean": 222.47639777733622,
+   "n_runs": 1,
+   "stochastic": false,
+   "per_run_macro_mae": [
+    1039272.660487195
+   ]
+  },
+  "ridge[full]": {
+   "macro_mae_mean": 1361904.4513065808,
+   "macro_mae_sd": 0.0,
+   "pooled_mae_mean": 1239109.157436473,
+   "macro_mape_mean": 121.52221516404384,
+   "pooled_mape_mean": 117.2646045813785,
+   "n_runs": 1,
+   "stochastic": false,
+   "per_run_macro_mae": [
+    1361904.4513065808
+   ]
+  },
+  "extratrees[full]": {
+   "macro_mae_mean": 974031.3107941106,
+   "macro_mae_sd": 5431.009565485253,
+   "pooled_mae_mean": 861345.7652031865,
+   "macro_mape_mean": 49.47130490582798,
+   "pooled_mape_mean": 49.89035396369688,
+   "n_runs": 5,
+   "stochastic": true,
+   "per_run_macro_mae": [
+    980429.3439236764,
+    970641.428254994,
+    975748.2119462127,
+    978030.4822747591,
+    965307.0875709113
+   ]
+  },
+  "lightgbm[full]": {
+   "macro_mae_mean": 1197826.9956742327,
+   "macro_mae_sd": 57949.49776827759,
+   "pooled_mae_mean": 1206620.2230886314,
+   "macro_mape_mean": 199.36975467276721,
+   "pooled_mape_mean": 251.44048076810358,
+   "n_runs": 5,
+   "stochastic": true,
+   "per_run_macro_mae": [
+    1233232.0731756554,
+    1184031.399989633,
+    1104997.1436706171,
+    1279226.5435990677,
+    1187647.81793619
+   ]
+  },
+  "gin": {
+   "macro_mae_mean": 1003425.8624817092,
+   "macro_mae_sd": 47559.22341665293,
+   "pooled_mae_mean": 895525.9234836381,
+   "macro_mape_mean": 78.35959938483877,
+   "pooled_mape_mean": 79.16832917655424,
+   "n_runs": 5,
+   "stochastic": true,
+   "per_run_macro_mae": [
+    1062168.8279191458,
+    1021093.4387418663,
+    1038684.0976362955,
+    953440.3377331279,
+    941742.6103781109
+   ]
+  },
+  "gin_no_edge": {
+   "macro_mae_mean": 1196795.0560791395,
+   "macro_mae_sd": 293321.16766964225,
+   "pooled_mae_mean": 1129710.6531070943,
+   "macro_mape_mean": 93.15186039009794,
+   "pooled_mape_mean": 94.70081534406964,
+   "n_runs": 5,
+   "stochastic": true,
+   "per_run_macro_mae": [
+    1087142.7585368026,
+    1293381.4639035682,
+    679875.1145009547,
+    1437443.9807420154,
+    1486131.962712357
+   ]
+  }
+ }
+}
