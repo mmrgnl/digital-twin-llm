@@ -80,6 +80,20 @@
 
 Для test (`part: test` в плане) всё, кроме токенов, пишется в `<закрытая папка B>/runs/<run_id>/`; в `derived/` числа и единицы не попадают; `analysis_report --publish` открывает результат. До заморозки каркаса B и тега test не запускать.
 
+## Подготовка к заморозке и test (B4)
+
+Черновик предрегистрации: `docs/preregistration_B.md` (там же полный порядок прогона). Test не запускать до решения пользователя и заморозки.
+
+```
+.venv/bin/python -m dtllm.tasks.salbp.runs.prepare experiments/salbp/plan_test_B.yaml --dry-run      # 352 эпизода
+.venv/bin/python -m dtllm.tasks.salbp.runs.prepare <план> --run-id ID --socket PATH --lazy           # отложенный старт серверов
+.venv/bin/python -m dtllm.tasks.salbp.runs.workflow_script --run-id ID --out-dir DIR --call-prefix КОМАНДА --slices 4 \
+    --model-id haiku=claude-haiku-5-5 --model-id sonnet=claude-sonnet-5-5
+.venv/bin/python -m dtllm.tasks.salbp.diagnostics memory-risk                        # tune и validation; --test-aggregate: один агрегат
+.venv/bin/python -m dtllm.tasks.salbp.diagnostics bound-stops --run-id ID            # остановки на нижней границе (открытые прогоны)
+.venv/bin/python -m dtllm.tasks.salbp.diagnostics memory-prompt --out experiments/salbp/memory_check_tune.txt   # только файл, модель не вызывается
+```
+
 ## Тесты
 
 ```

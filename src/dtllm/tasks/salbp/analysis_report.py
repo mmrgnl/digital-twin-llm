@@ -18,6 +18,10 @@
   `heuristic_gap = 0`), в H1 и H3 входят;
 - H3: агент не хуже лучшего простого метода с тем же K: парная разность по кластерам и на всех единицах
   (воспроизведение), и на трудных (улучшение); p-значение = максимум двух; Холм по H1, H2, H3;
+- эпизод без единого вызова сервера (отказ модели начать) остаётся в основном расчёте как неуспех; отдельно
+  печатаются их доля и H1, H3 без них (описательно);
+- чувствительность (описательно, вне семьи Холма): только копии; копии, где `m*` отличается от `m*` оригинала
+  (память об оригинале там не подсказывает ответ; считается при числе кластеров не меньше `MIN_CLUSTERS`);
 - структурные метрики L2 вместо Жаккара: простой, индекс сглаженности `SI`, доля «плотных» станций (загрузка равна
   такту), доля станций агента, совпавших по составу со станциями эталона (диагностика: оптимумов много);
 - недействительные по аудиту эпизоды исключаются; `--invalid-as-failure` засчитывает их неуспехом.
@@ -41,6 +45,7 @@ from dtllm.tasks.salbp.model.evaluate import evaluate
 P0_H1 = 0.5
 P0_H2 = 0.2
 DEFAULT_BASELINE = "random_priority"
+MIN_CLUSTERS = 6   # меньше кластеров: одностороннее p не может быть ниже 0,025 (2^-5 = 0,031)
 PENALTY_REL_GAP = 1.0   # относительный разрыв, засчитываемый недопустимому итогу
 BASELINE_NOTES = {"random_priority": "компаратор H3 (лучший на validation при всех K)",
                   "priority_rules": "детерминированный, один запуск", "local_search": "локальный поиск",
@@ -57,6 +62,7 @@ class UnitInfo:
     filter_passed: bool = True
     inst: Instance | None = field(default=None, compare=False, repr=False)
     ref_stations: tuple[frozenset, ...] = field(default=(), compare=False, repr=False)
+    m_star_original: int | None = None   # m* исходного экземпляра (у оригинала равен m_star)
 
 
 # ---------- чтение ----------
@@ -162,6 +168,49 @@ def global_holm(per_method: dict[str, dict], alpha: float = ALPHA) -> dict[str, 
         p[f"{m}:H1"], p[f"{m}:H2"], p[f"{m}:H3"] = c["H1"]["pvalue"], c["H2"]["pvalue"], c["H3"]["pvalue"]
     rej = holm(p, alpha)
     return {m: {h: rej[f"{m}:{h}"] for h in ("H1", "H2", "H3")} for m in per_method}
+
+
+def is_copy(i: UnitInfo) -> bool:
+    return i.kind == "copy"
+
+
+def m_star_differs(i: UnitInfo) -> bool:
+    return i.kind == "copy" and i.m_star_original is not None and i.m_star != i.m_star_original
+
+
+# ---------- чувствительности и отказы (описательно) ----------
+
+def _descriptive(agent_rows, base_rows, infos, *, method: str, baseline: str, k: int | None, pred,
+                 seed: int = 0) -> dict:
+    """H1 (доля) и H3 (разность с компаратором) на подмножестве единиц: оценки и интервалы, без критерия."""
+    a = cluster_scores(agent_rows, infos, method, pred=pred)
+    b = cluster_scores(base_rows, infos, baseline, pred=pred, k=k)
+    return {"H1": _estimate(a, seed), "H3": _paired_estimate(a, b, seed)}
+
+
+def subset_block(agent_rows, base_rows, infos, *, methods: list[str], baseline: str, k_of: dict, seed: int = 0) -> dict:
+    n_diff = len({i.cluster for i in infos.values() if m_star_differs(i)})
+    out: dict = {"copies": {}, "m_star_differs": {"clusters": n_diff, "min_clusters": MIN_CLUSTERS,
+                                                  "computed": n_diff >= MIN_CLUSTERS, "methods": {}}}
+    for m in methods:
+        kw = dict(method=m, baseline=baseline, k=k_of[m], seed=seed)
+        out["copies"][m] = _descriptive(agent_rows, base_rows, infos, pred=is_copy, **kw)
+        if n_diff >= MIN_CLUSTERS:
+            out["m_star_differs"]["methods"][m] = _descriptive(agent_rows, base_rows, infos, pred=m_star_differs, **kw)
+    return out
+
+
+def refusal_block(agent_rows, base_rows, infos, *, methods: list[str], baseline: str, k_of: dict, seed: int = 0) -> list[dict]:
+    """Эпизоды без единого вызова сервера: доля и расчёт без них (основной расчёт считает их неуспехом)."""
+    out = []
+    for m in methods:
+        rs = [r for r in agent_rows if r["method"] == m and r["unit"] in infos]
+        called = [r for r in rs if r.get("calls") != 0]
+        out.append({"method": m, "episodes": len(rs), "no_call": len(rs) - len(called),
+                    "no_call_share": (len(rs) - len(called)) / len(rs) if rs else None,
+                    "without_no_call": _descriptive(called, base_rows, infos, method=m, baseline=baseline, k=k_of[m],
+                                                    pred=lambda i: True, seed=seed)})
+    return out
 
 
 # ---------- «на память», простые методы ----------
@@ -295,6 +344,8 @@ def analyze_run(agent_rows: list[dict], baseline_rows: list[dict], infos: dict[s
                                                     p0_h2=p0_h2, k=k_of[m], pred=is_strict, seed=seed)
     if out["confirmatory"]:
         out["global_holm"] = global_holm(out["confirmatory"])
+    out["subsets"] = subset_block(a_all, b_all, infos, methods=methods, baseline=baseline, k_of=k_of, seed=seed)
+    out["refusals"] = refusal_block(a_all, b_all, infos, methods=methods, baseline=baseline, k_of=k_of, seed=seed)
     out["h1_only"] = {m: _estimate(cluster_scores(a_all, infos, m)) for m in methods}
     out["hard_only"] = {m: _estimate(cluster_scores(a_all, infos, m, pred=is_hard)) for m in methods}
     out["baselines"] = baseline_table(a_all, b_all, infos, base_names)
@@ -347,7 +398,24 @@ def render_markdown(res: dict, title: str) -> str:
     if res.get("global_holm"):
         L += ["Холм по всем методам агента сразу: " + "; ".join(
             f"{m}: " + "/".join("да" if v[h] else "нет" for h in ("H1", "H2", "H3")) for m, v in res["global_holm"].items()), ""]
-    L += ["## Простые методы (тот же K, описательно)", "", "| метод | K | доля m = m* (ДИ) | доля на трудных | средний разрыв, станций | заметка |",
+    sub = res["subsets"]
+    diff = sub["m_star_differs"]
+    L += ["## Чувствительность к памяти (описательно, без критерия)", "",
+          "| подмножество | метод | H1: доля (95% ДИ) | кластеров | H3: разность (95% ДИ) |", "|---|---|---|---|---|"]
+    for name, block in (("только копии", sub["copies"]), ("копии с m*, отличным от оригинала", diff["methods"])):
+        for m, v in block.items():
+            L.append(f"| {name} | {m} | {_p(v['H1']['estimate'])} {_ci(v['H1'])} | {v['H1']['n_clusters']} | "
+                     f"{_p(v['H3']['estimate'])} {_ci(v['H3'])} |")
+    if not diff["computed"]:
+        L += ["", f"Копии с m*, отличным от оригинала: кластеров {diff['clusters']}, меньше {diff['min_clusters']}; "
+              "не считается."]
+    L += ["", "## Эпизоды без единого вызова сервера", "",
+          "| метод | эпизодов | без вызовов | H1 без них (95% ДИ) | H3 без них |", "|---|---|---|---|---|"]
+    for e in res["refusals"]:
+        v = e["without_no_call"]
+        L.append(f"| {e['method']} | {e['episodes']} | {e['no_call']} ({_p(e['no_call_share'])}) | "
+                 f"{_p(v['H1']['estimate'])} {_ci(v['H1'])} | {_p(v['H3']['estimate'])} {_ci(v['H3'])} |")
+    L += ["", "## Простые методы (тот же K, описательно)", "", "| метод | K | доля m = m* (ДИ) | доля на трудных | средний разрыв, станций | заметка |",
           "|---|---|---|---|---|---|"]
     for b in res["baselines"]:
         L.append(f"| {b['method']} | {b['k']} | {_p(b['h1']['estimate'])} {_ci(b['h1'])} | {_p(b['hard']['estimate'])} | "
@@ -387,11 +455,14 @@ def build_infos(unit_ids: set[str], ctx, parts: tuple[str, ...]) -> dict[str, Un
     from dtllm.tasks.salbp.runs.units import list_run_units
     infos: dict[str, UnitInfo] = {}
     for part in parts:
-        for u in list_run_units(part, ctx):
+        units = list_run_units(part, ctx)
+        originals = {u.unit_id: u.m_star for u in units if u.kind == "original"}
+        for u in units:
             if u.unit_id in unit_ids and u.unit_id not in infos:
                 ref = tuple(frozenset(t for t, s in u.reference_assignment().items() if s == k)
                             for k in sorted(set(u.reference_assignment().values())))
-                infos[u.unit_id] = UnitInfo(u.cluster, u.kind, u.n_tasks, u.m_star, u.hard, u.filter_passed, u.load(), ref)
+                infos[u.unit_id] = UnitInfo(u.cluster, u.kind, u.n_tasks, u.m_star, u.hard, u.filter_passed, u.load(), ref,
+                                            originals.get(u.instance))
     return infos
 
 
@@ -404,6 +475,12 @@ def analyze_dir(run_id: str, ctx=None, *, baseline: str = DEFAULT_BASELINE, p0_h
     is_test = bool(head.get("test"))
     agent_rows = read_rows(dirs.data / "records.jsonl")
     base_rows = read_rows(dirs.data / "baseline_records.jsonl")
+    # пустой или неполный вход не должен давать «успешный» анализ (урок test A-v2)
+    if len(agent_rows) != len(episodes):
+        raise ValueError(f"записей агентов {len(agent_rows)}, эпизодов в манифесте {len(episodes)}: сначала "
+                         f"runs.collect (каталог данных {dirs.data}).")
+    if not base_rows:
+        raise ValueError(f"нет записей простых методов в {dirs.data}: сначала runs.baselines.")
     stats_path = dirs.data / "episode_stats.json"
     stats = json.loads(stats_path.read_text(encoding="utf-8")) if stats_path.exists() else None
     infos = build_infos({r["unit"] for r in agent_rows + base_rows}, ctx, ("test",) if is_test else ("tune", "validation"))

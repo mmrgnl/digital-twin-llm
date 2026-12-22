@@ -166,3 +166,9 @@ nohup .venv/bin/python -m dtllm.tasks.gsm.split references --wave v2 --workers 6
 ```
 
 `analysis_report` делит методы агента по режиму `cost_info` (поле записи и суффикс метки `_hidden`, `_form`): H1–H3 для каждой пары «модель × режим», Холм внутри пары и по всем парам, разделы H5 по режимам и «8. Режимы скрытой стоимости» (hidden против form парно по кластерам, число оценок). Для прогонов без режима (A-v1, пилоты с открытыми формулами) вывод прежний, `test_A_v1` воспроизводится побайтно. `p0` для A-v2: `--p0-h1 0.25 --p0-h2 0.2` (`docs/preregistration_A_v2.md`, раздел 4). Тесты: `tests/tasks/gsm/test_a_v2_modes.py`.
+
+## Большие прогоны (2026-12-22)
+
+- `runs.prepare --lazy`: сервер эпизода стартует при первом обращении агента. Обязательно для сотен эпизодов: каждый сервер занимает около 150 МБ.
+- `runs.workflow_script --model-id haiku=claude-haiku-5-5 --model-id sonnet=claude-sonnet-5-5`: точные версии моделей вместо алиасов.
+- Волна v2: `runs.prepare` и `runs.baselines` запускать без `DTLLM_CLOSED_DIR` (план с `wave: v2` сам добавляет `/v2`); `audit`, `collect`, `episode_stats`, `analysis_report` с `DTLLM_CLOSED_DIR=~/digital_twin_closed/A/v2`.

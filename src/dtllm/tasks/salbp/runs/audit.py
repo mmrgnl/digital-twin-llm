@@ -97,6 +97,9 @@ def main(argv: list[str] | None = None, ctx: RunContext | None = None) -> int:
         print(f"  недействителен ...{token[-4:]}: " + ", ".join(sorted({v["category"] for v in violations if v["audit_category"] == DATA})))
     for token, violations in report["form_tokens"].items():
         print(f"  форма ...{token[-4:]}: " + ", ".join(sorted({v["category"] for v in violations})))
+    if len(report["transcripts"]) == len(report["unmatched_transcripts"]):
+        print("audit: ни один транскрипт не сопоставлен с эпизодом, проверьте --transcripts и --run-id.", file=sys.stderr)
+        return 1
     return 0
 
 

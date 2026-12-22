@@ -45,6 +45,19 @@ def tuned_params(tune_dir: Path | None, method: str, k: int) -> dict:
     return dict(per_method[str(k)]["params"])
 
 
+def check_prepared(dirs: RunDirs, plan: Plan, run_id: str) -> None:
+    """Простые методы считаются только для прогона, подготовленного `prepare` по тому же плану: опечатка в
+    `--run-id` или другой план не должны молча создавать новый (в том числе закрытый) каталог."""
+    manifest = dirs.public / "episodes.json"
+    if not manifest.exists():
+        raise PlanError(f"прогон {run_id} не подготовлен (нет {manifest}): сначала runs.prepare.")
+    head = json.loads(manifest.read_text(encoding="utf-8"))
+    if head.get("plan_sha256") != plan.sha256:
+        raise PlanError(f"план не тот, по которому подготовлен прогон {run_id} (plan_sha256 не совпадает).")
+    if dirs.private is not None and not dirs.private.is_dir():
+        raise PlanError(f"нет каталога прогона в закрытой папке B (проверьте DTLLM_CLOSED_DIR_B): {dirs.private}")
+
+
 def _job(job: dict) -> list[dict]:
     unit: RunUnit = job["unit"]
     inst = unit.load()
@@ -83,6 +96,7 @@ def run_baselines(plan: Plan, run_id: str, *, ctx: RunContext | None = None, tun
         params = {m: tuned_params(tune_dir, m, item.budget_k) for m in item.baseline_methods}
         jobs.append({"unit": el.unit, "methods": list(item.baseline_methods), "seeds": list(item.baseline_seeds),
                      "k": item.budget_k, "params": params})
+    check_prepared(dirs, plan, run_id)
     dirs.public.mkdir(parents=True, exist_ok=True)   # настройки для K проверены выше: каталоги создаём после
     dirs.data.mkdir(parents=True, exist_ok=True)
     if plan.is_test:

@@ -1,6 +1,6 @@
 """Подготовка прогона агентов B: демон эпизодов, регистрация эпизодов, манифест.
 
-    .venv/bin/python -m dtllm.tasks.salbp.runs.prepare experiments/salbp/<план>.yaml --run-id ID [--socket PATH]
+    .venv/bin/python -m dtllm.tasks.salbp.runs.prepare experiments/salbp/<план>.yaml --run-id ID [--socket PATH] [--lazy]
     .venv/bin/python -m dtllm.tasks.salbp.runs.prepare experiments/salbp/<план>.yaml --dry-run
 
 `--dry-run` ничего не регистрирует и не создаёт (ни демона, ни каталогов): считает эпизоды по ячейкам сетки,
@@ -126,7 +126,7 @@ def _git_commit() -> str:
         return ""
 
 
-def prepare(plan: Plan, run_id: str, *, ctx: RunContext | None = None, socket: str | None = None) -> dict:
+def prepare(plan: Plan, run_id: str, *, ctx: RunContext | None = None, socket: str | None = None, lazy: bool = False) -> dict:
     """Зарегистрировать эпизоды плана; вернуть открытый манифест (приватный записан в закрытую папку)."""
     ctx = ctx or RunContext.default()
     check_run_id(run_id)
@@ -155,7 +155,7 @@ def prepare(plan: Plan, run_id: str, *, ctx: RunContext | None = None, socket: s
                         log = dirs.data / "logs" / f"{ep}.jsonl"
                         argv = server_argv(unit.canon_path, feedback=v.feedback, tools=v.tools,
                                            budget=v.budget(item.budget_k), log=log)
-                        token = register(path, argv, log.with_suffix(".driver.jsonl"))
+                        token = register(path, argv, log.with_suffix(".driver.jsonl"), lazy=lazy)
                         registered.append(token)
                         entries.append({
                             "episode": ep, "token": token, "item": opaque, "variant": variant,
@@ -198,6 +198,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--run-id")
     ap.add_argument("--socket", default=None)
     ap.add_argument("--dry-run", action="store_true", help="только посчитать эпизоды и проверить файлы")
+    ap.add_argument("--lazy", action="store_true",
+                    help="серверы эпизодов стартуют при первом обращении агента (обязательно для больших прогонов: "
+                         "около 150 МБ памяти на сервер)")
     args = ap.parse_args(argv)
     if args.dry_run:
         try:
@@ -209,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.run_id:
         ap.error("нужен --run-id (или --dry-run)")
     try:
-        manifest = prepare(load_plan(args.plan), args.run_id, socket=args.socket)
+        manifest = prepare(load_plan(args.plan), args.run_id, socket=args.socket, lazy=args.lazy)
     except (PlanError, OSError, RuntimeError, ValueError) as exc:
         print(f"prepare: {exc}", file=sys.stderr)
         return 1

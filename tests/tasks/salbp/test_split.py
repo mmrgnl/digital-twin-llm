@@ -1,5 +1,6 @@
 """Выбор исходных экземпляров и разбиение B: чистые функции и размещение файлов."""
 
+import hashlib
 import csv
 import json
 import os
@@ -42,7 +43,8 @@ def synthetic_rows():
 
 
 def os_map(rows):
-    return {r["instance_id"]: (hash(r["instance_id"]) % 100) / 100 for r in rows}
+    # sha256, а не hash(): встроенный хэш строк меняется от процесса к процессу
+    return {r["instance_id"]: int(hashlib.sha256(r["instance_id"].encode()).hexdigest(), 16) % 100 / 100 for r in rows}
 
 
 def test_eligibility_rules():

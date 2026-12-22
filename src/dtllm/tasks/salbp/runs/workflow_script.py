@@ -1,7 +1,8 @@
 """Генерация скрипта workflow для запуска эпизодов агентов B: токены передаются программно, без участия модели.
 
     .venv/bin/python -m dtllm.tasks.salbp.runs.workflow_script --run-id ID --out-dir DIR \\
-        [--call-prefix /private/tmp/dtllm-agent/ep] [--slices N]
+        [--call-prefix /private/tmp/dtllm-agent/ep] [--slices N] \\
+        [--model-id АЛИАС=ID ...]
 
 Тот же механизм, что у A-v2 (`dtllm.tasks.gsm.runs.workflow_script`: тело JS и разбиение на срезы взяты оттуда без
 изменений), но манифест и шаблоны B. Токены читаются только из открытого манифеста прогона
@@ -20,7 +21,7 @@ import sys
 from pathlib import Path
 
 from dtllm.tasks.gsm.runs.prompt import DEFAULT_PYTHON
-from dtllm.tasks.gsm.runs.workflow_script import PLACEHOLDER, render_script, split_slices
+from dtllm.tasks.gsm.runs.workflow_script import PLACEHOLDER, parse_model_ids, render_script, split_slices
 
 from .prompt import TEMPLATE_NAME, render_agent_prompt
 from .units import RunContext
@@ -58,9 +59,16 @@ def build_data(manifest: dict, *, call_prefix: str | None = None, python_cmd: st
 
 
 def generate(run_id: str, out_dir: Path, *, slices: int = 1, call_prefix: str | None = None,
-             python_cmd: str = DEFAULT_PYTHON, template: str | None = None, ctx: RunContext | None = None) -> list[Path]:
+             python_cmd: str = DEFAULT_PYTHON, template: str | None = None, ctx: RunContext | None = None,
+             model_ids: dict[str, str] | None = None) -> list[Path]:
     manifest = load_manifest(run_id, ctx)
     data = build_data(manifest, call_prefix=call_prefix, python_cmd=python_cmd, template=template)
+    if model_ids:
+        unknown = set(model_ids) - {e["agent_model"] for e in data["episodes"]}
+        if unknown:
+            raise ValueError(f"--model-id: в манифесте нет моделей {sorted(unknown)}")
+        for e in data["episodes"]:
+            e["model_id"] = model_ids.get(e["agent_model"], e["agent_model"])
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
     for k, eps in enumerate(split_slices(data["episodes"], slices)):
@@ -82,10 +90,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--call-prefix", default=None)
     ap.add_argument("--python", default=DEFAULT_PYTHON)
     ap.add_argument("--template", default=None)
+    ap.add_argument("--model-id", action="append", metavar="АЛИАС=ID",
+                    help="точный id модели вместо алиаса, например sonnet=claude-sonnet-5-5 (можно повторять)")
     args = ap.parse_args(argv)
     try:
         paths = generate(args.run_id, args.out_dir, slices=args.slices, call_prefix=args.call_prefix,
-                         python_cmd=args.python, template=args.template)
+                         python_cmd=args.python, template=args.template,
+                         model_ids=parse_model_ids(args.model_id))
     except (OSError, ValueError, KeyError) as exc:
         print(f"workflow_script: {exc}", file=sys.stderr)
         return 1
