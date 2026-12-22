@@ -116,6 +116,31 @@ def main() -> int:
     lines += ["", f"Контраст high>low: **{'согласуется' if consistent else 'не согласуется'} с H2** "
               "(наблюдение на test, не статистическое доказательство).", ""]
 
+    # ---------- график H2 ----------
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig_dir = RESULTS_DIR / "figures"
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(figsize=(7.5, 4.2))
+    colors = {"low": "#4878cf", "mid": "#b8860b", "high": "#d65f5f"}
+    x = [parent_struct[p]["branching"] for p in h2t["parent_chain"]]
+    sizes = [max(20.0, parent_struct[p]["n_stages"] ** 0.5) for p in h2t["parent_chain"]]
+    for g in ("low", "mid", "high"):
+        sub = h2t[h2t["branch_group"] == g]
+        xs = [parent_struct[p]["branching"] for p in sub["parent_chain"]]
+        ss = [max(20.0, parent_struct[p]["n_stages"] ** 0.5) for p in sub["parent_chain"]]
+        ax.scatter(xs, sub["delta_mape_mean"], s=ss, color=colors[g],
+                   label=f"{g} ({BRANCH_GROUPS[g]}), n={len(sub)}", alpha=0.85)
+    ax.axhline(0, color="grey", lw=0.8, ls="--")
+    ax.set_xlabel("branching родителя: доля стадий с out-degree > 1")
+    ax.set_ylabel("ΔMAPE (no-edge − GIN), п.п.")
+    ax.set_title("H2: выигрыш рёбер против разветвлённости (test; размер точки = √n_stages)")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(fig_dir / "h2_delta_test.png", dpi=140)
+    plt.close(fig)
+
     # ---------- H2 диагностика на development OOF ----------
     h2_dev = None
     oof_g = DATA_DIR / "processed" / "oof_gin.csv"
@@ -173,8 +198,29 @@ def main() -> int:
               f"GIN {worst_info['pred_gin']:.0f} ({worst_info['rel_err_gin']*100:.1f}%), "
               f"{tab_best_name} {worst_info['pred_tabular_best']:.0f} ({worst_info['rel_err_tab']*100:.1f}%)."]
 
+    # ---------- разбивка ошибок: тип экземпляра и размер ----------
+    index = pd.read_csv(DATA_DIR / "processed" / "dataset_index.csv",
+                        dtype={"parent_chain": str})
+    ex2 = ex.merge(index[["instance_id", "kind", "n_stages"]], on="instance_id",
+                   how="left", suffixes=("", "_idx"))
+    breakdown: dict = {}
+    for col, name in (("kind", "по типу экземпляра"),):
+        grp = ex2.groupby(col)[["rel_err_gin", "rel_err_tab"]].mean() * 100
+        breakdown[name] = grp.round(2).to_dict()
+    med_size = ex2["n_stages"].median()
+    ex2["size_group"] = np.where(ex2["n_stages"] > med_size, "крупные", "небольшие")
+    grp = ex2.groupby("size_group")[["rel_err_gin", "rel_err_tab"]].mean() * 100
+    breakdown["по размеру сети"] = grp.round(2).to_dict()
+    lines += ["## Разбивка ошибок", ""]
+    for name, b in breakdown.items():
+        lines.append(f"{name}: " + "; ".join(
+            f"{k}: GIN {v['rel_err_gin']:.1f}%, {tab_best_name} {v['rel_err_tab']:.1f}%"
+            for k, v in b.items()))
+    lines.append("")
+
     analysis = {"h1": h1, "h2_test": h2_test, "h2_dev_diagnostic": h2_dev,
-                "example": example_info, "worst_error": worst_info}
+                "example": example_info, "worst_error": worst_info,
+                "error_breakdown": breakdown}
     (RESULTS_DIR / "analysis.json").write_text(
         json.dumps(analysis, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
     (RESULTS_DIR / "analysis.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

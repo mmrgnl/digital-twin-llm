@@ -29,7 +29,7 @@ import torch
 import torch.nn as nn
 from torch_geometric.data import Data
 from torch_geometric.loader import DataLoader
-from torch_geometric.nn import GINConv, global_add_pool, global_mean_pool
+from torch_geometric.nn import GINConv, global_max_pool, global_mean_pool
 
 from .gsm_data import DATA_DIR, RESULTS_DIR
 from .metrics import evaluate_by_parent, log10_to_cost
@@ -44,29 +44,39 @@ GIN_GRID = [
 
 
 class GINRegressor(nn.Module):
+    """GIN -> concat(mean, max) pooling -> [+ log10(n_stages)] -> MLP.
+
+    Sum-pooling не используется: на графах в тысячи вершин сумма взрывает
+    вход головы (проверено дымовым тестом). log10(n_stages) — разрешённый
+    неструктурный признак, тем самым доступный и табличным моделям.
+    """
+
     def __init__(self, in_dim: int, hidden: int, layers: int, dropout: float):
         super().__init__()
         self.convs = nn.ModuleList()
-        self.bns = nn.ModuleList()
+        self.norms = nn.ModuleList()
         dim = in_dim
         for _ in range(layers):
             mlp = nn.Sequential(nn.Linear(dim, hidden), nn.ReLU(),
                                 nn.Linear(hidden, hidden))
             self.convs.append(GINConv(mlp, train_eps=True))
-            self.bns.append(nn.BatchNorm1d(hidden))
+            # LayerNorm по признакам каждой вершины: BatchNorm ломался на
+            # хабах сотен рёбер (running stats не видели таких масштабов).
+            self.norms.append(nn.LayerNorm(hidden))
             dim = hidden
         self.dropout = dropout
-        self.head = nn.Sequential(nn.Linear(2 * hidden, hidden), nn.ReLU(),
+        self.head = nn.Sequential(nn.Linear(2 * hidden + 1, hidden), nn.ReLU(),
                                   nn.Linear(hidden, 1))
 
-    def forward(self, x, edge_index, batch):
+    def forward(self, x, edge_index, batch, gf):
         h = x
-        for conv, bn in zip(self.convs, self.bns):
+        for conv, norm in zip(self.convs, self.norms):
             h = conv(h, edge_index)
-            h = bn(h)
+            h = norm(h)
             h = torch.relu(h)
             h = torch.dropout(h, self.dropout, self.training)
-        hg = torch.cat([global_mean_pool(h, batch), global_add_pool(h, batch)], dim=1)
+        hg = torch.cat([global_mean_pool(h, batch), global_max_pool(h, batch), gf],
+                       dim=1)
         return self.head(hg).squeeze(-1)
 
 
@@ -118,10 +128,13 @@ def standardizer(graphs: list[Data]) -> tuple[torch.Tensor, torch.Tensor]:
     return mu, sd
 
 
-def apply_std(g: Data, mu, sd, y_mu: float, y_sd: float, with_edges: bool) -> Data:
+def apply_std(g: Data, mu, sd, y_mu: float, y_sd: float, with_edges: bool,
+              gf_mu: float, gf_sd: float) -> Data:
+    gf = (torch.log10(torch.tensor([float(g.x.shape[0])])) - gf_mu) / gf_sd
     out = Data(x=(g.x - mu) / sd,
                edge_index=g.edge_index if with_edges else torch.empty((2, 0), dtype=torch.long),
-               y=(torch.log10(g.y) - y_mu) / y_sd)
+               y=(torch.log10(g.y) - y_mu) / y_sd,
+               gf=gf.reshape(1, 1))
     return out
 
 
@@ -138,9 +151,10 @@ def train_one(graphs: list[Data], cfg: dict, seed: int) -> GINRegressor:
     for _ in range(cfg["epochs"]):
         for batch in loader:
             opt.zero_grad()
-            pred = model(batch.x, batch.edge_index, batch.batch)
+            pred = model(batch.x, batch.edge_index, batch.batch, batch.gf)
             loss = lossf(pred, batch.y)
             loss.backward()
+            nn.utils.clip_grad_norm_(model.parameters(), 5.0)
             opt.step()
     model.eval()
     return model
@@ -151,7 +165,7 @@ def predict(model: GINRegressor, graphs: list[Data]) -> np.ndarray:
     loader = DataLoader(graphs, batch_size=64, shuffle=False)
     preds = []
     for batch in loader:
-        preds.append(model(batch.x, batch.edge_index, batch.batch))
+        preds.append(model(batch.x, batch.edge_index, batch.batch, batch.gf))
     return torch.cat(preds).numpy()
 
 
@@ -165,8 +179,12 @@ class FoldData:
         y_tr = df.loc[tr_mask, "log10_cost"].to_numpy()
         y_mu, y_sd = float(y_tr.mean()), float(y_tr.std() + 1e-8)
         mu, sd = standardizer([graphs[i] for i in tr_ids])
-        self.tr = [apply_std(graphs[i], mu, sd, y_mu, y_sd, with_edges) for i in tr_ids]
-        self.va = [apply_std(graphs[i], mu, sd, y_mu, y_sd, with_edges) for i in va_ids]
+        n_tr = np.log10([graphs[i].x.shape[0] for i in tr_ids])
+        gf_mu, gf_sd = float(n_tr.mean()), float(n_tr.std() + 1e-8)
+        self.tr = [apply_std(graphs[i], mu, sd, y_mu, y_sd, with_edges, gf_mu, gf_sd)
+                   for i in tr_ids]
+        self.va = [apply_std(graphs[i], mu, sd, y_mu, y_sd, with_edges, gf_mu, gf_sd)
+                   for i in va_ids]
         self.y_mu, self.y_sd = y_mu, y_sd
         self.va_meta = df.loc[~tr_mask, ["instance_id", "parent_chain", "cost"]]
 
