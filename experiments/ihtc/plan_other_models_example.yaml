@@ -1,0 +1,16 @@
+# Проверочный прогон своей модели на открытых задачах tune семейства C (2 задачи, 2 эпизода). Инструкция: docs/run_other_models.md.
+# Метка в agent_models любая (латиница, цифры, дефис, точка; без «_»): та же строка передаётся в --agent-model.
+# Для полного test: скопируйте plan_test_C.yaml в новый файл и замените только agent_models (не меняя прочего).
+version: 1
+note: проверка своей модели на tune; промпт agent_shell_c2, аудит v3, K = 30
+template: agent_shell_c2
+audit_rule: v3
+items:
+  - name: example
+    part: tune
+    units: [tune-p10d07r2-30000, tune-p10d07r2-30001]
+    agent_models: [my-model]
+    repeats: 1
+    budget_k: 30
+    harness: {min_evaluations: 30, batch: true}
+    baselines: {methods: [random_greedy, local_search], seeds: 1}

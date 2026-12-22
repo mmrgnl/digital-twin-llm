@@ -2,6 +2,8 @@
 
 Исследовательский проект. [Текущий статус](docs/STATUS.md) и [план Willems-MVP](docs/willems-plan.md). Правила работы для Claude Code: [CLAUDE.md](CLAUDE.md).
 
+Прогнать тесты A, B, C на других моделях: [docs/run_other_models.md](docs/run_other_models.md).
+
 ## Запуск стенда A
 
 В корне проекта, с установленным `uv`:
