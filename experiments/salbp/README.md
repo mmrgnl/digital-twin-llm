@@ -82,7 +82,7 @@
 
 ## Подготовка к заморозке и test (B4)
 
-Черновик предрегистрации: `docs/preregistration_B.md` (там же полный порядок прогона). Test не запускать до решения пользователя и заморозки.
+Предрегистрация заморожена 2026-12-22 (тег `harness-B-v1`): `docs/preregistration_B.md`, там же полный порядок прогона.
 
 ```
 .venv/bin/python -m dtllm.tasks.salbp.runs.prepare experiments/salbp/plan_test_B.yaml --dry-run      # 352 эпизода

@@ -184,3 +184,16 @@ def test_audit_without_matched_transcripts_fails(family, monkeypatch, tmp_path, 
         monkeypatch.setattr(mod, "audit", lambda *a, _r=report, **k: _r)
         assert mod.main(argv) == code
     assert "не сопоставлен" in capsys.readouterr().err
+
+
+def test_decision_requires_copies():
+    """Успех только на оригиналах (возможная память) гипотезу не подтверждает."""
+    good = {"H1": True, "H2": True, "H3": False}
+    res = {"confirmatory": {"m": {"reject_holm": good}}, "global_holm": {"m": good},
+           "confirmatory_copies": {"m": {"reject_holm": {"H1": False, "H2": True, "H3": True}}}}
+    assert analysis_report.decisions(res) == {"m": {"H1": False, "H2": True, "H3": False}}
+    assert analysis_report.decisions(res | {"confirmatory_copies": {}}) == {"m": {"H1": False, "H2": False, "H3": False}}
+    full = analysis_report.analyze_run(*synthetic_runs(), infos6(), baseline="random_priority")
+    assert set(full["decisions"]) == set(full["confirmatory"])
+    md = analysis_report.render_markdown(full, "x")
+    assert "только копии" in md and "**Решение**" in md

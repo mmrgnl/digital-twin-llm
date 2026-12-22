@@ -170,6 +170,13 @@ def global_holm(per_method: dict[str, dict], alpha: float = ALPHA) -> dict[str, 
     return {m: {h: rej[f"{m}:{h}"] for h in ("H1", "H2", "H3")} for m in per_method}
 
 
+def decisions(res: dict) -> dict[str, dict[str, bool]]:
+    """Решение по гипотезе: отвергнута нулевая и по Холму внутри модели, и по всем моделям, и только на копиях."""
+    return {m: {h: bool(c["reject_holm"][h] and res["global_holm"][m][h]
+                        and res["confirmatory_copies"].get(m, {"reject_holm": {}})["reject_holm"].get(h, False))
+                for h in ("H1", "H2", "H3")} for m, c in res["confirmatory"].items()}
+
+
 def is_copy(i: UnitInfo) -> bool:
     return i.kind == "copy"
 
@@ -330,7 +337,7 @@ def analyze_run(agent_rows: list[dict], baseline_rows: list[dict], infos: dict[s
             "baseline_records": len(baseline_rows)},
         "settings": {"baseline": baseline, "p0_h1": p0_h1, "p0_h2": p0_h2, "alpha": ALPHA,
                      "invalid_as_failure": invalid_as_failure, "primary_methods": primary},
-        "confirmatory": {}, "sensitivity_strict": {},
+        "confirmatory": {}, "confirmatory_copies": {}, "sensitivity_strict": {},
     }
     base_names = sorted({r["method"] for r in b_all})
     if baseline not in base_names and b_all:
@@ -342,8 +349,12 @@ def analyze_run(agent_rows: list[dict], baseline_rows: list[dict], infos: dict[s
                                               p0_h2=p0_h2, k=k_of[m], seed=seed)
         out["sensitivity_strict"][m] = confirmatory(a_all, b_all, infos, method=m, baseline=baseline, p0_h1=p0_h1,
                                                     p0_h2=p0_h2, k=k_of[m], pred=is_strict, seed=seed)
+        if any(is_copy(i) and is_hard(i) for i in infos.values()):
+            out["confirmatory_copies"][m] = confirmatory(a_all, b_all, infos, method=m, baseline=baseline, p0_h1=p0_h1,
+                                                         p0_h2=p0_h2, k=k_of[m], pred=is_copy, seed=seed)
     if out["confirmatory"]:
         out["global_holm"] = global_holm(out["confirmatory"])
+        out["decisions"] = decisions(out)
     out["subsets"] = subset_block(a_all, b_all, infos, methods=methods, baseline=baseline, k_of=k_of, seed=seed)
     out["refusals"] = refusal_block(a_all, b_all, infos, methods=methods, baseline=baseline, k_of=k_of, seed=seed)
     out["h1_only"] = {m: _estimate(cluster_scores(a_all, infos, m)) for m in methods}
@@ -381,7 +392,9 @@ def render_markdown(res: dict, title: str) -> str:
          f"Эпизодов агентов {c['agent_episodes']} (исключено недействительных по аудиту {c['excluded_invalid']}), записей "
          f"простых методов {c['baseline_records']}. Компаратор H3: `{s['baseline']}`; p0 для H1 {s['p0_h1']}, для H2 "
          f"{s['p0_h2']}; порог (одностороннее) {s['alpha']}. Успех эпизода: число станций равно доказанному оптимуму.", ""]
-    for name, key in (("Подтверждающие гипотезы", "confirmatory"), ("Чувствительность: без копий ниже целевого уровня фильтра", "sensitivity_strict")):
+    for name, key in (("Подтверждающие гипотезы", "confirmatory"),
+                      ("Подтверждающие гипотезы: только копии", "confirmatory_copies"),
+                      ("Чувствительность: без копий ниже целевого уровня фильтра", "sensitivity_strict")):
         if not res[key]:
             continue
         L += [f"## {name}", "",
@@ -398,6 +411,10 @@ def render_markdown(res: dict, title: str) -> str:
     if res.get("global_holm"):
         L += ["Холм по всем методам агента сразу: " + "; ".join(
             f"{m}: " + "/".join("да" if v[h] else "нет" for h in ("H1", "H2", "H3")) for m, v in res["global_holm"].items()), ""]
+    if res.get("decisions"):
+        L += ["**Решение** (Холм внутри модели, по всем моделям и только на копиях): " + "; ".join(
+            f"{m}: " + ", ".join(f"{h} {'подтверждена' if v[h] else 'не подтверждена'}" for h in ("H1", "H2", "H3"))
+            for m, v in res["decisions"].items()), ""]
     sub = res["subsets"]
     diff = sub["m_star_differs"]
     L += ["## Чувствительность к памяти (описательно, без критерия)", "",
