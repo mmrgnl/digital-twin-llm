@@ -75,6 +75,7 @@ def plan_grid(plan: Plan, ctx: RunContext | None = None) -> dict:
     return {
         "plan_sha256": plan.sha256, **hashes, "test": plan.is_test, "template": plan.template,
         "audit_rule": plan.audit_rule, "cells": list(cells.values()),
+        "harness": [(i.name, i.min_evaluations, i.batch) for i in plan.items if i.min_evaluations or i.batch],
         "episodes_total": sum(c["episodes"] for c in cells.values()),
         "units_total": len({(e.item.name, e.unit.unit_id) for e in elements}),
         "hard_units": sum(e.unit.hard for e in elements),
@@ -95,6 +96,7 @@ def render_grid(grid: dict) -> str:
              "| пункт | агент | единиц | повторов | K | эпизодов |", "|---|---|---|---|---|---|"]
     lines += [f"| {c['item']} | {c['agent_model']} | {c['units']} | {c['repeats']} | {c['k']} | {c['episodes']} |"
               for c in grid["cells"]]
+    lines += [f"harness {name}: min_evaluations {m}, batch {str(b).lower()}" for name, m, b in grid["harness"]]
     return "\n".join(lines)
 
 
@@ -130,11 +132,13 @@ def prepare(plan: Plan, run_id: str, *, ctx: RunContext | None = None, socket: s
                 for repeat in range(item.repeats):
                     ep = f"ep{len(entries) + 1:04d}"
                     log = dirs.data / "logs" / f"{ep}.jsonl"
-                    argv = server_argv(unit.canon_path, budget=item.budget_k, log=log)
+                    argv = server_argv(unit.canon_path, budget=item.budget_k, log=log,
+                                       min_evaluations=item.min_evaluations, batch=item.batch)
                     token = register(path, argv, log.with_suffix(".driver.jsonl"), lazy=lazy)
                     entries.append({
                         "episode": ep, "token": token, "item": opaque, "variant": VARIANT, "agent_model": model,
                         "repeat": repeat, "k": item.budget_k, "budget": item.budget_k, "attempt": 1,
+                        "min_evaluations": item.min_evaluations, "batch": item.batch,
                         "plan_item": item.name, "unit": unit.unit_id, "part": item.part,
                         "canon": str(unit.canon_path), "log": str(log),
                         "driver_log": str(log.with_suffix(".driver.jsonl")),
@@ -158,7 +162,8 @@ def prepare(plan: Plan, run_id: str, *, ctx: RunContext | None = None, socket: s
         private = dirs.private / "episodes_private.json"
         private.write_text(json.dumps(public, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         private.chmod(0o600)
-        keys = ("episode", "token", "item", "variant", "agent_model", "repeat", "k", "budget", "attempt")
+        keys = ("episode", "token", "item", "variant", "agent_model", "repeat", "k", "budget", "attempt",
+                "min_evaluations", "batch")
         public = {**head, "episodes": [{k: e[k] for k in keys} for e in entries]}
     (dirs.public / "episodes.json").write_text(json.dumps(public, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return public

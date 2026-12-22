@@ -10,11 +10,17 @@
 Агенту не отдаются имя набора, `instance_id`, путь и имя файла, эталон и всё о доказанности. Признак `proven`
 расстановки медсестёр и время расчёта пишутся только в журнал. Ответы не содержат времени и случайных
 величин: одинаковые вызовы в новом эпизоде дают побайтно тот же ответ.
+
+Каркас c2 (по умолчанию выключен, ответы и журнал тогда прежние):
+- `min_evaluations` > 0: `submit` отклоняется, пока списано меньше оценок (эпизод не закрывается, бюджет не
+  тратится); при исчерпанном бюджете принимается всегда;
+- `batch`: инструмент `evaluate_batch`, до `MAX_BATCH` кандидатов от одной base, каждый списывает 1; в журнале
+  по записи `call` на кандидата с теми же полями, что у `evaluate`, плюс `batch` (номер вызова) и `candidate`.
 """
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from time import perf_counter
 from typing import Any
@@ -26,13 +32,17 @@ from dtllm.tasks.ihtc.model.start import start_plan
 
 from .diagnose import Item, cost_items, violation_items
 from .journal import Journal, normalize
-from .tools import TOOLS, ToolDef
+from .tools import BATCH_TOOL, MAX_BATCH, TOOLS, ToolDef
 
 START_ID = "start"
 MAX_ANSWER = 2500  # знаков на ответ evaluate (компактный JSON)
 SOURCES_PER_KIND = 4
 MAX_VIOLATION_ROWS = 30
 PLAN_VIOLATION_ROWS = 60
+MAX_BATCH_ANSWER = 4500  # знаков на ответ evaluate_batch
+MAX_BATCH_ERROR = 160    # знаков на текст ошибки кандидата
+# (источников каждого вида у лучшего, строк нарушений у недопустимого): от полного к самому краткому
+BATCH_DETAIL = ((4, 3), (3, 3), (2, 3), (2, 2), (1, 2), (1, 1), (0, 1), (0, 0))
 
 RULES = [
     "Решение: для каждого пациента день приёма (он же день операции), палата, операционная; необязательного "
@@ -86,10 +96,15 @@ def _series(values: tuple[int, ...]) -> Any:
 class Episode:
     def __init__(
         self, inst: Instance, *, budget: int = 30, journal: Journal | None = None,
-        canon_info: dict[str, Any] | None = None,
+        canon_info: dict[str, Any] | None = None, min_evaluations: int = 0, batch: bool = False,
     ) -> None:
         if type(budget) is not int or budget <= 0:
             raise ValueError("--budget: положительное целое.")
+        if type(min_evaluations) is not int or not 0 <= min_evaluations <= budget:
+            raise ValueError("--min-evaluations: целое от 0 до --budget.")
+        self._min_evaluations = min_evaluations
+        self._batch = bool(batch)
+        self._batches = 0
         self._inst = inst
         self._budget = budget
         self._remaining = budget
@@ -97,11 +112,23 @@ class Episode:
         self._submitted: str | None = None
         self._closed = False
         self._extra: dict[str, Any] = {}
-        self._defs: dict[str, ToolDef] = {t.name: t for t in TOOLS}
+        tools: list[ToolDef] = []
+        for t in TOOLS:
+            if t.name == "submit" and min_evaluations:
+                t = replace(t, description=f"{t.description} {self._min_rule()}")
+            tools.append(t)
+            if t.name == "evaluate" and batch:
+                tools.append(BATCH_TOOL)
+        self._defs: dict[str, ToolDef] = {t.name: t for t in tools}
         self._handlers: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
             "get_problem": self._get_problem, "get_nurses": self._get_nurses, "get_plan": self._get_plan,
             "history": self._history, "evaluate": self._evaluate, "submit": self._submit,
         }
+        options: dict[str, Any] = {}
+        if min_evaluations:
+            options["min_evaluations"] = min_evaluations
+        if batch:
+            options["batch"] = True
         started = perf_counter()
         plan = start_plan(inst)
         start = Record(START_ID, plan, evaluate_plan(inst, plan))
@@ -110,7 +137,7 @@ class Episode:
         self._best_id: str | None = START_ID if start.feasible else None
         self._journal.write(
             "episode_start", budget=budget, n_patients=len(inst.patients), start=self._journal_solution(start),
-            eval_seconds=round(perf_counter() - started, 6), **dict(canon_info or {}),
+            eval_seconds=round(perf_counter() - started, 6), **options, **dict(canon_info or {}),
         )
 
     # --- публичный интерфейс ---
@@ -146,6 +173,8 @@ class Episode:
             payload, is_error = {"error": "Эпизод закрыт: решение уже сдано (submit)."}, True
         elif tool.kind == "evaluate" and self._remaining <= 0:
             payload, is_error = {"error": "бюджет исчерпан"}, True
+        elif name == BATCH_TOOL.name:
+            return self._call_batch(arguments, started)
         else:
             if tool.kind == "evaluate":
                 self._remaining -= 1
@@ -179,6 +208,96 @@ class Episode:
             submitted_cost=self._records[self._submitted].cost if self._submitted else None,
             evaluations_used=self._budget - self._remaining,
         )
+
+    # --- пакетная оценка ---
+    def _call_batch(self, arguments: Any, started: float) -> tuple[dict[str, Any], bool]:
+        """Вызов evaluate_batch: списание и журнал по каждому кандидату; неверный вызов целиком списывает 1."""
+        self._batches += 1
+        try:
+            if not isinstance(arguments, dict):
+                raise ToolFailure("Аргументы должны быть JSON-объектом.")
+            self._need_keys(arguments, {"base", "candidates"}, {"candidates"})
+            candidates = arguments["candidates"]
+            if type(candidates) is not list or not 0 < len(candidates) <= MAX_BATCH:
+                raise ToolFailure(f"candidates: список от 1 до {MAX_BATCH} кандидатов, каждый это список changes.")
+            base = self._resolve(arguments.get("base", "best"))
+        except ToolFailure as failure:
+            self._remaining -= 1
+            payload = {"error": str(failure), "budget_remaining": self._remaining}
+            self._journal.write(
+                "call", tool=BATCH_TOOL.name, kind=BATCH_TOOL.kind, arguments=normalize(arguments), is_error=True,
+                charged=True, result=payload, budget_remaining=self._remaining,
+                seconds=round(perf_counter() - started, 6), batch=self._batches,
+            )
+            return payload, True
+        items: list[tuple[int, Record | str, str | None]] = []   # (номер, решение или ошибка, тот же план раньше)
+        mark = started
+        for n, changes in enumerate(candidates[:self._remaining], 1):
+            self._remaining -= 1
+            self._extra = {}
+            try:
+                plan = self._apply(base.plan, changes)
+                same = next((r for r in self._records.values() if r.plan == plan), None)
+                rec = self._score(plan, base, same)
+                items.append((n, rec, same.sid if same else None))
+                entry, is_error = {"solution_id": rec.sid, "feasible": rec.feasible, "cost": rec.cost}, False
+            except ToolFailure as failure:
+                items.append((n, str(failure)[:MAX_BATCH_ERROR], None))
+                entry, is_error = {"error": str(failure)[:MAX_BATCH_ERROR]}, True
+            now = perf_counter()
+            self._journal.write(
+                "call", tool=BATCH_TOOL.name, kind=BATCH_TOOL.kind,
+                arguments=normalize({"base": base.sid, "changes": changes}), is_error=is_error, charged=True,
+                result=entry, budget_remaining=self._remaining, seconds=round(now - mark, 6), **self._extra,
+                batch=self._batches, candidate=n,
+            )
+            mark = now
+        return self._batch_answer(base, items, list(range(len(items) + 1, len(candidates) + 1))), False
+
+    def _batch_answer(self, base: Record, items: list[tuple[int, "Record | str", str | None]],
+                      skipped: list[int]) -> dict[str, Any]:
+        """Ответ evaluate_batch не длиннее MAX_BATCH_ANSWER: подробности урезаются по BATCH_DETAIL."""
+        feasible = [r for _, r, _ in items if isinstance(r, Record) and r.feasible]
+        best = min(feasible, key=lambda r: r.cost) if feasible else None
+        for per_kind, lines in BATCH_DETAIL:
+            results = []
+            for n, rec, same in items:
+                row: dict[str, Any] = {"n": n}
+                if isinstance(rec, str):
+                    row["error"] = rec
+                else:
+                    row["solution_id"] = rec.sid
+                    if same:
+                        row["already_evaluated_as"] = same
+                    row["feasible"] = rec.feasible
+                    if rec.feasible:
+                        row["cost"] = rec.cost
+                        row["vs_base"] = None if base.cost is None else rec.cost - base.cost
+                    else:
+                        v = self._violations(rec, lines)
+                        row["violations_by_kind"] = v["violations_by_kind"]
+                        if lines:
+                            row["violations"] = v["violations"]["rows"]
+                results.append(row)
+            payload: dict[str, Any] = {"base": base.sid, "results": results}
+            if any(isinstance(r, Record) and not r.feasible for _, r, _ in items):
+                payload["violation_columns"] = ["kind", "day", "where", "who", "excess"]
+            if skipped:
+                payload["not_evaluated"] = skipped
+            if best is not None:
+                rows, rest = self._source_rows(best, per_kind)
+                payload["best_candidate"] = {
+                    "solution_id": best.sid, "breakdown": self._breakdown(best),
+                    "sources": _table(["kind", "day", "where", "who", "count", "sum"], rows),
+                    "sources_rest_sum": rest}
+            payload.update(best_id=self._best_id, best_cost=self._best_cost(), budget_remaining=self._remaining)
+            if _size(payload) <= MAX_BATCH_ANSWER:
+                break
+        return payload
+
+    def _min_rule(self) -> str:
+        return (f"Сдача принимается только после {self._min_evaluations} списанных оценок "
+                "(или когда бюджет исчерпан).")
 
     # --- вспомогательные ---
     def _journal_solution(self, rec: Record) -> dict[str, Any]:
@@ -260,6 +379,14 @@ class Episode:
         inst = self._inst
         start = self._records[START_ID]
         rooms = inst.room_ids
+        budget = {"total": self._budget, "used": self._budget - self._remaining, "remaining": self._remaining,
+                  "rule": "Каждый вызов evaluate списывает 1, в том числе недопустимый и с неверными "
+                          "аргументами. Чтение и старт бесплатны."}
+        if self._batch:
+            budget["rule"] += " В evaluate_batch каждый кандидат списывает 1."
+        if self._min_evaluations:
+            budget["min_evaluations"] = self._min_evaluations
+            budget["rule"] += " " + self._min_rule()
         return {
             "days": inst.days, "shifts": inst.shift_types, "skill_levels": inst.skill_levels,
             "age_groups": list(inst.data["age_groups"]),
@@ -282,9 +409,7 @@ class Episode:
             "start": {"solution_id": START_ID, "feasible": start.feasible, "cost": start.cost,
                       "assignments": _table(["patient", "day", "room", "theater"],
                                             self._assignment_rows(start.plan))},
-            "budget": {"total": self._budget, "used": self._budget - self._remaining, "remaining": self._remaining,
-                       "rule": "Каждый вызов evaluate списывает 1, в том числе недопустимый и с неверными "
-                               "аргументами. Чтение и старт бесплатны."},
+            "budget": budget,
         }
 
     def _get_nurses(self, args: dict[str, Any]) -> dict[str, Any]:
@@ -381,8 +506,15 @@ class Episode:
         self._need_keys(args, {"base", "changes"}, {"changes"})
         base = self._resolve(args.get("base", "best"))
         plan = self._apply(base.plan, args["changes"])
+        best_before = self._best_cost()
+        rec = self._score(plan, base)
+        return self._answer(rec, base, best_before)
+
+    def _score(self, plan: Patients, base: Record, same: Record | None = None) -> Record:
+        """Оценить план, записать новое решение (`same`: тот же план уже считался, расчёт не повторяется)."""
         started = perf_counter()
-        rec = Record(f"sol{len(self._records)}", plan, evaluate_plan(self._inst, plan))
+        result = same.result if same else evaluate_plan(self._inst, plan)
+        rec = Record(f"sol{len(self._records)}", plan, result)
         seconds = round(perf_counter() - started, 6)
         best_before = self._best_cost()
         self._records[rec.sid] = rec
@@ -390,7 +522,7 @@ class Episode:
         if rec.feasible and (best_before is None or rec.cost < best_before):
             self._best_id = rec.sid
         self._extra = {**self._journal_solution(rec), "base_id": base.sid, "eval_seconds": seconds}
-        return self._answer(rec, base, best_before)
+        return rec
 
     def _answer(self, rec: Record, base: Record, best_before: int | None) -> dict[str, Any]:
         """Ответ evaluate не длиннее MAX_ANSWER: при нужде списки источников и нарушений укорачиваются."""
@@ -417,6 +549,16 @@ class Episode:
             limit -= 5
 
     def _submit(self, args: dict[str, Any]) -> dict[str, Any]:
+        used = self._budget - self._remaining
+        if used < self._min_evaluations and self._remaining > 0:
+            self._extra = {"rejected_submit": True}
+            best = (f"Лучшее сейчас: {self._best_id}, стоимость {self._best_cost()}." if self._best_id
+                    else "Допустимого решения пока нет.")
+            how = "evaluate_batch или evaluate" if self._batch else "evaluate"
+            raise ToolFailure(
+                f"Сдача пока не принимается: потрачено оценок {used}, нужно не меньше {self._min_evaluations}, "
+                f"осталось в бюджете {self._remaining}. {best} Эпизод не закрыт. Пробуйте изменения по "
+                f"крупнейшим источникам штрафа лучшего решения (get_plan, затем {how}).")
         self._need_keys(args, {"solution_id"}, {"solution_id"})
         sid = args["solution_id"]
         rec = self._records.get(sid) if type(sid) is str else None
@@ -434,8 +576,10 @@ def load_instance(canon: Path) -> Instance:
     return Instance(from_canon(load_canon(Path(canon))))
 
 
-def load_episode(canon: Path, *, budget: int, journal: Journal | None) -> Episode:
+def load_episode(canon: Path, *, budget: int, journal: Journal | None, min_evaluations: int = 0,
+                 batch: bool = False) -> Episode:
     import hashlib
 
     info = {"canon_sha256": hashlib.sha256(Path(canon).read_bytes()).hexdigest(), "canon_path": str(canon)}
-    return Episode(load_instance(canon), budget=budget, journal=journal, canon_info=info)
+    return Episode(load_instance(canon), budget=budget, journal=journal, canon_info=info,
+                   min_evaluations=min_evaluations, batch=batch)

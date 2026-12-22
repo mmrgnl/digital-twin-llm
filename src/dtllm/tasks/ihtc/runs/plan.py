@@ -13,7 +13,11 @@ items:
     repeats: 1                   # повторы на единицу
     budget_k: 30                 # K вызовов evaluate
     baselines: {methods: [local_search, simulated_annealing], seeds: 3}   # для runs.baselines
+    harness: {min_evaluations: 30, batch: true}   # необязательно; по умолчанию 0 и false (каркас c1)
 ```
+
+Шаблон `agent_shell_c2` описывает пакетную оценку и минимум перед сдачей, поэтому требует у всех пунктов с
+агентами `batch: true` и `min_evaluations` не меньше 1.
 
 Вариант каркаса один (`V3`), модель оценки одна, поэтому ключей `variants` и `eval_models` нет. Прогон либо
 целиком открытый, либо целиком test: у test всё, кроме токенов и агрегатов, лежит в закрытой папке C.
@@ -32,9 +36,9 @@ from dtllm.tasks.ihtc.search import METHOD_NAMES
 
 from .units import PARTS, RunContext
 
-TEMPLATES = ("agent_shell_c1",)
+TEMPLATES = ("agent_shell_c1", "agent_shell_c2")
 AUDIT_RULES = ("v2", "v3")
-_ITEM_KEYS = {"name", "part", "units", "agent_models", "repeats", "budget_k", "baselines"}
+_ITEM_KEYS = {"name", "part", "units", "agent_models", "repeats", "budget_k", "baselines", "harness"}
 _TOP_KEYS = {"version", "note", "items", "run_id", "template", "audit_rule"}
 
 __all__ = ["PlanError", "check_run_id", "PlanItem", "Plan", "RunDirs", "parse_plan", "load_plan"]
@@ -50,6 +54,8 @@ class PlanItem:
     budget_k: int
     baseline_methods: tuple[str, ...]
     baseline_seeds: tuple[int, ...]
+    min_evaluations: int = 0
+    batch: bool = False
 
 
 @dataclass(frozen=True)
@@ -110,12 +116,23 @@ def parse_plan(text: str) -> Plan:
             raise PlanError(f"items[{n}].baselines.seeds: целое число повторов или список seed-ов.")
         if not models and not methods:
             raise PlanError(f"items[{n}]: нужен хотя бы один из ключей agent_models, baselines.")
-        items.append(PlanItem(raw.get("name") or f"item{n}", part, units, models, repeats, k, methods, seeds))
+        harness = raw.get("harness") or {}
+        if not isinstance(harness, dict) or set(harness) - {"min_evaluations", "batch"}:
+            raise PlanError(f"items[{n}].harness: только ключи min_evaluations и batch.")
+        min_evaluations, batch = harness.get("min_evaluations", 0), harness.get("batch", False)
+        if type(min_evaluations) is not int or not 0 <= min_evaluations <= k:
+            raise PlanError(f"items[{n}].harness.min_evaluations: целое от 0 до budget_k.")
+        if type(batch) is not bool:
+            raise PlanError(f"items[{n}].harness.batch: true или false.")
+        items.append(PlanItem(raw.get("name") or f"item{n}", part, units, models, repeats, k, methods, seeds,
+                              min_evaluations, batch))
     if len({i.part == "test" for i in items}) > 1:
         raise PlanError("план смешивает test с открытыми частями: разделите на два прогона.")
     template, audit_rule = data.get("template", "agent_shell_c1"), data.get("audit_rule", "v3")
     if template not in TEMPLATES:
         raise PlanError(f"план: template из {TEMPLATES}.")
+    if template == "agent_shell_c2" and any(i.agent_models and not (i.batch and i.min_evaluations) for i in items):
+        raise PlanError("план: agent_shell_c2 требует harness с batch: true и min_evaluations не меньше 1.")
     if audit_rule not in AUDIT_RULES:
         raise PlanError("план: audit_rule — v2 или v3.")
     return Plan(1, str(data.get("note", "")), tuple(items), hashlib.sha256(text.encode("utf-8")).hexdigest(), text,

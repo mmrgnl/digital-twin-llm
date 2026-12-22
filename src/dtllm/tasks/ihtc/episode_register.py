@@ -21,9 +21,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--canon", required=True, type=Path)
     p.add_argument("--budget", type=int, required=True)
     p.add_argument("--log", type=Path, default=None)
+    p.add_argument("--min-evaluations", type=int, default=0)
+    p.add_argument("--batch", action="store_true")
     p.add_argument("--socket", default=None, help="Сокет демона (по умолчанию из окружения или /tmp).")
     args = p.parse_args(argv)
-    command = server_argv(args.canon, budget=args.budget, log=args.log)
+    command = server_argv(args.canon, budget=args.budget, log=args.log,
+                          min_evaluations=args.min_evaluations, batch=args.batch)
     driver_log = args.log.with_suffix(".driver.jsonl") if args.log else None
     try:
         print(register(args.socket, command, driver_log))

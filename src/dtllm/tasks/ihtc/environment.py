@@ -26,9 +26,9 @@ def load_prompt() -> str:
 
 class IhtcEnvironment:
     def __init__(self, inst: Instance, *, task_name: str = "task", budget: int = 30,
-                 journal: Journal | None = None) -> None:
+                 journal: Journal | None = None, min_evaluations: int = 0, batch: bool = False) -> None:
         self._task_id = f"ihtc-{task_name}"  # для журнала оркестратора, агенту не показывается
-        self._episode = Episode(inst, budget=budget, journal=journal)
+        self._episode = Episode(inst, budget=budget, journal=journal, min_evaluations=min_evaluations, batch=batch)
 
     @property
     def task_id(self) -> str:

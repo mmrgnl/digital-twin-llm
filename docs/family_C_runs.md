@@ -10,6 +10,15 @@
 - Недействительные по аудиту v3 (доступ к данным) исключаются; обязателен второй расчёт с `--invalid-as-failure`; основным считается более консервативный.
 - Гипотезы: H1 (доля задач с разрывом ≤ 5% выше `p0_h1`), H2 (то же на трудных, `p0_h2`), H3 (разрыв меньше, чем у лучшего на validation простого метода). Знаково-перестановочные односторонние критерии, α 0,025, Холм по H1–H3 внутри модели; «подтверждена» только если отвергнута и по Холму по всем моделям сразу (`decisions`). Пороги по умолчанию 0,5 и 0,2 фиксируются после пилота.
 
+## Вторая версия каркаса (c2, 2026-12-22)
+
+Причина: в пилоте `pilot_tune_C_2026-12-22` агенты тратили 3–5 оценок из 30 и сдавали. Что это даёт живым агентам, ещё не проверено.
+
+- Ключ пункта плана `harness: {min_evaluations: int, batch: bool}` (по умолчанию 0 и false); `prepare` передаёт параметры серверу и пишет в манифест (`docs/family_C_env.md`).
+- Шаблон `agent_shell_c2`: пакеты `evaluate_batch`, сдача после минимума оценок; правила доступа и формы те же (аудит v3). План с ним обязан задавать `batch: true` и `min_evaluations` не меньше 1.
+- План пилота: `experiments/ihtc/plan_pilot2_tune_C.yaml` (40 эпизодов); порядок команд тот же, что ниже.
+- `records.jsonl` и сводки: `rejected_submits` (отклонённые сдачи, в ошибки разбора не входят) и `batch_calls` (вызовы `evaluate_batch`).
+
 ## Обёртка команды агента (создаёт оркестратор; после перезагрузки заново)
 
 ```
@@ -47,4 +56,4 @@ DTLLM_EPISODES_SOCKET=/private/tmp/dtllm-agent/episodes.sock .venv/bin/python -m
 
 Результаты: `derived/experiments/ihtc/ID/` (`records.jsonl`, `baseline_records.jsonl`, `analysis.md`). У test (`part: test`) всё, кроме токенов и чисел эпизодов, лежит в закрытой папке C (`DTLLM_CLOSED_DIR_C`); отчёт содержит только агрегаты и открывается `--publish` после заморозки и аудита. Компаратор H3 берётся из `best_method` настройки (`--baseline` перекрывает).
 
-Тесты: `.venv/bin/pytest -q tests/tasks/ihtc/test_runs_c3.py tests/tasks/ihtc/test_analysis_c3.py tests/core/mcp/test_call_output.py`.
+Тесты: `.venv/bin/pytest -q tests/tasks/ihtc/test_harness_c2.py tests/tasks/ihtc/test_runs_c3.py tests/tasks/ihtc/test_analysis_c3.py tests/core/mcp/test_call_output.py`.

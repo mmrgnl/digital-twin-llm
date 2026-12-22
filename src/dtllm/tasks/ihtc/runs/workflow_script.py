@@ -32,11 +32,14 @@ def build_data(manifest: dict, *, call_prefix: str | None = None, python_cmd: st
         if not token or PLACEHOLDER in token or any(c in token for c in "\n\r\0"):
             raise ValueError(f"недопустимый токен в эпизоде {ep.get('episode')}")
         key = f"{ep['variant']}_b{ep['budget']}"
+        minimum = ep.get("min_evaluations", 0)
+        if minimum:
+            key += f"_m{minimum}"
         if key not in templates:
-            templates[key] = render_agent_prompt(PLACEHOLDER, ep["budget"], **kw)
+            templates[key] = render_agent_prompt(PLACEHOLDER, ep["budget"], min_evaluations=minimum, **kw)
             if PLACEHOLDER not in templates[key]:
                 raise ValueError("в шаблоне нет места для токена")
-        if templates[key].replace(PLACEHOLDER, token) != render_agent_prompt(token, ep["budget"], **kw):
+        if templates[key].replace(PLACEHOLDER, token) != render_agent_prompt(token, ep["budget"], min_evaluations=minimum, **kw):
             raise ValueError(f"промпт эпизода {ep.get('episode')} не совпал с runs.prompt")
         episodes.append({"token": token, "agent_model": ep["agent_model"], "variant": ep["variant"],
                          "template_key": key})

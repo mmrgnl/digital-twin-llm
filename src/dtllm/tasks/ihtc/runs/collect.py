@@ -16,6 +16,10 @@
 давшей последнее улучшение относительно старта и прежних; 0, если улучшений не было), `evals_after_best`,
 `unused_evaluations`, `violation_kinds`, `audit_category` (`data_access` недействителен). У test записи и сводка
 лежат в закрытой папке, в derived/ только `summary_test.json` с числом эпизодов.
+
+Каркас c2: пакет `evaluate_batch` даёт в журнале по записи на кандидата (поля те же, что у `evaluate`), поэтому
+расчёт итога общий; `calls` считает пакет одним вызовом. `batch_calls` это число вызовов `evaluate_batch`,
+`rejected_submits` это число отклонённых сдач (минимум оценок); отклонённая сдача не считается в `parse_errors`.
 """
 
 from __future__ import annotations
@@ -111,12 +115,16 @@ def episode_outcome(records: list[dict], inst, start: dict) -> dict:
     if logged_start and logged_start["start"].get("internal_cost") != start_cost:
         mismatches += 1
     used = len(charged)
+    batches = [r.get("batch") for r in calls if r.get("tool") == "evaluate_batch" and r.get("batch") is not None]
+    rejected = sum(bool(r.get("rejected_submit")) for r in calls)
     return {
         "cost": cost, "chosen": chosen, "solution": solutions[chosen].to_json(inst)["patients"],
         "finished": bool(submitted), "used_start": chosen == START_ID, "start_fallback": fallback,
-        "no_call": not calls, "calls": len(calls), "evaluations_used": used,
+        "no_call": not calls, "calls": len(calls) - len(batches) + len(set(batches)), "evaluations_used": used,
+        "batch_calls": len(set(batches)), "rejected_submits": rejected,
         "feasible_evaluations": len(feasible), "best_at": best_at, "evals_after_best": used - best_at,
-        "parse_errors": sum(1 for r in calls if r.get("is_error") and (r.get("result") or {}).get("error") != BUDGET_ERROR),
+        "parse_errors": sum(1 for r in calls if r.get("is_error") and not r.get("rejected_submit")
+                            and (r.get("result") or {}).get("error") != BUDGET_ERROR),
         "violation_kinds": kinds, "score_mismatch": mismatches,
         "reason": end.get("reason") if end else "no_episode_end", "has_end": end is not None,
     }
@@ -198,7 +206,9 @@ def summarize_rows(rows: list[dict]) -> dict:
                     "start_fallback": sum(r["start_fallback"] for r in valid),
                     "used_start_share": mean("used_start"), "submitted_share": mean("finished"),
                     "mean_evaluations": mean("evaluations_used"), "mean_gap": mean("s_gap"),
-                    "h1_share": mean("s_h1_success"), "score_mismatch_episodes": sum(bool(r["score_mismatch"]) for r in valid)})
+                    "h1_share": mean("s_h1_success"), "score_mismatch_episodes": sum(bool(r["score_mismatch"]) for r in valid),
+                    "rejected_submits": sum(r.get("rejected_submits", 0) for r in valid),
+                    "batch_calls": sum(r.get("batch_calls", 0) for r in valid)})
     return {"rows": out, "episodes": len(rows), "invalid": sum(not r["valid"] for r in rows),
             "form": sum(r["valid"] and r["audit_category"] == "form" for r in rows)}
 
@@ -209,12 +219,13 @@ def render_summary(summary: dict) -> str:
 
     lines = [f"Эпизодов: {summary['episodes']}, недействительных по аудиту (доступ к данным): {summary['invalid']}, "
              f"с нарушением формы (действительны, считаются): {summary['form']}", "",
-             "| метод | эпизодов | без вызовов | без сдачи и допустимых оценок | итог = старт | сдано | оценок | разрыв | разрыв <= 5% | расхождений |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+             "| метод | эпизодов | без вызовов | без сдачи и допустимых оценок | итог = старт | сдано | оценок | разрыв | разрыв <= 5% | расхождений | отклонено сдач | вызовов evaluate_batch |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in summary["rows"]:
         lines.append(f"| {r['method']} | {r['valid']}/{r['episodes']} | {r['no_call']} | {r['start_fallback']} | "
                      f"{f(r['used_start_share'], True)} | {f(r['submitted_share'], True)} | {f(r['mean_evaluations'])} | "
-                     f"{f(r['mean_gap'], True)} | {f(r['h1_share'], True)} | {r['score_mismatch_episodes']} |")
+                     f"{f(r['mean_gap'], True)} | {f(r['h1_share'], True)} | {r['score_mismatch_episodes']} | {r['rejected_submits']} | "
+                     f"{r['batch_calls']} |")
     return "\n".join(lines) + "\n"
 
 

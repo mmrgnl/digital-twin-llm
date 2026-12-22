@@ -1,9 +1,10 @@
-"""Промпт субагента C (только shell): шаблон `tasks/ihtc/prompts/agent_shell_c1.txt`.
+"""Промпт субагента C (только shell): шаблоны `tasks/ihtc/prompts/agent_shell_c1.txt` и `agent_shell_c2.txt`.
 
     .venv/bin/python -m dtllm.tasks.ihtc.runs.prompt --run-id ID --token TOKEN [--call-prefix КОМАНДА]
 
 Структура и правила доступа те же, что у `agent_shell_b1` (проверяются тем же аудитом v3). Шаблон не содержит
-чисел, имён наборов, путей и значений эталонов; бюджет и команду с токеном подставляет `render_agent_prompt`.
+чисел, имён наборов, путей и значений эталонов; бюджет, команду с токеном и (в c2) минимум оценок перед сдачей
+подставляет `render_agent_prompt`.
 """
 
 from __future__ import annotations
@@ -19,7 +20,8 @@ from dtllm.tasks.gsm.runs.prompt import DEFAULT_PYTHON, call_command
 from .units import RunContext
 
 TEMPLATE_NAME = "agent_shell_c1"
-TEMPLATES = {TEMPLATE_NAME: Path(__file__).resolve().parents[1] / "prompts" / f"{TEMPLATE_NAME}.txt"}
+TEMPLATES = {name: Path(__file__).resolve().parents[1] / "prompts" / f"{name}.txt"
+             for name in (TEMPLATE_NAME, "agent_shell_c2")}
 
 
 def template_path(template: str | None = None) -> Path:
@@ -38,9 +40,9 @@ def template_sha256(template: str | None = None) -> str:
 
 
 def render_agent_prompt(token: str, budget: int, *, python_cmd: str = DEFAULT_PYTHON, socket: str | None = None,
-                        template: str | None = None, call_prefix: str | None = None) -> str:
+                        template: str | None = None, call_prefix: str | None = None, min_evaluations: int = 0) -> str:
     call = f"{call_prefix} {token}" if call_prefix else call_command(token, python_cmd=python_cmd, socket=socket)
-    return template_text(template).format(call=call, budget=budget)
+    return template_text(template).format(call=call, budget=budget, min_evaluations=min_evaluations)
 
 
 def main(argv: list[str] | None = None, ctx: RunContext | None = None) -> int:
@@ -63,7 +65,8 @@ def main(argv: list[str] | None = None, ctx: RunContext | None = None) -> int:
         for ep in manifest["episodes"]:
             if ep["token"] == args.token:
                 print(render_agent_prompt(args.token, ep["budget"], python_cmd=args.python, socket=manifest.get("socket"),
-                                          call_prefix=args.call_prefix, template=manifest.get("prompt_template")))
+                                          call_prefix=args.call_prefix, template=manifest.get("prompt_template"),
+                                          min_evaluations=ep.get("min_evaluations", 0)))
                 return 0
     except (OSError, ValueError, KeyError) as exc:
         print(f"prompt: {exc}", file=sys.stderr)

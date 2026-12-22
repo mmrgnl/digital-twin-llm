@@ -53,3 +53,20 @@ TOOLS: tuple[ToolDef, ...] = (
             "Сдать решение по id (start или уже оценённое допустимое). После сдачи эпизод закрыт.",
             _obj({"solution_id": {"type": "string"}}, ["solution_id"])),
 )
+
+MAX_BATCH = 10
+
+# Показывается только при `--batch`.
+BATCH_TOOL = ToolDef(
+    "evaluate_batch", "evaluate",
+    "Оценить сразу несколько вариантов изменений одной и той же base. Каждый кандидат это список changes, как у "
+    "evaluate, и списывает 1 из бюджета (в том числе неверный); если кандидатов больше остатка, оцениваются "
+    "первые. Ответ: по каждому стоимость или нарушения, для лучшего допустимого разложение и источники штрафа.",
+    _obj({
+        "base": {"type": "string",
+                 "description": "От чего отсчитывать всех кандидатов: best (по умолчанию) | current | start | id решения."},
+        "candidates": {"type": "array", "minItems": 1, "maxItems": MAX_BATCH,
+                       "items": {"type": "array", "minItems": 1, "items": _CHANGE},
+                       "description": "Список кандидатов; каждый это список изменений."},
+    }, ["candidates"]),
+)

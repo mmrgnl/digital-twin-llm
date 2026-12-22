@@ -158,7 +158,9 @@ def process_row(rows: list[dict], method: str, stats: dict | None) -> dict:
            "no_call": sum(r["no_call"] for r in rs), "start_fallback": sum(r["start_fallback"] for r in rs),
            "parse_error_share": fmean(r["parse_errors"] > 0 for r in rs),
            "form_share": fmean(r["audit_category"] == "form" for r in rs),
-           "violation_kinds": dict(sorted(kinds.items()))}
+           "violation_kinds": dict(sorted(kinds.items())),
+           "rejected_submits": sum(r.get("rejected_submits", 0) for r in rs),
+           "batch_calls": sum(r.get("batch_calls", 0) for r in rs)}
     st = [stats[r["episode"]] for r in rs if stats and r["episode"] in stats]
     if st:
         out |= {"median_output_tokens": median(s["output"] for s in st),
@@ -273,6 +275,8 @@ def render_markdown(res: dict, title: str) -> str:
     L += ["", "Нарушения в недопустимых оценках (сумма по эпизодам): " + "; ".join(
         f"{p['method']}: " + (", ".join(f"{k} {n}" for k, n in p["violation_kinds"].items()) or "нет")
         for p in res["process"]), "",
+        "Отклонённых сдач и вызовов evaluate_batch (сумма по эпизодам): " + "; ".join(
+        f"{p['method']}: {p['rejected_submits']} и {p['batch_calls']}" for p in res["process"]), "",
         "Без эпизодов без единого вызова (H1; разность H3): " + "; ".join(
         f"{r['method']}: {_e(r['without_no_call']['h1'])}; {_e(r['without_no_call']['h3'])}" for r in res["refusals"]),
         "", "## Ячейки размеров (пациенты, дни, палаты)", "", "| ячейка | метод | задач | разрыв | разрыв <= 5% |",
