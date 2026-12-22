@@ -41,10 +41,13 @@ ET_GRID = [
     {"max_depth": d, "min_samples_leaf": l, "max_features": f}
     for d in (None, 12) for l in (1, 3) for f in ("sqrt", 0.7)
 ]
+# Примечание к сетке (зафиксировано на этапе development, до test):
+# min_child_samples=20 при малых обучающих folds вырождается в константу
+# (LightGBM не может разбить лист) — такие конфигурации заменены на 2 и 10.
 LGBM_GRID = [
     {"learning_rate": lr, "num_leaves": nl, "min_child_samples": mc,
      "n_estimators": ne, "feature_fraction": 0.8}
-    for lr in (0.05, 0.1) for nl in (15, 31) for mc in (5, 20) for ne in (500, 1500)
+    for lr in (0.05, 0.1) for nl in (15, 31) for mc in (2, 10) for ne in (500, 1500)
 ]
 
 
