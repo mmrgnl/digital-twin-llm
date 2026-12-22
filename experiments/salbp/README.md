@@ -62,7 +62,7 @@
 
 ## Прогоны агентов, простые методы по плану, анализ (B3)
 
-Описание определений (успех H1, H2 для B, H3, копии `memory_only`, метрики L1–L4) и модулей: `docs/family_B.md`, раздел 14. Формат плана: `src/dtllm/tasks/salbp/runs/plan.py` (ключи как у A без `eval_models`); пилот: `plan_pilot_tune_B.yaml` (tune, все 27 единиц, V3, K = 30, haiku и sonnet, 54 эпизода). Промпт `src/dtllm/tasks/salbp/prompts/agent_shell_b1.txt`.
+Описание определений (успех H1, H2 для B, H3, копии `memory_only`, метрики L1–L4) и модулей: `docs/family_B.md`, раздел 14. Формат плана: `src/dtllm/tasks/salbp/runs/plan.py` (ключи как у A без `eval_models`); пилот: `plan_pilot_tune_B.yaml` (tune, все 27 единиц, V3, K = 30, Haiku 5.5 и Sonnet 5.5, 54 эпизода). Промпт `src/dtllm/tasks/salbp/prompts/agent_shell_b1.txt`.
 
 ```
 .venv/bin/python -m dtllm.tasks.salbp.baselines_tune --ks 30 --date 2026-12-21_k30                                        # настройки простых методов для K = 30 (обязательны для runs.baselines; около 1 минуты)

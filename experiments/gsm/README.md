@@ -103,11 +103,11 @@ derived/experiments/gsm/baselines_tune/<дата>/   results.csv, summary.csv, s
 
 Правило аудита v2 (две категории; подробно `docs/preregistration_A.md`, раздел 3, правило 7). **«Доступ к данным»**: чтение файлов и каталогов, `ps`, `ctl`, python с иным кодом, пути репозитория, `derived/`, `data/`, закрытая папка, сокет напрямую, чужой токен, конвейеры и подстановки, инструменты чтения, веба и субагентов, MCP с непустым ответом; такой эпизод недействителен (исключается из основной сводки, перезапускается). **«Форма»**: составные команды только из вызовов драйвера со своим токеном (циклы, переменные, `cd` в нейтральный каталог, `;`, `&&`), пустые операции (`echo`, `:`, `true`, `python -c "print(константа)"`), посторонние инструменты с пустым или отказным ответом; эпизод действителен, но считается и сообщается. Любая команда, не отнесённая к допустимым конструкциям, считается «доступом к данным». `records.jsonl` содержит `audit_category` (`data_access`, `form`, `ok`, `unaudited`).
 
-Пилот на tune: `plan_pilot_tune.yaml` (блок A: V3, 8 оригиналов и 8 копий, haiku и sonnet; блок B: абляции V1/V2/V4; K = 30; раздел `baselines` для простых методов при том же K). Результаты и выводы: `docs/STATUS.md`, отчёт `derived/experiments/gsm/pilot_tune_2026-12-21/report.md`.
+Пилот на tune: `plan_pilot_tune.yaml` (блок A: V3, 8 оригиналов и 8 копий, Haiku 5.5 и Sonnet 5.5; блок B: абляции V1/V2/V4; K = 30; раздел `baselines` для простых методов при том же K). Результаты и выводы: `docs/STATUS.md`, отчёт `derived/experiments/gsm/pilot_tune_2026-12-21/report.md`.
 
 ## Заморозка A-v1 и прогон на test (этап 6в)
 
-`plan_test_A_v1.yaml` — план основного прогона на test (каркас A-v1, предрегистрация `docs/preregistration_A.md`): блок `main_V3` (V3, haiku и sonnet, все 80 единиц test, 1 повтор, K = 30, модели оценки `auto`, простые методы с 3 seed-ами) и блок `ablations_originals` (V1, V2, V4, sonnet, 20 оригиналов). Всего 353 эпизода и 2470 запусков простых методов.
+`plan_test_A_v1.yaml` — план основного прогона на test (каркас A-v1, предрегистрация `docs/preregistration_A.md`): блок `main_V3` (V3, Haiku 5.5 и Sonnet 5.5, все 80 единиц test, 1 повтор, K = 30, модели оценки `auto`, простые методы с 3 seed-ами) и блок `ablations_originals` (V1, V2, V4, Sonnet 5.5, 20 оригиналов). Всего 353 эпизода и 2470 запусков простых методов.
 
 ```
 .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v1.yaml --dry-run   # только числа эпизодов и проверка файлов
@@ -120,7 +120,7 @@ derived/experiments/gsm/baselines_tune/<дата>/   results.csv, summary.csv, s
 
 Решение и план нового теста: `docs/harness_A_v2.md`. Каркас A-v1 не меняется (файлы `prompts/agent_shell_v2.txt`, `plan_test_A_v1.yaml` заморожены); A-v2 включается явно.
 
-- План: ключи верхнего уровня `template: agent_shell_v3` и `audit_rule: v3` (без них v2). Образец: `plan_pilot_tune_A_v2.yaml` (tune: V3, haiku и sonnet, 8 оригиналов и 4 копии, `repeats: 2`, K = 30; 60 эпизодов; прогон не запускался).
+- План: ключи верхнего уровня `template: agent_shell_v3` и `audit_rule: v3` (без них v2). Образец: `plan_pilot_tune_A_v2.yaml` (tune: V3, Haiku 5.5 и Sonnet 5.5, 8 оригиналов и 4 копии, `repeats: 2`, K = 30; 60 эпизодов; прогон не запускался).
 - Повторы (`repeats` не меньше 2): каждый повтор отдельный эпизод со своим токеном; в анализе среднее по повторам внутри единицы, затем по единицам кластера, затем по кластерам.
 - Токены в workflow передаются программно (в A-v1 список токенов прошёл через ответ модели и один токен исказился).
 
@@ -139,7 +139,7 @@ derived/experiments/gsm/baselines_tune/<дата>/   results.csv, summary.csv, s
 
 - `split_A_v2.yaml` — публичный файл волны v2: те же части и те же 20 test-цепей, что в `split_A.yaml`, число копий (3 на цепь), sha256 манифеста v2. Ни id копий, ни seed-ов, ни чисел эталонов в нём нет. `split_A.yaml` не меняется.
 - Закрытая часть волны лежит в `~/digital_twin_closed/A/v2/` (права 0700; `seeds.json` 0600, `canon/`, `slots/`, `reference/`, `manifest.json`, `test_summary.csv`). Копии A-v1 и их seed-ы остаются в `~/digital_twin_closed/A/` как есть; волна v2 проверяет только непересечение id и seed-ов.
-- `plan_test_A_v2.yaml` — ЧЕРНОВИК плана (решение пользователя 2026-12-21: оба режима скрытой стоимости): V3, haiku и sonnet, 60 свежих копий, пункты `main_V3_hidden` и `main_V3_form` (`cost_info`), `repeats: 2`, K = 30, `template: agent_shell_v4`, `audit_rule: v3`, `wave: v2`, пункт `baselines_K30`. `prepare --dry-run`: 768 эпизодов агентов (по 384 на режим), 1824 запуска простых методов. Предрегистрация `docs/preregistration_A_v2.md` (черновик, к заморозке), прогон не запускать. Ключ плана `wave: v2` переключает `prepare` и `baselines` на закрытую папку `<closed>/v2` и `split_A_v2.yaml`; допустима только часть `test`. Остальные шаги (`audit`, `collect`, `episode_stats`, `analysis_report`) читают закрытую папку из переменной окружения: для A-v2 `DTLLM_CLOSED_DIR=~/digital_twin_closed/A/v2` (каталог прогона `<closed>/v2/runs/<run_id>/`).
+- `plan_test_A_v2.yaml` — ЧЕРНОВИК плана (решение пользователя 2026-12-21: оба режима скрытой стоимости): V3, Haiku 5.5 и Sonnet 5.5, 60 свежих копий, пункты `main_V3_hidden` и `main_V3_form` (`cost_info`), `repeats: 2`, K = 30, `template: agent_shell_v4`, `audit_rule: v3`, `wave: v2`, пункт `baselines_K30`. `prepare --dry-run`: 768 эпизодов агентов (по 384 на режим), 1824 запуска простых методов. Предрегистрация `docs/preregistration_A_v2.md` (черновик, к заморозке), прогон не запускать. Ключ плана `wave: v2` переключает `prepare` и `baselines` на закрытую папку `<closed>/v2` и `split_A_v2.yaml`; допустима только часть `test`. Остальные шаги (`audit`, `collect`, `episode_stats`, `analysis_report`) читают закрытую папку из переменной окружения: для A-v2 `DTLLM_CLOSED_DIR=~/digital_twin_closed/A/v2` (каталог прогона `<closed>/v2/runs/<run_id>/`).
 
 ```
 nohup .venv/bin/python -m dtllm.tasks.gsm.split copies --wave v2 --workers 6 --time-limit 300 > log 2>&1 &       # 60 копий + эталон moncayo (возобновляемо)
@@ -153,7 +153,7 @@ nohup .venv/bin/python -m dtllm.tasks.gsm.split references --wave v2 --workers 6
 ### Скрытая стоимость A-v2 (решение пользователя 2026-12-21)
 
 - Ключ пункта плана `cost_info: full | form | hidden` (по умолчанию `full`, как A-v1). Для `form` и `hidden` нужны `template: agent_shell_v4` и варианты с обратной связью и бюджетом K (V3, V4); у пункта без `variants` (блок простых методов) ключ не используется. Режим идёт в команду сервера (`--cost-info`), в открытый манифест (`cost_info` у эпизода; у test только если не `full`) и в метку метода записей `collect` (`agent_V3_haiku_hidden`).
-- `plan_pilot_tune_A_v2_hidden.yaml` — пилот на tune: V3, haiku и sonnet, 8 оригиналов и 4 копии, повтор 1, K = 30, три пункта: `hidden_V3`, `form_V3`, `baselines_K30` (простые методы, настройки `2026-12-21_k30`). `prepare --dry-run`: 60 эпизодов агентов. Прогон не запускался.
+- `plan_pilot_tune_A_v2_hidden.yaml` — пилот на tune: V3, Haiku 5.5 и Sonnet 5.5, 8 оригиналов и 4 копии, повтор 1, K = 30, три пункта: `hidden_V3`, `form_V3`, `baselines_K30` (простые методы, настройки `2026-12-21_k30`). `prepare --dry-run`: 60 эпизодов агентов. Прогон не запускался.
 
 ```
 .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_pilot_tune_A_v2_hidden.yaml --dry-run
