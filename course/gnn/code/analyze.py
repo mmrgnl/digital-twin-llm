@@ -182,6 +182,7 @@ def main() -> int:
                 "cost": float(row["cost"]), "pred_gin": float(row["pred_gin"]),
                 "pred_tabular_best": float(row["pred_tab"]),
                 "rel_err_gin": float(row["rel_err_gin"]),
+                "rel_err_tab": float(row["rel_err_tab"]),
                 "n_stages": parent_struct[p]["n_stages"],
                 "branching": parent_struct[p]["branching"],
                 "branch_group": parent_groups[p]}
@@ -206,11 +207,11 @@ def main() -> int:
     breakdown: dict = {}
     for col, name in (("kind", "по типу экземпляра"),):
         grp = ex2.groupby(col)[["rel_err_gin", "rel_err_tab"]].mean() * 100
-        breakdown[name] = grp.round(2).to_dict()
+        breakdown[name] = grp.round(2).to_dict(orient="index")
     med_size = ex2["n_stages"].median()
     ex2["size_group"] = np.where(ex2["n_stages"] > med_size, "крупные", "небольшие")
     grp = ex2.groupby("size_group")[["rel_err_gin", "rel_err_tab"]].mean() * 100
-    breakdown["по размеру сети"] = grp.round(2).to_dict()
+    breakdown["по размеру сети"] = grp.round(2).to_dict(orient="index")
     lines += ["## Разбивка ошибок", ""]
     for name, b in breakdown.items():
         lines.append(f"{name}: " + "; ".join(
