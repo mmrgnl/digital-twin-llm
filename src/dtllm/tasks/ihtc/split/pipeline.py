@@ -21,11 +21,11 @@ from ..model.instance import Instance
 from ..model.nursing import evaluate_plan
 from ..model.solution import Solution
 from ..model.start import start_plan
-from ..paths import SPLIT_C_YAML
+from ..paths import SPLIT_C_V2_YAML, SPLIT_C_YAML
 from ..validator.run import run_validator
 from . import select
-from .layout import (CELLS, OPEN_PARTS, OPEN_SEED_BASE, PARTS, QUOTAS, Layout, cell_name, cell_quota, data_sha256,
-                     sha256_file, write_json, write_text)
+from .layout import (CELLS, OPEN_PARTS, OPEN_SEED_BASE, PARTS, WAVE_PARTS, WAVE_QUOTAS, Layout, cell_name, cell_quota,
+                     data_sha256, sha256_file, write_json, write_text)
 
 MAX_CANDIDATES = 99  # на ячейку части
 MANIFEST_VERSION = 1
@@ -137,13 +137,33 @@ def aggregates(layout: Layout, part: str) -> dict:
     return out
 
 
-def build(layout: Layout, parts: tuple[str, ...], *, parallel: int = 2, quotas: dict[str, int] = QUOTAS,
+def previous_hashes(layout: Layout) -> set[str]:
+    """Для волны v2: хэши данных всех прежних задач (tune, validation и test волны v1)."""
+    base = layout.base()
+    if not base.manifest_path.exists():
+        raise RuntimeError("нет манифеста test волны v1: дубликаты с ним проверить нельзя")
+    hashes = {u["data_sha256"] for u in json.loads(base.manifest_path.read_text())["units"].values()}
+    for part in OPEN_PARTS:
+        refs = accepted_refs(base, part)
+        if not refs:
+            raise RuntimeError(f"нет построенной части {part}: дубликаты с ней проверить нельзя")
+        hashes |= {r["data_sha256"] for r in refs}
+    return hashes
+
+
+def build(layout: Layout, parts: tuple[str, ...], *, parallel: int = 2, quotas: dict[str, int] | None = None,
           options: dict | None = None) -> None:
+    quotas = quotas or WAVE_QUOTAS[layout.wave]
+    if set(parts) - set(WAVE_PARTS[layout.wave]):
+        raise RuntimeError(f"в волне {layout.wave} только части {WAVE_PARTS[layout.wave]}")
     if "test" in parts and layout.manifest_path.exists():
         raise RuntimeError("манифест test уже записан: test строится один раз")
     for part in parts:
         salt = ensure_closed(layout) if part == "test" else ""
-        taken = {r["data_sha256"] for other in PARTS[:PARTS.index(part)] for r in accepted_refs(layout, other)}
+        if layout.wave == "v1":
+            taken = {r["data_sha256"] for other in PARTS[:PARTS.index(part)] for r in accepted_refs(layout, other)}
+        else:
+            taken = previous_hashes(layout)
         jobs = [{"layout": [str(layout.public_canon), str(layout.public_ref), str(layout.closed)], "part": part,
                  "cell": cell, "quota": cell_quota(part, cell, quotas), "taken": sorted(taken), "salt": salt,
                  "options": options or {}} for cell in range(len(CELLS)) if cell_quota(part, cell, quotas)]
@@ -167,15 +187,22 @@ def build(layout: Layout, parts: tuple[str, ...], *, parallel: int = 2, quotas: 
         print(f"{part}: {json.dumps(aggregates(layout, part), ensure_ascii=False)}", flush=True)
 
 
-def finalize(layout: Layout, *, split_yaml: Path = SPLIT_C_YAML, quotas: dict[str, int] = QUOTAS) -> str:
-    """Манифест test (закрытая папка) и публичный split_C.yaml."""
+def default_split_yaml(layout: Layout) -> Path:
+    return SPLIT_C_YAML if layout.wave == "v1" else SPLIT_C_V2_YAML
+
+
+def finalize(layout: Layout, *, split_yaml: Path | None = None, quotas: dict[str, int] | None = None) -> str:
+    """Манифест test (закрытая папка) и публичный split_C.yaml (split_C_v2.yaml: только агрегаты)."""
+    split_yaml = split_yaml or default_split_yaml(layout)
+    quotas = quotas or WAVE_QUOTAS[layout.wave]
+    parts = WAVE_PARTS[layout.wave]
     ensure_closed(layout)
-    refs = {part: accepted_refs(layout, part) for part in PARTS}
-    for part in PARTS:
+    refs = {part: accepted_refs(layout, part) for part in parts}
+    for part in parts:
         if len(refs[part]) != quotas[part]:
             raise RuntimeError(f"{part}: единиц {len(refs[part])}, нужно {quotas[part]}")
-    hashes = [r["data_sha256"] for part in PARTS for r in refs[part]]
-    if len(set(hashes)) != len(hashes):
+    hashes = [r["data_sha256"] for part in parts for r in refs[part]]
+    if len(set(hashes)) != len(hashes) or (layout.wave != "v1" and set(hashes) & previous_hashes(layout)):
         raise RuntimeError("данные единиц повторяются")
     if not layout.manifest_path.exists():
         units = {r["unit_id"]: {"canon_sha256": sha256_file(layout.canon_path("test", r["unit_id"])),
@@ -186,6 +213,16 @@ def finalize(layout: Layout, *, split_yaml: Path = SPLIT_C_YAML, quotas: dict[st
             "ortools": ortools.__version__, "aggregates": aggregates(layout, "test")})
         _private(layout.manifest_path)
     digest = sha256_file(layout.manifest_path)
+    if layout.wave != "v1":
+        agg = aggregates(layout, "test")
+        doc = {
+            "version": 1, "wave": layout.wave, "date": json.loads(layout.manifest_path.read_text())["date"],
+            "family": "C", "rules": "те же, что у разбиения C (docs/family_C_split.md, раздел о волне v2)",
+            "parts": {"test": {"units": len(refs["test"]), "hard": sum(r["hard"] for r in refs["test"])}},
+            "rejected": agg["rejected"], "manifest_sha256": digest,
+        }
+        write_text(split_yaml, yaml.safe_dump(doc, allow_unicode=True, sort_keys=False, width=110))
+        return digest
     doc = {
         "version": 1, "date": json.loads(layout.manifest_path.read_text())["date"], "family": "C",
         "rules": ("docs/family_C_split.md: пациентов 10/12/14, дней 7/14, палат 2/3; доказанный полный оптимум "
@@ -238,9 +275,11 @@ def check_unit(job: dict) -> str | None:
     return None
 
 
-def verify(layout: Layout, *, split_yaml: Path = SPLIT_C_YAML, parts: tuple[str, ...] = PARTS,
+def verify(layout: Layout, *, split_yaml: Path | None = None, parts: tuple[str, ...] | None = None,
            parallel: int = 4) -> dict:
     """Независимый проход по файлам. Возвращает только счётчики (для test без id и значений)."""
+    split_yaml = split_yaml or default_split_yaml(layout)
+    parts = parts or WAVE_PARTS[layout.wave]
     doc = yaml.safe_load(split_yaml.read_text(encoding="utf-8"))
     out: dict = {"manifest_sha256_ok": True, "parts": {}}
     hashes: list[str] = []
@@ -261,4 +300,7 @@ def verify(layout: Layout, *, split_yaml: Path = SPLIT_C_YAML, parts: tuple[str,
             failed = Counter(r for r in pool.map(check_unit, jobs) if r)
         out["parts"][part] = {"units": len(listed), "bad_files": bad_files, "failed": dict(failed)}
     out["duplicates"] = len(hashes) - len(set(hashes))
+    if layout.wave != "v1":
+        out["duplicates_with_previous"] = len(set(hashes) & previous_hashes(layout))
+        out["duplicates"] += out["duplicates_with_previous"]
     return out

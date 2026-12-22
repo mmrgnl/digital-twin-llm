@@ -137,7 +137,7 @@ def load_audit(dirs: RunDirs, name: str = "audit.json") -> dict:
 
 def read_manifest(ctx: RunContext, run_id: str) -> tuple[dict, RunDirs, list[dict]]:
     head = json.loads((ctx.run_dir(run_id) / "episodes.json").read_text(encoding="utf-8"))
-    dirs = RunDirs.of(ctx, run_id, bool(head.get("test")))
+    dirs = RunDirs.of(ctx.for_wave(head.get("wave", "v1")), run_id, bool(head.get("test")))
     episodes = (json.loads((dirs.private / "episodes_private.json").read_text(encoding="utf-8"))["episodes"]
                 if head.get("test") else head["episodes"])
     return head, dirs, episodes
@@ -147,6 +147,7 @@ def collect(run_id: str, *, ctx: RunContext | None = None, audit_name: str = "au
             allow_missing_transcripts: bool = False) -> dict:
     ctx = ctx or RunContext.default()
     head, dirs, episodes = read_manifest(ctx, run_id)
+    ctx = ctx.for_wave(head.get("wave", "v1"))
     is_test = bool(head.get("test"))
     report = load_audit(dirs, audit_name)
     if is_test and not report:

@@ -69,7 +69,7 @@ def _job(job: dict) -> list[dict]:
 
 def run_baselines(plan: Plan, run_id: str, *, ctx: RunContext | None = None, tune_dir: Path | None = None,
                   workers: int = 1) -> list[dict]:
-    ctx = ctx or RunContext.default()
+    ctx = (ctx or RunContext.default()).for_wave(plan.wave)
     check_run_id(run_id)
     dirs = RunDirs.of(ctx, run_id, plan.is_test)
     check_prepared(dirs, plan, run_id)

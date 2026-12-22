@@ -304,6 +304,7 @@ def analyze_dir(run_id: str, ctx: RunContext | None = None, *, baseline: str | N
                 p0_h2: float = P0_H2, invalid_as_failure: bool = False, publish: bool = False) -> tuple[dict, Path, bool]:
     ctx = ctx or RunContext.default()
     head, dirs, episodes = read_manifest(ctx, run_id)
+    ctx = ctx.for_wave(head.get("wave", "v1"))
     is_test = bool(head.get("test"))
     agent_rows = _read_rows(dirs.data / "records.jsonl")
     base_rows = _read_rows(dirs.data / "baseline_records.jsonl")

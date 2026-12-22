@@ -6,6 +6,9 @@
   .venv/bin/python -m dtllm.tasks.ihtc.split finalize                  # manifest.json, split_C.yaml
   .venv/bin/python -m dtllm.tasks.ihtc.split verify                    # повторная проверка по файлам
 
+Волна v2 (только test, 60 новых задач в <closed C>/v2/, split_C_v2.yaml): те же команды с `--wave v2`
+(build, summary, finalize, verify; --parts не нужен).
+
 Закрытая папка: DTLLM_CLOSED_DIR_C (по умолчанию ~/digital_twin_closed/C). Про test печатаются только агрегаты.
 """
 
@@ -13,7 +16,7 @@ import argparse
 import json
 import sys
 
-from .layout import PARTS, Layout
+from .layout import PARTS, WAVE_PARTS, WAVES, Layout
 from .pipeline import aggregates, build, finalize, verify
 
 
@@ -22,8 +25,13 @@ def main(argv=None) -> int:
     ap.add_argument("command", choices=["build", "summary", "finalize", "verify"])
     ap.add_argument("--parts", nargs="+", choices=PARTS, default=None)
     ap.add_argument("--parallel", type=int, default=2, help="задач одновременно (у CP-SAT по 4 потока)")
+    ap.add_argument("--wave", choices=WAVES, default="v1", help="v2: новая выборка test")
     a = ap.parse_args(argv)
-    layout = Layout.default()
+    layout = Layout.default().for_wave(a.wave)
+    if a.wave != "v1":
+        if a.parts and set(a.parts) - set(WAVE_PARTS[a.wave]):
+            ap.error("в волне v2 только --parts test")
+        a.parts = list(WAVE_PARTS[a.wave])
     if a.command == "build":
         if not a.parts:
             ap.error("build требует --parts")

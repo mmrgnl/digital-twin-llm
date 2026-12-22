@@ -22,6 +22,8 @@ REFERENCE_C_DIR = DERIVED_DIR / "reference" / "C"
 PUBLIC_CANON_C_DIR = DERIVED_DIR / "canon" / "C_split"
 PUBLIC_REF_C_DIR = REFERENCE_C_DIR / "split"
 SPLIT_C_YAML = REPO_ROOT / "experiments" / "ihtc" / "split_C.yaml"
+# волна v2: только свежая часть test в <closed C>/v2/; файлы и split_C.yaml волны v1 не меняются
+SPLIT_C_V2_YAML = SPLIT_C_YAML.with_name("split_C_v2.yaml")
 BASELINES_TUNE_DIR = DERIVED_DIR / "experiments" / "ihtc" / "baselines_tune"
 
 CLOSED_C_ENV = "DTLLM_CLOSED_DIR_C"

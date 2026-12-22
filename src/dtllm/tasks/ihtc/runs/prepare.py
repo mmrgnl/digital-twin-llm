@@ -61,7 +61,7 @@ def expand_elements(plan: Plan, ctx: RunContext) -> list[Element]:
 
 def plan_grid(plan: Plan, ctx: RunContext | None = None) -> dict:
     """Сетка плана без регистрации. Только агрегаты: id, пути и значения эталонов не возвращаются."""
-    ctx = ctx or RunContext.default()
+    ctx = (ctx or RunContext.default()).for_wave(plan.wave)
     elements = expand_elements(plan, ctx)
     hashes = split_hashes(ctx, plan.is_test)
     cells: dict[tuple, dict] = {}
@@ -74,7 +74,7 @@ def plan_grid(plan: Plan, ctx: RunContext | None = None) -> dict:
             c["episodes"] += el.item.repeats
     return {
         "plan_sha256": plan.sha256, **hashes, "test": plan.is_test, "template": plan.template,
-        "audit_rule": plan.audit_rule, "cells": list(cells.values()),
+        "audit_rule": plan.audit_rule, "wave": plan.wave, "cells": list(cells.values()),
         "harness": [(i.name, i.min_evaluations, i.batch) for i in plan.items if i.min_evaluations or i.batch],
         "episodes_total": sum(c["episodes"] for c in cells.values()),
         "units_total": len({(e.item.name, e.unit.unit_id) for e in elements}),
@@ -90,7 +90,7 @@ def render_grid(grid: dict) -> str:
     lines = [f"план sha256 {grid['plan_sha256'][:12]}…, разбиение {grid['split_sha256'][:12]}…, test: {grid['test']}, "
              f"единиц в пунктах: {grid['units_total']} (трудных: {grid['hard_units']}), эпизодов агентов: "
              f"{grid['episodes_total']}, запусков простых методов: {grid['baseline_runs']}, шаблон {grid['template']}, "
-             f"аудит {grid['audit_rule']}",
+             f"аудит {grid['audit_rule']}" + (f", волна {grid['wave']}" if grid["wave"] != "v1" else ""),
              f"нет файла канона: {grid['missing_canon_files']}, каноны test вне закрытой папки: "
              f"{grid['test_canons_outside_closed']}", "",
              "| пункт | агент | единиц | повторов | K | эпизодов |", "|---|---|---|---|---|---|"]
@@ -111,7 +111,7 @@ def _git_commit() -> str:
 def prepare(plan: Plan, run_id: str, *, ctx: RunContext | None = None, socket: str | None = None,
             lazy: bool = False) -> dict:
     """Зарегистрировать эпизоды плана; вернуть открытый манифест (приватный записан в закрытую папку)."""
-    ctx = ctx or RunContext.default()
+    ctx = (ctx or RunContext.default()).for_wave(plan.wave)
     check_run_id(run_id)
     is_test = plan.is_test
     dirs = RunDirs.of(ctx, run_id, is_test)
@@ -157,6 +157,8 @@ def prepare(plan: Plan, run_id: str, *, ctx: RunContext | None = None, socket: s
         **hashes, "audit_rule": plan.audit_rule, "socket": path, "git_commit": _git_commit(), "test": is_test,
         "episodes_total": len(entries),
     }
+    if plan.wave != "v1":
+        head["wave"] = plan.wave      # по нему следующие шаги находят закрытую папку волны
     public = {**head, "episodes": entries}
     if is_test:
         private = dirs.private / "episodes_private.json"

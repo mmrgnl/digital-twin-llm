@@ -5,6 +5,7 @@ version: 1
 note: произвольная пометка
 template: agent_shell_c1         # необязательно
 audit_rule: v3                   # необязательно: v3 (по умолчанию) | v2
+wave: v1                         # необязательно: v1 (по умолчанию) | v2 (свежие задачи, <closed C>/v2/; только part: test)
 items:
   - name: pilot                  # метка (необязательно)
     part: tune                   # tune | validation | test
@@ -33,13 +34,14 @@ import yaml
 
 from dtllm.tasks.gsm.runs.plan import PlanError, check_run_id
 from dtllm.tasks.ihtc.search import METHOD_NAMES
+from dtllm.tasks.ihtc.split.layout import WAVES
 
 from .units import PARTS, RunContext
 
 TEMPLATES = ("agent_shell_c1", "agent_shell_c2")
 AUDIT_RULES = ("v2", "v3")
 _ITEM_KEYS = {"name", "part", "units", "agent_models", "repeats", "budget_k", "baselines", "harness"}
-_TOP_KEYS = {"version", "note", "items", "run_id", "template", "audit_rule"}
+_TOP_KEYS = {"version", "note", "items", "run_id", "template", "audit_rule", "wave"}
 
 __all__ = ["PlanError", "check_run_id", "PlanItem", "Plan", "RunDirs", "parse_plan", "load_plan"]
 
@@ -67,6 +69,7 @@ class Plan:
     text: str = field(repr=False, compare=False, default="")
     template: str = "agent_shell_c1"
     audit_rule: str = "v3"
+    wave: str = "v1"                   # волна test: v1 | v2 (закрытая папка <closed C>/v2/)
 
     @property
     def is_test(self) -> bool:
@@ -135,8 +138,13 @@ def parse_plan(text: str) -> Plan:
         raise PlanError("план: agent_shell_c2 требует harness с batch: true и min_evaluations не меньше 1.")
     if audit_rule not in AUDIT_RULES:
         raise PlanError("план: audit_rule — v2 или v3.")
+    wave = data.get("wave", "v1")
+    if wave not in WAVES:
+        raise PlanError("план: wave — v1 или v2.")
+    if wave != "v1" and any(i.part != "test" for i in items):
+        raise PlanError("план: wave v2 только для part: test.")
     return Plan(1, str(data.get("note", "")), tuple(items), hashlib.sha256(text.encode("utf-8")).hexdigest(), text,
-                template, audit_rule)
+                template, audit_rule, wave)
 
 
 def load_plan(path: Path) -> Plan:

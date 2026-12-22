@@ -31,6 +31,7 @@ def audit(transcripts: Path, run_id: str, *, ctx: RunContext | None = None, pyth
     ctx = ctx or RunContext.default()
     run_dir = ctx.run_dir(run_id)
     manifest = json.loads((run_dir / "episodes.json").read_text(encoding="utf-8"))
+    ctx = ctx.for_wave(manifest.get("wave", "v1"))
     tokens = {e["token"]: e["episode"] for e in manifest["episodes"]}
     py = python_cmd or manifest.get("python") or DEFAULT_PYTHON
     if call_prefix:

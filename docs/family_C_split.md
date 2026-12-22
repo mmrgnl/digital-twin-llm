@@ -67,3 +67,25 @@
 - Генератор сам берёт только попытки, где жадная эвристика находит допустимое решение.
 - Отброшены задачи, где из 200 случайных порядков жадное построение даёт меньше 4 допустимых планов (`random_plans`: 2 в tune, 0 в validation и test). На таких задачах `random_greedy`, соперник для H3, чаще строил бы недопустимые планы: отбор немного в его пользу.
 - Доказанность (лимит 120 с при параллельной нагрузке) зависит от машины: повторное построение могло бы отбросить другие задачи. Сами принятые задачи воспроизводятся по seed.
+
+## 7. Волна v2: новая выборка test для повтора `[П]`
+
+2026-12-22. 60 новых задач только части test: те же генератор, 12 ячеек (по 5), правила отбора (раздел 4) и признак `hard`; seed-ы из `secrets`. Всё лежит только в `~/digital_twin_closed/C/v2` (canon, reference, candidates, `manifest.json`, права 0700); файлы волны v1 и `split_C.yaml` не менялись. В репозитории `experiments/ihtc/split_C_v2.yaml`: число задач, число трудных, sha256 манифеста, счётчики отброшенных.
+
+Дубликаты по sha256 данных исключаются при отборе против tune, validation, test v1 и внутри волны.
+
+```
+.venv/bin/python -m dtllm.tasks.ihtc.split build --wave v2      # возобновляемо; после finalize повторно не строится
+.venv/bin/python -m dtllm.tasks.ihtc.split summary --wave v2    # только агрегаты
+.venv/bin/python -m dtllm.tasks.ihtc.split finalize --wave v2   # C/v2/manifest.json, split_C_v2.yaml
+.venv/bin/python -m dtllm.tasks.ihtc.split verify --wave v2
+.venv/bin/python -m dtllm.tasks.ihtc.runs.prepare experiments/ihtc/plan_test_C_v2.yaml --dry-run
+```
+
+Прогон: ключ плана `wave: v2` (только `part: test`). `prepare` записывает волну в манифест прогона, по нему `audit`, `collect`, `episode_stats`, `analysis_report` (а `baselines` по плану) берут `C/v2`; записи прогона лежат в `C/v2/runs/`. Черновик предрегистрации: `docs/preregistration_C_v2.md`.
+
+| единиц | попыток | отброшено | из них по причинам | доля hard | средние пациенты / дни / палаты |
+|---:|---:|---:|---|---:|---|
+| 60 | 95 | 35 | start_nurses 7, random_plans 1, random_nurses 9, optimum 2, start_gap 16 | 0,53 | 12,0 / 10,5 / 2,5 |
+
+`split verify --wave v2`: нарушений 0, дубликатов 0 (в том числе с прежними частями).

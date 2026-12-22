@@ -30,6 +30,13 @@ class RunContext:
     def default(cls) -> "RunContext":
         return cls(Layout.default())
 
+    def for_wave(self, wave: str) -> "RunContext":
+        """Контекст волны test: v2 это <closed C>/v2/ и split_C_v2.yaml рядом с split_C.yaml."""
+        if wave == (self.layout.wave if self.layout else "v1"):
+            return self
+        return RunContext(self.layout.for_wave(wave), self.derived,
+                          self.split_yaml.with_name(f"split_C_{wave}.yaml"))
+
     def run_dir(self, run_id: str) -> Path:
         return self.derived / "experiments" / "ihtc" / run_id
 

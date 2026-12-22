@@ -10,6 +10,10 @@ from ..paths import PUBLIC_CANON_C_DIR, PUBLIC_REF_C_DIR, closed_dir_c
 PARTS = ("tune", "validation", "test")
 OPEN_PARTS = ("tune", "validation")
 QUOTAS = {"tune": 20, "validation": 20, "test": 40}
+# волны test: v1 это разбиение C (все три части), v2 это новые задачи только test для повтора теста
+WAVES = ("v1", "v2")
+WAVE_PARTS = {"v1": PARTS, "v2": ("test",)}
+WAVE_QUOTAS = {"v1": QUOTAS, "v2": {"test": 60}}
 PATIENTS, DAYS, ROOMS = (10, 12, 14), (7, 14), (2, 3)
 # задачи раскладываются по ячейкам по кругу; порядок подобран так, что неполный круг сбалансирован
 CELLS: tuple[tuple[int, int, int], ...] = tuple(
@@ -33,18 +37,40 @@ class Layout:
     public_canon: Path
     public_ref: Path
     closed: Path
+    wave: str = "v1"
 
     @classmethod
     def default(cls) -> "Layout":
         return cls(PUBLIC_CANON_C_DIR, PUBLIC_REF_C_DIR, closed_dir_c())
 
+    def for_wave(self, wave: str) -> "Layout":
+        """Раскладка волны: v2 живёт в подпапке v2 закрытой папки v1. Повторный вызов ничего не меняет."""
+        if wave == self.wave:
+            return self
+        if wave not in WAVES or self.wave != "v1":
+            raise ValueError(f"волна {wave!r} из раскладки {self.wave}: допустимы {WAVES}, переход только из v1")
+        return Layout(self.public_canon, self.public_ref, self.closed / wave, wave)
+
+    def base(self) -> "Layout":
+        """Раскладка волны v1 (для поиска дубликатов)."""
+        if self.wave == "v1":
+            return self
+        return Layout(self.public_canon, self.public_ref, self.closed.parent)
+
+    def _check_part(self, part: str) -> None:
+        if part not in WAVE_PARTS[self.wave]:
+            raise ValueError(f"в волне {self.wave} нет части {part!r}")
+
     def canon_path(self, part: str, unit_id: str) -> Path:
+        self._check_part(part)
         return (self.closed / "canon" if part == "test" else self.public_canon) / f"{unit_id}.yaml"
 
     def ref_path(self, part: str, unit_id: str) -> Path:
+        self._check_part(part)
         return (self.closed / "reference" if part == "test" else self.public_ref) / f"{unit_id}.json"
 
     def candidate_path(self, part: str, cell: int, k: int) -> Path:
+        self._check_part(part)
         base = self.closed if part == "test" else self.public_ref
         return base / "candidates" / f"{part}_{cell_name(cell)}_{k:03d}.json"
 
