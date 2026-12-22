@@ -46,12 +46,26 @@ def build_data(manifest: dict, *, call_prefix: str | None = None, python_cmd: st
     return {"templates": [{"key": k, "text": t} for k, t in templates.items()], "episodes": episodes}
 
 
+def split_by_item(episodes: list[dict], n: int) -> list[list[dict]]:
+    """Порции по целым задачам: в каждой все модели решают одни и те же задачи (порядок по непрозрачному id)."""
+    if n < 1:
+        raise ValueError("--slices: целое >= 1")
+    items = sorted({e["item"] for e in episodes})
+    return [part for i in range(n) if (part := [e for it in items[i::n] for e in episodes if e["item"] == it])]
+
+
 def generate(run_id: str, out_dir: Path, *, slices: int = 1, call_prefix: str | None = None,
              python_cmd: str = DEFAULT_PYTHON, ctx: RunContext | None = None,
-             model_ids: dict[str, str] | None = None) -> list[Path]:
+             model_ids: dict[str, str] | None = None, repeat: int | None = None,
+             by_item: bool = False) -> list[Path]:
     ctx = ctx or RunContext.default()
     manifest = json.loads((ctx.run_dir(run_id) / "episodes.json").read_text(encoding="utf-8"))
+    if repeat is not None:      # блок прогона: один повтор каждой задачи на всех моделях
+        manifest = {**manifest, "episodes": [e for e in manifest["episodes"] if e["repeat"] == repeat]}
+        if not manifest["episodes"]:
+            raise ValueError(f"--repeat: в манифесте нет повтора {repeat}")
     data = build_data(manifest, call_prefix=call_prefix, python_cmd=python_cmd)
+    order = {e["token"]: e.get("item") for e in manifest["episodes"]}
     if model_ids:
         unknown = set(model_ids) - {e["agent_model"] for e in data["episodes"]}
         if unknown:
@@ -60,10 +74,17 @@ def generate(run_id: str, out_dir: Path, *, slices: int = 1, call_prefix: str | 
             e["model_id"] = model_ids.get(e["agent_model"], e["agent_model"])
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
-    for k, eps in enumerate(split_slices(data["episodes"], slices)):
+    if by_item:
+        with_item = [{**e, "item": order[e["token"]]} for e in data["episodes"]]
+        parts = [[{k: v for k, v in e.items() if k != "item"} for e in p] for p in split_by_item(with_item, slices)]
+    else:
+        parts = split_slices(data["episodes"], slices)
+    for k, eps in enumerate(parts):
         keys = {e["template_key"] for e in eps}
         part = {"templates": [t for t in data["templates"] if t["key"] in keys], "episodes": eps}
         name = chr(ord("A") + k) if slices <= 26 else str(k)
+        if repeat is not None:
+            name = f"r{repeat}{name}"
         path = out_dir / f"workflow_{run_id}_{name}.js"
         path.write_text(render_script(run_id, name, part), encoding="utf-8")
         path.chmod(0o600)
@@ -80,10 +101,13 @@ def main(argv: list[str] | None = None, ctx: RunContext | None = None) -> int:
     ap.add_argument("--python", default=DEFAULT_PYTHON)
     ap.add_argument("--model-id", action="append", metavar="АЛИАС=ID",
                     help="точный id модели вместо алиаса (можно повторять)")
+    ap.add_argument("--repeat", type=int, default=None, help="только этот повтор (блок прогона), с нуля")
+    ap.add_argument("--by-item", action="store_true", help="порции по целым задачам, все модели вместе")
     args = ap.parse_args(argv)
     try:
         paths = generate(args.run_id, args.out_dir, slices=args.slices, call_prefix=args.call_prefix,
-                         python_cmd=args.python, ctx=ctx, model_ids=parse_model_ids(args.model_id))
+                         python_cmd=args.python, ctx=ctx, model_ids=parse_model_ids(args.model_id),
+                         repeat=args.repeat, by_item=args.by_item)
     except (OSError, ValueError, KeyError) as exc:
         print(f"workflow_script: {exc}", file=sys.stderr)
         return 1

@@ -82,9 +82,10 @@ def test_plan_wave_key():
     v2, v1 = load_plan(PLAN_V2), load_plan(PLAN_V2.with_name("plan_test_C.yaml"))
     assert v2.wave == "v2" and v1.wave == "v1" and (v2.template, v2.audit_rule) == (v1.template, v1.audit_rule)
     a, b = v2.items[0], v1.items[0]
-    for key in ("part", "units", "agent_models", "repeats", "budget_k", "baseline_methods", "baseline_seeds",
+    for key in ("part", "units", "repeats", "budget_k", "baseline_methods", "baseline_seeds",
                 "min_evaluations", "batch"):
         assert getattr(a, key) == getattr(b, key), key
+    assert list(a.agent_models) == ["opus", "sonnet"]      # решение 2026-12-23: Opus 5.6 вместо Haiku 5.5
 
 
 def test_cli_wave(tmp_path, monkeypatch, capsys):
