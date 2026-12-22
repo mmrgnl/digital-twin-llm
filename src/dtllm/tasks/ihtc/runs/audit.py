@@ -5,7 +5,8 @@
 
 Правила разбора команд не менялись и заданы в `dtllm.tasks.gsm.runs.audit`; здесь только каталог прогона и
 манифест C. Отчёт: `derived/experiments/ihtc/<run_id>/<out>` (только токены и номера эпизодов, без единиц);
-читает `runs.collect`.
+читает `runs.collect`. У test в открытом отчёте только категории нарушений: тексты вызовов (агент может
+назвать в них стоимость) пишутся в закрытую папку, `<closed>/runs/<run_id>/<out>`.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from pathlib import Path
 from dtllm.tasks.gsm.runs.audit import DATA, FORM, RULES, audit_transcript
 from dtllm.tasks.gsm.runs.prompt import DEFAULT_PYTHON, call_command
 
+from .plan import RunDirs
 from .units import RunContext
 
 
@@ -61,7 +63,14 @@ def audit(transcripts: Path, run_id: str, *, ctx: RunContext | None = None, pyth
         "unmatched_transcripts": [r["transcript"] for r in results if r["status"] in ("unmatched", "ambiguous")],
         "episodes_without_transcript": sorted(tokens[t] for t in tokens if t not in seen),
     }
-    (run_dir / out_name).write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    public = report
+    if manifest.get("test"):
+        private = RunDirs.of(ctx, run_id, True).private / out_name
+        private.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        private.chmod(0o600)
+        public = report | {key: {t: [{k: v[k] for k in ("category", "audit_category")} for v in vs]
+                                 for t, vs in report[key].items()} for key in ("invalid_tokens", "form_tokens")}
+    (run_dir / out_name).write_text(json.dumps(public, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return report
 
 

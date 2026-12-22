@@ -4,7 +4,7 @@
         --tune-dir derived/experiments/ihtc/baselines_tune/<дата>_k30 [--workers N]
 
 Параметры метода берутся из `selected.json` настройки для того же K (другой K или отсутствующий метод: ошибка);
-без `--tune-dir` значения по умолчанию. Повторы это seed-ы. Записи: `baseline_records.jsonl` (формат как у
+без `--tune-dir` значения по умолчанию (для test запрещено). Повторы это seed-ы. Записи: `baseline_records.jsonl` (формат как у
 агентов), лучший по validation метод: `baselines_meta.json` (компаратор H3 по умолчанию). У test всё в закрытой
 папке, в derived/ только число записей. Простые методы не платят за повтор уже оценённого плана, агент платит:
 сравнение для агента консервативно.
@@ -79,6 +79,8 @@ def run_baselines(plan: Plan, run_id: str, *, ctx: RunContext | None = None, tun
     target = dirs.data / "baseline_records.jsonl"
     if target.exists():
         raise PlanError(f"{target.name} уже существует: прогон простых методов не перезаписывается.")
+    if plan.is_test and tune_dir is None:
+        raise PlanError("для test нужен --tune-dir: без него взялись бы ненастроенные параметры методов.")
     jobs = [{"unit": e.unit, "methods": list(e.item.baseline_methods), "seeds": list(e.item.baseline_seeds),
              "k": e.item.budget_k,
              "params": {m: tuned_params(tune_dir, m, e.item.budget_k) for m in e.item.baseline_methods}}

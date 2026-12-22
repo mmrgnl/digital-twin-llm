@@ -319,7 +319,24 @@ def test_test_part_keeps_everything_but_tokens_and_counts_closed(ctx_run, capsys
     assert _call(sock, token, "submit", '{"solution_id":"sol1"}')[0] == 0
     for e in manifest["episodes"]:
         request(sock, {"op": "close", "token": e["token"]}, timeout=30)
+    # без аудита test не собирается; тексты вызовов в открытый отчёт не попадают
+    assert collect_mod.main(["--run-id", "tC"], ctx=ctx) == 1
+    tdir = ctx.derived / "tr_tC"
+    tdir.mkdir(parents=True)
+    leak = "сдано, стоимость 98765"
+    for i, e in enumerate(manifest["episodes"]):
+        content = [{"type": "tool_use", "id": "t0", "name": "Bash", "input": {"command": f"{WRAP} {e['token']} tools"}}]
+        if i == 0:
+            content.append({"type": "tool_use", "id": "t1", "name": "mcp__app__mark_chapter", "input": {"title": leak}})
+        (tdir / f"agent-{i}.jsonl").write_text(
+            json.dumps({"type": "user", "message": {"role": "user", "content": f"{WRAP} {e['token']}"}}) + "\n"
+            + json.dumps({"type": "assistant", "message": {"role": "assistant", "content": content}}) + "\n")
+    report = audit_mod.audit(tdir, "tC", ctx=ctx, call_prefix=WRAP)
+    assert report["counts"]["invalid_data_access"] + report["counts"]["form_only"] == 1
+    assert leak in (private / "audit.json").read_text() and leak not in (public / "audit.json").read_text()
     assert collect_mod.main(["--run-id", "tC"], ctx=ctx) == 0
+    with pytest.raises(PlanError, match="tune-dir"):
+        run_baselines(plan, "tC", ctx=ctx)
     run_baselines(plan, "tC", ctx=ctx, tune_dir=_tune_dir(ctx.derived / "tune_k4"))
     assert analysis_report.main(["--run-id", "tC"], ctx=ctx) == 0
     printed = capsys.readouterr().out
@@ -336,6 +353,11 @@ def test_test_part_keeps_everything_but_tokens_and_counts_closed(ctx_run, capsys
     assert not (public / "records.jsonl").exists() and not (public / "analysis.md").exists()
     assert json.loads((public / "summary_test.json").read_text())["episodes"] == 3
     assert json.loads((public / "baselines_test.json").read_text())["records"] == 3 * 2 * 2
+
+    # второй расчёт не затирает первый
+    before = (private / "analysis.md").read_text()
+    assert analysis_report.main(["--run-id", "tC", "--invalid-as-failure"], ctx=ctx) == 0
+    assert (private / "analysis.md").read_text() == before and (private / "analysis_invalid_as_failure.md").exists()
 
     # публикация открывает только агрегаты
     assert analysis_report.main(["--run-id", "tC", "--publish"], ctx=ctx) == 0

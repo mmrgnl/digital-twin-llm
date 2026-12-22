@@ -18,7 +18,8 @@
   95% бутстрап-интервалы по задачам;
 - подтверждающий вывод (`decisions`): нулевая отвергнута и по Холму внутри модели, и по Холму сразу по всем
   моделям;
-- недействительные по аудиту эпизоды исключаются; `--invalid-as-failure` засчитывает их разрывом 100%.
+- недействительные по аудиту эпизоды исключаются; `--invalid-as-failure` засчитывает их разрывом 100% и пишет
+  отдельные файлы `analysis_invalid_as_failure.*`.
 """
 
 from __future__ import annotations
@@ -323,10 +324,11 @@ def analyze_dir(run_id: str, ctx: RunContext | None = None, *, baseline: str | N
     res |= {"run_id": run_id, "plan_sha256": head.get("plan_sha256"), "prompt_sha256": head.get("prompt_sha256"),
             "split_sha256": head.get("split_sha256")}
     out = dirs.data
-    (out / "analysis.json").write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    (out / "analysis.md").write_text(render_markdown(res, run_id), encoding="utf-8")
+    stem = "analysis_invalid_as_failure" if invalid_as_failure else "analysis"
+    (out / f"{stem}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (out / f"{stem}.md").write_text(render_markdown(res, run_id), encoding="utf-8")
     if is_test:
-        for name in ("analysis.md", "analysis.json"):
+        for name in (f"{stem}.md", f"{stem}.json"):
             (out / name).chmod(0o600)
             if publish:
                 shutil.copy(out / name, dirs.public / name)
@@ -352,7 +354,7 @@ def main(argv: list[str] | None = None, ctx: RunContext | None = None) -> int:
         print("test: анализ записан в закрытую папку" + (" и скопирован в derived/" if args.publish else "")
               + " (числа не печатаются).")
     else:
-        print(out / "analysis.md")
+        print(out / ("analysis_invalid_as_failure.md" if args.invalid_as_failure else "analysis.md"))
     return 0
 
 

@@ -7,7 +7,7 @@
 - Кластер анализа = задача, внутри среднее по повторам, модели отдельно. Разрыв `(стоимость − оптимум) / оптимум`, усечён на 100%.
 - Итог эпизода: сданное; иначе лучшее допустимое из старта и оценённых (как `best_id` сервера и простые методы), так что без сдачи итог не хуже старта. `start_fallback`: сдачи нет и допустимых оценок нет. Стоимость пересчитывается независимо от журнала.
 - Эпизод без единого вызова при имеющемся транскрипте не перезапускается, считается как старт (`no_call`). Без транскрипта (сбой запуска) тот же токен запускается повторно, всего до трёх попыток (попытки считает оркестратор); `collect` отказывает, пока в отчёте аудита есть эпизоды без транскрипта.
-- Недействительные по аудиту v3 (доступ к данным) исключаются; обязателен второй расчёт с `--invalid-as-failure`; основным считается более консервативный.
+- Недействительные по аудиту v3 (доступ к данным) исключаются; обязателен второй расчёт с `--invalid-as-failure` (отдельные файлы). Эпизод с вызовами, но без транскрипта тоже недействителен. Для test `collect` требует отчёт аудита, `baselines` требует `--tune-dir`, тексты отмеченных вызовов пишутся только в закрытую папку.
 - Гипотезы: H1 (доля задач с разрывом ≤ 5% выше `p0_h1`), H2 (то же на трудных, `p0_h2`), H3 (разрыв меньше, чем у лучшего на validation простого метода). Знаково-перестановочные односторонние критерии, α 0,025, Холм по H1–H3 внутри модели; «подтверждена» только если отвергнута и по Холму по всем моделям сразу (`decisions`). Пороги по умолчанию 0,5 и 0,2 фиксируются после пилота.
 
 ## Вторая версия каркаса (c2, 2026-12-22)
@@ -50,7 +50,7 @@ DTLLM_EPISODES_SOCKET=/private/tmp/dtllm-agent/episodes.sock .venv/bin/python -m
 .venv/bin/python -m dtllm.tasks.ihtc.runs.collect --run-id ID                            # после трёх неудачных попыток: --allow-missing-transcripts
 .venv/bin/python -m dtllm.tasks.ihtc.runs.episode_stats --transcripts T --run-id ID
 .venv/bin/python -m dtllm.tasks.ihtc.runs.baselines P --run-id ID --tune-dir derived/experiments/ihtc/baselines_tune/2026-12-22_k30 --workers 2
-.venv/bin/python -m dtllm.tasks.ihtc.analysis_report --run-id ID --invalid-as-failure    # сохранить копию analysis.*
+.venv/bin/python -m dtllm.tasks.ihtc.analysis_report --run-id ID --invalid-as-failure    # -> analysis_invalid_as_failure.*
 .venv/bin/python -m dtllm.tasks.ihtc.analysis_report --run-id ID
 ```
 

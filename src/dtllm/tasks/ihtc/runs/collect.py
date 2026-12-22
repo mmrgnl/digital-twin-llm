@@ -149,6 +149,8 @@ def collect(run_id: str, *, ctx: RunContext | None = None, audit_name: str = "au
     head, dirs, episodes = read_manifest(ctx, run_id)
     is_test = bool(head.get("test"))
     report = load_audit(dirs, audit_name)
+    if is_test and not report:
+        raise ValueError(f"нет отчёта аудита {audit_name}: для test сначала runs.audit.")
     missing = report.get("episodes_without_transcript") or []
     if missing and not allow_missing_transcripts:
         raise ValueError(f"по {audit_name} эпизоды без транскрипта: {missing}. Перезапустите их тем же токеном и "
@@ -168,7 +170,8 @@ def collect(run_id: str, *, ctx: RunContext | None = None, audit_name: str = "au
             "cluster": unit.cluster, "unit": unit.unit_id, "method": agent_label(ep["agent_model"]),
             "episode": ep["episode"], "agent_model": ep["agent_model"], "repeat": ep["repeat"], "k": ep["k"],
             "budget": ep["budget"], "unused_evaluations": ep["budget"] - out["evaluations_used"],
-            "valid": categories.get(ep["token"]) != "data_access",
+            # вызовы есть, а проверить их нельзя (нет транскрипта): как недействительный
+            "valid": categories.get(ep["token"]) != "data_access" and not (ep["episode"] in missing and out["calls"]),
             "audit_category": categories.get(ep["token"], "unaudited"), **out, "hard": unit.hard,
             **{f"s_{k}": v for k, v in score(out["cost"], unit.optimum).items()},
         })
