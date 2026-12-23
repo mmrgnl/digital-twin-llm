@@ -1,0 +1,6 @@
+# Данные и тяжёлые артефакты курсового проекта — вне Git
+data/
+artifacts/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

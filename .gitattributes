@@ -1,1 +1,5 @@
 * text=auto
+
+# Канон и схемы: конвертер пишет LF, тесты сравнивают байты — не конвертировать в CRLF на Windows
+canon/**/*.yaml text eol=lf
+schemas/**/*.json text eol=lf

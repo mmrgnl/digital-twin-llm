@@ -1,0 +1,41 @@
+{
+ "composition_by_split": {
+  "course_copy": {
+   "test": 24,
+   "train": 57,
+   "validation": 20
+  },
+  "original": {
+   "test": 8,
+   "train": 19,
+   "validation": 7
+  },
+  "package_copy": {
+   "test": 9,
+   "train": 12,
+   "validation": 9
+  }
+ },
+ "development": {
+  "instances": 124,
+  "parents": 26,
+  "by_kind": {
+   "course_copy": 77,
+   "original": 26,
+   "package_copy": 21
+  }
+ },
+ "cost": {
+  "min": 249.50800822997897,
+  "max": 14549920.171240252,
+  "median": 648441.6620851785
+ },
+ "within_parent_spread_top5": {
+  "01": 2.153705194488684,
+  "05": 1.7633074952443057,
+  "02": 1.7624018068099596,
+  "03": 1.5971201741359455,
+  "14": 1.5318148898902797
+ },
+ "missing": {}
+}

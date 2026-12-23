@@ -1,0 +1,342 @@
+{
+ "created_at": "2026-12-22T11:22:54+00:00",
+ "package_sha256": "caa51fa9215868621e13a4b6fe8a3be4167dbd0a5d87b869f6e91bd3f8f28e03",
+ "dataset_index_file": "processed/dataset_index.csv",
+ "dataset_index_sha256": "1044a12e967731e351179fc2e6e5364266c7b41b4cc2e90863948ce78e80c861",
+ "split_sha256": "19b423933be790ccc4cf21fe9e38f54407dacf7a00c7786b3e281baa69d8c675",
+ "label_policy": {
+  "model": "corrected",
+  "status": "OPTIMAL only",
+  "time_limit_s": {
+   "originals": 3600,
+   "package_copies": 3600,
+   "course_copies": 300
+  },
+  "time_limit_exceptions_s": {
+   "original": {
+    "chain_01": 600.0
+   }
+  }
+ },
+ "counts_instances": {
+  "total": 165,
+  "by_kind": {
+   "original": 34,
+   "package_copy": 30,
+   "course_copy": 101
+  },
+  "by_split": {
+   "train": 88,
+   "validation": 36,
+   "test": 41
+  },
+  "parents_with_instances": 34,
+  "dropped_non_optimal": 43
+ },
+ "dropped_instances": [
+  {
+   "instance_id": "chain_19",
+   "kind": "original",
+   "status": "TIME_LIMIT",
+   "gap": 0.008167861548688512
+  },
+  {
+   "instance_id": "chain_22",
+   "kind": "original",
+   "status": "TIME_LIMIT",
+   "gap": 0.14611322625975148
+  },
+  {
+   "instance_id": "chain_27",
+   "kind": "original",
+   "status": "TIME_LIMIT",
+   "gap": 0.015395876071809339
+  },
+  {
+   "instance_id": "chain_32",
+   "kind": "original",
+   "status": "TIME_LIMIT",
+   "gap": 0.03849515407933371
+  },
+  {
+   "instance_id": "cp750f61ae",
+   "kind": "package_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.07277458553562652
+  },
+  {
+   "instance_id": "cpa8c89c30",
+   "kind": "package_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.0271170313904182
+  },
+  {
+   "instance_id": "cpbebca5d1",
+   "kind": "package_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.05617886909114231
+  },
+  {
+   "instance_id": "cpcb4ec3e4",
+   "kind": "package_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.011349810297535347
+  },
+  {
+   "instance_id": "cp1ef0141d",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.13674163084184743
+  },
+  {
+   "instance_id": "cp30e9ec61",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.00014402753759025372
+  },
+  {
+   "instance_id": "cp3a31ca1a",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.05102569589211936
+  },
+  {
+   "instance_id": "cp3b1dd06e",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.040674721850151745
+  },
+  {
+   "instance_id": "cp45888874",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.3951672086548549
+  },
+  {
+   "instance_id": "cp4dd8dec0",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.2796847697000487
+  },
+  {
+   "instance_id": "cp4f7bed2b",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.13243198499338196
+  },
+  {
+   "instance_id": "cp4fce4d5f",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.09816958895619582
+  },
+  {
+   "instance_id": "cp5d3d3979",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.08565333877221276
+  },
+  {
+   "instance_id": "cp5da15d25",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.06390482514812128
+  },
+  {
+   "instance_id": "cp7057cacd",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.06271604692212443
+  },
+  {
+   "instance_id": "cp76e11b16",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.3868283551196293
+  },
+  {
+   "instance_id": "cp8366b36c",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.041082631739188046
+  },
+  {
+   "instance_id": "cp8569429f",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.22443157951163914
+  },
+  {
+   "instance_id": "cp8aa963ff",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.3622541994982249
+  },
+  {
+   "instance_id": "cp8c345dea",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.05621972547590311
+  },
+  {
+   "instance_id": "cp8ccd3abc",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.4020761043299481
+  },
+  {
+   "instance_id": "cp9d5ce94f",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.14940079298233078
+  },
+  {
+   "instance_id": "cp9fae21c3",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.198359301273616
+  },
+  {
+   "instance_id": "cpa5aedf5f",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.15954701212737452
+  },
+  {
+   "instance_id": "cpabfc9740",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.1401237492008023
+  },
+  {
+   "instance_id": "cpada9c488",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.013067847338144827
+  },
+  {
+   "instance_id": "cpb67935ef",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.028591017491572123
+  },
+  {
+   "instance_id": "cpb97279a1",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.00036683980120866906
+  },
+  {
+   "instance_id": "cpcc0727c7",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.03619670431539799
+  },
+  {
+   "instance_id": "cpce752392",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.314056081012865
+  },
+  {
+   "instance_id": "cpcf2db4de",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.16335141545197018
+  },
+  {
+   "instance_id": "cpd3a5171d",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.32736761519936836
+  },
+  {
+   "instance_id": "cpd435e860",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.00048276080694712196
+  },
+  {
+   "instance_id": "cpdb4a7aeb",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.061257685273399025
+  },
+  {
+   "instance_id": "cpdece9255",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.2692744076180347
+  },
+  {
+   "instance_id": "cpdf60cde4",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.09333564858569887
+  },
+  {
+   "instance_id": "cpebb1065f",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.0034217518269415944
+  },
+  {
+   "instance_id": "cpeca839b9",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.20483404855377524
+  },
+  {
+   "instance_id": "cpf17ec8c8",
+   "kind": "course_copy",
+   "status": "TIME_LIMIT",
+   "gap": 0.13433176704753402
+  }
+ ],
+ "feature_policy": {
+  "allowed_raw_stage_fields": [
+   "stage_time",
+   "stage_cost",
+   "avg_demand",
+   "std_dev_demand",
+   "service_level",
+   "max_service_time",
+   "stage_time_std"
+  ],
+  "forbidden": [
+   "edges/degrees/rel_depth/branching (структура)",
+   "GSM-агрегаты по графу (cum_cost, cum_std, max_time, coef)",
+   "S/SI/статус/стоимость решателя",
+   "имена и порядок стадий",
+   "служебные поля копий (seed, rename)"
+  ]
+ },
+ "metrics": {
+  "primary": "macro-MAE (среднее по родителям)",
+  "secondary": [
+   "pooled MAE",
+   "MAPE",
+   "macro-MAPE"
+  ]
+ },
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "python": "3.12.10",
+ "platform": "Windows-11-10.0.26300-SP0",
+ "package_versions": {
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "scikit-learn": "1.10.0",
+  "lightgbm": "4.7.0",
+  "torch": "2.14.1",
+  "torch-geometric": "2.8.1",
+  "highspy": "1.16.1",
+  "scipy": "1.18.1",
+  "pyyaml": "6.0.5"
+ }
+}
