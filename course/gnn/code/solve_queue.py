@@ -6,7 +6,10 @@
     course/gnn/data/reference_copies/<copy_id>.json
 
 Каждый экземпляр — отдельный JSON (атомарная запись), очередь возобновляемая:
-существующие файлы пропускаются. Только модель corrected.
+существующие файлы проверяются по instance_id, модели и SHA-256 канона. OPTIMAL
+можно использовать повторно при другом лимите; TIME_LIMIT, INFEASIBLE и
+NOT_ATTEMPTED — только при том же лимите. Неизвестный статус отклоняется.
+Только модель corrected.
 
 Запуск из корня репозитория:
     .venv\\Scripts\\python.exe -m course.gnn.code.solve_queue --queue originals --time-limit 3600 --workers 4
@@ -40,6 +43,7 @@ OUT_DIRS = {
 }
 
 MODEL = "corrected"
+NON_OPTIMAL_STATUSES = {"TIME_LIMIT", "INFEASIBLE", "NOT_ATTEMPTED"}
 
 
 def _sha256(path: Path) -> str:
@@ -58,6 +62,30 @@ def _copy_parents() -> dict[str, str]:
             if row["kind"] == "copy" and row["copy_id"]:
                 parents[row["copy_id"]] = row["parent_chain"]
     return parents
+
+
+def _can_reuse(task: dict, time_limit: float, out_path: Path) -> bool:
+    """Проверяет происхождение существующего JSON перед пропуском задачи."""
+    if not out_path.exists():
+        return False
+    try:
+        record = json.loads(out_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"не читается существующее решение {out_path}") from exc
+    expected = {
+        "instance_id": task["instance_id"],
+        "model": MODEL,
+        "canon_sha256": _sha256(Path(task["canon_path"])),
+    }
+    mismatches = [key for key, value in expected.items() if record.get(key) != value]
+    if mismatches:
+        raise ValueError(f"{out_path}: не совпадают поля {', '.join(mismatches)}")
+    status = record.get("status")
+    if status == "OPTIMAL":
+        return True
+    if status not in NON_OPTIMAL_STATUSES:
+        raise ValueError(f"{out_path}: отсутствующий или неизвестный status {status!r}")
+    return float(record.get("time_limit_s", -1)) == float(time_limit)
 
 
 def build_tasks(queue: str) -> list[dict]:
@@ -88,7 +116,7 @@ def _solve_one(task: dict, time_limit: float, out_dir: str) -> dict:
     from dtllm.tasks.gsm.exact.milp import solve
 
     out_path = Path(out_dir) / f"{task['instance_id']}.json"
-    if out_path.exists():
+    if _can_reuse(task, time_limit, out_path):
         return {"instance_id": task["instance_id"], "status": "SKIPPED"}
 
     canon_path = Path(task["canon_path"])
@@ -139,7 +167,8 @@ def main() -> int:
     tasks = build_tasks(args.queue)
     if args.only:
         tasks = [t for t in tasks if t["instance_id"] in set(args.only)]
-    pending = [t for t in tasks if not (out_dir / f"{t['instance_id']}.json").exists()]
+    pending = [t for t in tasks if not _can_reuse(
+        t, args.time_limit, out_dir / f"{t['instance_id']}.json")]
     print(f"очередь {args.queue}: всего {len(tasks)}, к решению {len(pending)}, "
           f"лимит {args.time_limit} с, workers {args.workers}", flush=True)
     if not pending:

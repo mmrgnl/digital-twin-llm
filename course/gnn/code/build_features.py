@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .gsm_data import (DATA_DIR, REPO_ROOT, load_canon, node_features,
+from .gsm_data import (DATA_DIR, PACKAGE_DIR, REPO_ROOT, load_canon, node_features,
                        tabular_features)
 
 INDEX_PATH = DATA_DIR / "processed" / "dataset_index.csv"

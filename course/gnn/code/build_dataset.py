@@ -48,6 +48,23 @@ SOURCE_DIRS = [
     ("package_copy", DATA_DIR / "reference_copies"),
     ("course_copy", DATA_DIR / "extra_copies" / "reference"),
 ]
+NOMINAL_TIME_LIMIT_S = {"original": 3600.0, "package_copy": 3600.0,
+                        "course_copy": 300.0}
+
+
+def time_limit_exceptions():
+    """Фактические отступления от номинальных лимитов, без переписывания решений."""
+    exceptions = {}
+    for kind, directory in SOURCE_DIRS:
+        if not directory.exists():
+            continue
+        for path in sorted(directory.glob("*.json")):
+            record = json.loads(path.read_text(encoding="utf-8"))
+            limit = record.get("time_limit_s")
+            if limit is not None and float(limit) != NOMINAL_TIME_LIMIT_S[kind]:
+                exceptions.setdefault(kind, {})[record["instance_id"]] = float(limit)
+    return exceptions
+
 
 INDEX_FIELDS = [
     "instance_id", "parent_chain", "kind", "split", "dev_fold",
@@ -220,7 +237,8 @@ def main() -> int:
         "split_sha256": sha256_file(RESULTS_DIR / "split.json"),
         "label_policy": {"model": "corrected", "status": "OPTIMAL only",
                          "time_limit_s": {"originals": 3600, "package_copies": 3600,
-                                          "course_copies": 300}},
+                                          "course_copies": 300},
+                         "time_limit_exceptions_s": time_limit_exceptions()},
         "counts_instances": {
             "total": len(rows),
             "by_kind": {k: sum(1 for r in rows if r["kind"] == k)

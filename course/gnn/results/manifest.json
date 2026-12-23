@@ -11,6 +11,11 @@
    "originals": 3600,
    "package_copies": 3600,
    "course_copies": 300
+  },
+  "time_limit_exceptions_s": {
+   "original": {
+    "chain_01": 600.0
+   }
   }
  },
  "counts_instances": {

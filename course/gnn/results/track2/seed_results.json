@@ -1,0 +1,104 @@
+{
+  "note": "Только пересчёт сохранённых прогнозов; новое обучение и солвер не запускались.",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "development_selected": {
+    "model": "lightgbm",
+    "target": "residual",
+    "per_seed_macro_mae": [
+      287273.75276805833,
+      299523.8617250264,
+      303852.27419309807,
+      280706.4918520633,
+      301054.6204613038
+    ],
+    "macro_mae": 294482.20019991,
+    "macro_mae_sd": 8923.510525871989,
+    "n_runs": 5
+  },
+  "test2_selected": {
+    "model": "lightgbm",
+    "target": "residual",
+    "per_seed_macro_mae": [
+      93528.80935885853,
+      93751.40808890422,
+      85053.36767788947,
+      104665.39099204233,
+      91693.95799690747
+    ],
+    "macro_mae": 93738.5868229204,
+    "macro_mae_sd": 6309.560348439578,
+    "n_runs": 5
+  },
+  "ablations": {
+    "gin": {
+      "edges": {
+        "per_seed_macro_mae": [
+          1491744.04578462,
+          1519355.0923090726,
+          1611389.9552515433,
+          1696335.0625469661,
+          1703067.6258105312
+        ],
+        "macro_mae": 1604378.3563405466,
+        "macro_mae_sd": 87361.56315579102,
+        "n_runs": 5
+      },
+      "no_edges": {
+        "per_seed_macro_mae": [
+          1589554.7029675508,
+          1578581.7926055226,
+          1577157.1608765523,
+          1592693.768515212,
+          1567184.2612193
+        ],
+        "macro_mae": 1581034.3372368277,
+        "macro_mae_sd": 9180.534268866517,
+        "n_runs": 5
+      }
+    },
+    "gin_no_edge": {
+      "edges": {
+        "per_seed_macro_mae": [
+          1873121.1605113628,
+          1694935.8307897497,
+          1700979.3814282273,
+          1728248.268252245,
+          1792778.4218485085
+        ],
+        "macro_mae": 1758012.612566019,
+        "macro_mae_sd": 67195.27565364803,
+        "n_runs": 5
+      },
+      "no_edges": {
+        "per_seed_macro_mae": [
+          1474586.8377237173,
+          1714740.2241711032,
+          1621170.1776993724,
+          1559902.63951401,
+          1546048.4720577477
+        ],
+        "macro_mae": 1583289.6702331903,
+        "macro_mae_sd": 80578.34302027393,
+        "n_runs": 5
+      }
+    }
+  },
+  "not_reconstructed": "Поэкземплярные OOF-прогнозы трёх невыбранных development-финалистов не сохранены; их per-seed значения не восстанавливались новым обучением.",
+  "sources_sha256": {
+    "track2/development.json": "31b675df7053c7571249f7963e957222f48aab343569ebf56e43f8bf5d8616f6",
+    "track2/test2_results.json": "89592ca9237a270e8ab6933d5d807bb974acf54d3182a9c51d4a5ffbc93b24f1",
+    "track2/test2_predictions.csv": "80b87631e7832dda178ca92b14974fa4780ca64df92436daf0564d93647e60ca",
+    "track2/ablation_dev.json": "31f06151a077b3cd6e23e4e3dd088e9ec5c411e5b5410ed3cd33b7fe7ff0e04a",
+    "track3/development.json": "3d257300e937a7beed4f67b04321a1e41c5f837548e4c4d6d9d6294b4a561359",
+    "oof_gin.csv": "89f9fb9d4adea5c03e88cb00532556b7784e0124068493aded33568fd23ac38d",
+    "ablation_gin_crossed.csv": "8066e16566bdf491e26b96f4c5d300560982456e2d5c2d9dee9a9d13fce057d2",
+    "oof_gin_no_edge.csv": "c5636f9a608f2ee436ba78143bab77c44a536bcc02360849e4a8d5743efdf8e3",
+    "ablation_gin_no_edge_crossed.csv": "9958414e9a373a36fe91abfea6cd94cc53896d8c93fc87bd7182589ec38db89f"
+  }
+}

@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 
 from .gsm_data import DATA_DIR, RESULTS_DIR
-from .track2 import LOCAL, digest, paired, parent_errors, score, summary, write_report
+from .track2 import (LOCAL, digest, paired, parent_errors, score, seed_summary,
+                     write_report)
 from .train_gin import FoldData, load_graphs, predict, run_sanity_checks, train_one
 
 
@@ -51,7 +52,7 @@ def main():
         edges, no_edges = (reused_scores, new_scores) if original_has_edges else (new_scores, reused_scores)
         report[tag] = {
             "config": config, "original_variant_reused": "edges" if original_has_edges else "no_edges",
-            "edges": summary(edges), "no_edges": summary(no_edges),
+            "edges": seed_summary(edges), "no_edges": seed_summary(no_edges),
             "gain_from_edges": paired(parent_errors(no_edges), parent_errors(edges)),
             "per_seed_gain": [n["macro_mae"] - e["macro_mae"] for e, n in zip(edges, no_edges)],
         }

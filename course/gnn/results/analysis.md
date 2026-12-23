@@ -1,4 +1,13 @@
-# Анализ H1/H2
+# Анализ H1/H2 — исходный отчёт этапа 1
+
+> **Архивная терминология.** `LightGBM-best` и `Tabular-best` ниже выбраны минимумом
+> test macro-MAE, то есть являются test-oracle. Заранее выбранный LightGBM —
+> `lightgbm[core]` (`frozen_configs.json`), его test macro-MAE 1 282 644,8 ± 95 485,1.
+> Исходная пара GIN/no-edge также имеет разные конфигурации. Исправленный генератор
+> `code/analyze.py` различает development-выбор и test-oracle; этот исходный JSON/MD
+> не перезаписывался. См. `reporting_corrections_2026-12-23.md`.
+
+## Исходный текст отчёта
 
 ## H1: вклад рёбер и сравнение с табличными моделями
 

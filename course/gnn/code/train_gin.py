@@ -4,7 +4,7 @@ GIN получает те же сырые поля вершин (7 полей + 
 табличный трек, плюс направленные рёбра (source -> target). Вариант no-edge —
 та же архитектура с пустым списком рёбер, обучается заново (контроль H1).
 
-Пулинг: concat(global_mean_pool, global_add_pool); цель: log10(cost),
+Пулинг: concat(global_mean_pool, global_max_pool); цель: log10(cost),
 стандартизованная по train-части fold-а; признаки вершин стандартизуются по
 вершинам train-части fold-а (без утечки). Отчётные ошибки — в исходных единицах.
 
@@ -51,7 +51,8 @@ class GINRegressor(nn.Module):
     неструктурный признак, тем самым доступный и табличным моделям.
     """
 
-    def __init__(self, in_dim: int, hidden: int, layers: int, dropout: float):
+    def __init__(self, in_dim: int, hidden: int, layers: int, dropout: float,
+                 global_dim: int = 1):
         super().__init__()
         self.convs = nn.ModuleList()
         self.norms = nn.ModuleList()
@@ -65,7 +66,7 @@ class GINRegressor(nn.Module):
             self.norms.append(nn.LayerNorm(hidden))
             dim = hidden
         self.dropout = dropout
-        self.head = nn.Sequential(nn.Linear(2 * hidden + 1, hidden), nn.ReLU(),
+        self.head = nn.Sequential(nn.Linear(2 * hidden + global_dim, hidden), nn.ReLU(),
                                   nn.Linear(hidden, 1))
 
     def forward(self, x, edge_index, batch, gf):
@@ -142,7 +143,8 @@ def train_one(graphs: list[Data], cfg: dict, seed: int) -> GINRegressor:
     torch.manual_seed(seed)
     np.random.seed(seed)
     model = GINRegressor(in_dim=graphs[0].x.shape[1], hidden=cfg["hidden"],
-                         layers=cfg["layers"], dropout=cfg["dropout"])
+                         layers=cfg["layers"], dropout=cfg["dropout"],
+                         global_dim=graphs[0].gf.shape[1])
     opt = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
     lossf = nn.MSELoss()
     loader = DataLoader(graphs, batch_size=cfg["batch"], shuffle=True,

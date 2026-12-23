@@ -87,6 +87,13 @@ def summary(metrics):
          "n_runs": len(metrics)}
 
 
+def seed_summary(metrics):
+    """Агрегаты и обязательные результаты каждого запуска по seed-ам."""
+    return summary(metrics) | {
+        "per_seed_macro_mae": [float(m["macro_mae"]) for m in metrics],
+    }
+
+
 def paired(before, after):
     gains = (before - after).sort_index()
     if not np.isfinite(gains).all() or len(gains) < 2:
@@ -140,7 +147,7 @@ def develop():
             candidate = min(group, key=lambda r: r["seed0_oof_macro_mae"])
             metrics = [oof(dev, columns, candidate, seed) for seed in SEEDS]
             finalists.append(candidate | {
-                "oof": summary(metrics),
+                "oof": seed_summary(metrics),
                 "gain_vs_start": paired(parent_errors([start]), parent_errors(metrics)),
             })
     best = min(finalists, key=lambda r: r["oof"]["macro_mae"])
@@ -192,7 +199,7 @@ def test2():
             pred = predict_cost(dev, test, columns, candidate, seed)
             predictions[f"pred_s{seed}"] = pred
             metrics.append(score(test, pred))
-        report["selected_ml"] = summary(metrics)
+        report["selected_ml"] = seed_summary(metrics)
         report["gain_vs_start"] = paired(parent_errors([start]), parent_errors(metrics))
     LOCAL.mkdir(parents=True, exist_ok=True)
     predictions.to_csv(LOCAL / "test2_predictions.csv", index=False)

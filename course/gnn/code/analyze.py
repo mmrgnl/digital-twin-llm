@@ -62,6 +62,7 @@ def h2_table(preds: pd.DataFrame, parent_groups: dict[str, str],
 
 def main() -> int:
     test_res = json.loads((RESULTS_DIR / "test_results.json").read_text(encoding="utf-8"))
+    frozen = json.loads((RESULTS_DIR / "frozen_configs.json").read_text(encoding="utf-8"))
     split_doc = json.loads((RESULTS_DIR / "split.json").read_text(encoding="utf-8"))
     parent_groups = {p: branch_group(v["branching"])
                      for p, v in split_doc["parent_structure"].items()}
@@ -76,15 +77,21 @@ def main() -> int:
     gin = models["gin"]
     no_edge = models["gin_no_edge"]
     tab_names = [k for k in models if k not in ("gin", "gin_no_edge")]
-    tab_best_name = min(tab_names, key=lambda k: models[k]["macro_mae_mean"])
+    tab_best_name = frozen["tabular"]["tabular_best"]
+    lgbm_best_name = frozen["tabular"]["lightgbm_best"]
+    tab_test_oracle_name = min(tab_names, key=lambda k: models[k]["macro_mae_mean"])
     lgbm_names = [k for k in tab_names if k.startswith("lightgbm")]
-    lgbm_best_name = min(lgbm_names, key=lambda k: models[k]["macro_mae_mean"])
+    lgbm_test_oracle_name = min(lgbm_names, key=lambda k: models[k]["macro_mae_mean"])
 
     paired = [n - g for n, g in zip(no_edge["per_run_macro_mae"], gin["per_run_macro_mae"])]
     h1 = {
         "gin": gin, "gin_no_edge": no_edge,
         "tabular_best_name": tab_best_name, "tabular_best": models[tab_best_name],
         "lightgbm_best_name": lgbm_best_name, "lightgbm_best": models[lgbm_best_name],
+        "tabular_test_oracle_name": tab_test_oracle_name,
+        "tabular_test_oracle": models[tab_test_oracle_name],
+        "lightgbm_test_oracle_name": lgbm_test_oracle_name,
+        "lightgbm_test_oracle": models[lgbm_test_oracle_name],
         "edges_gain_paired_macro_mae": {
             "per_seed": paired, "mean": float(np.mean(paired)), "sd": float(np.std(paired))},
     }
@@ -92,8 +99,15 @@ def main() -> int:
               "## H1: вклад рёбер и сравнение с табличными моделями", "",
               f"- GIN: макро-MAE {gin['macro_mae_mean']:.1f} ± {gin['macro_mae_sd']:.1f}",
               f"- GIN без рёбер: {no_edge['macro_mae_mean']:.1f} ± {no_edge['macro_mae_sd']:.1f}",
-              f"- LightGBM-best ({lgbm_best_name}): {models[lgbm_best_name]['macro_mae_mean']:.1f}",
-              f"- Tabular-best ({tab_best_name}): {models[tab_best_name]['macro_mae_mean']:.1f}",
+              f"- LightGBM, выбранный на development ({lgbm_best_name}): "
+              f"{models[lgbm_best_name]['macro_mae_mean']:.1f}",
+              f"- Tabular, выбранный на development ({tab_best_name}): "
+              f"{models[tab_best_name]['macro_mae_mean']:.1f}",
+              f"- LightGBM test-oracle, post-hoc ({lgbm_test_oracle_name}): "
+              f"{models[lgbm_test_oracle_name]['macro_mae_mean']:.1f}",
+              f"- Tabular test-oracle, post-hoc ({tab_test_oracle_name}): "
+              f"{models[tab_test_oracle_name]['macro_mae_mean']:.1f}",
+              "- У GIN и no-edge различаются hidden/dropout/epochs: разность не изолирует рёбра.",
               f"- Парный по seed-ам выигрыш рёбер (no-edge − GIN): "
               f"{np.mean(paired):.1f} ± {np.std(paired):.1f} (per-seed: "
               + ", ".join(f"{p:.1f}" for p in paired) + ")", ""]
@@ -114,7 +128,8 @@ def main() -> int:
             lines.append(f"| {g} ({BRANCH_GROUPS[g]}) | {int(group_means['count'][g])} | "
                          f"{group_means['mean'][g]:.2f} |")
     lines += ["", f"Контраст high>low: **{'согласуется' if consistent else 'не согласуется'} с H2** "
-              "(наблюдение на test, не статистическое доказательство).", ""]
+              "Группы малы, а конфигурации GIN/no-edge различаются: зависимость от "
+              "разветвлённости надёжно не оценена.", ""]
 
     # ---------- график H2 ----------
     import matplotlib
