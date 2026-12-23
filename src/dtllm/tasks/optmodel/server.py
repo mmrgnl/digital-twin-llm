@@ -12,10 +12,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import socketserver
 import threading
 from datetime import UTC, datetime
 from pathlib import Path
+
+from dtllm.core.paths import REPO_ROOT
 
 from .data import questions
 from .sandbox import run_code
@@ -33,7 +36,7 @@ class Episodes:
         self.submitted: set[str] = set()
         by_id = {e["episode"]: t for t, e in self.episodes.items()}
         if self.journal.exists():
-            for line in self.journal.read_text(encoding="utf-8").splitlines():
+            for line in filter(str.strip, self.journal.read_text(encoding="utf-8").split("\n")):   # не splitlines: U+2028
                 r = json.loads(line)
                 if r["op"] == "run":
                     self.runs[by_id[r["episode"]]] += 1
@@ -70,13 +73,30 @@ class Episodes:
             else:
                 self.submitted.add(token)
             left = limit - self.runs[token]
-        with self.slots:
-            res = run_code(code)
-        self._log(ep, op, code=code, **res)
+        try:
+            with self.slots:
+                res = run_code(code)
+            self._log(ep, op, code=code, **res)
+        except Exception:                     # сбой сервера, а не программы: попытку возвращаем
+            with self.lock:
+                if op == "run":
+                    self.runs[token] -= 1
+                else:
+                    self.submitted.discard(token)
+            raise
         if op == "submit":
             return "Submitted. The episode is over."
         status = "time limit exceeded" if res["timed_out"] else f"exit code {res['exit_code']}"
         return f"[{status}, {res['seconds']} s, runs left: {left}]\n--- stdout\n{res['stdout']}\n--- stderr\n{res['stderr']}"
+
+
+def install_client(folder: Path) -> None:
+    """Команда агента в нейтральном каталоге: после перезагрузки компьютера /private/tmp пуст."""
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy(Path(__file__).with_name("client.py"), folder / "client.py")
+    wrapper = folder / "om"
+    wrapper.write_text(f'#!/bin/sh\nexec {REPO_ROOT}/.venv/bin/python -I {folder}/client.py "$@"\n')
+    wrapper.chmod(0o755)
 
 
 def serve(run_dir: Path, path: Path) -> None:
@@ -93,7 +113,7 @@ def serve(run_dir: Path, path: Path) -> None:
     class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         daemon_threads = True
 
-    path.parent.mkdir(parents=True, exist_ok=True)
+    install_client(path.parent)
     path.unlink(missing_ok=True)
     with Server(str(path), Handler) as server:
         os.chmod(path, 0o600)
