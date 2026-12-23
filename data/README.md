@@ -141,3 +141,13 @@ SALBP ML dataset. Для ближайшего шага нужен прежде �
 - `third_party/nlohmann_json_3.11.3/json.hpp` (919 975 байт, MIT, SHA-256 `9bea4c8066ef4a1c206b2be5a36302f8926f7fdc6087af5d20b417d0cf103ea6`) с GitHub `nlohmann/json`, тег v3.11.3: нужен для сборки валидатора.
 - Валидатор собирается так: `clang++ -std=c++17 -O2 -w -I data/C_ihtc2024/third_party/nlohmann_json_3.11.3 -o derived/tools/ihtp_validator/IHTP_Validator data/C_ihtc2024/IHTP_Validator.cc`. Проверка: i01 3842, i02 1264, i30 37943, m01 3384, нарушений 0. У `toy_solution.json` валидатор находит 3 нарушения `RoomGenderMix`, стоимость 292.
 - Лицензия валидатора и генератора отдельно не указана: используем локально, не распространяем.
+
+## D. Задачи словами для LLM: `D_optmodel/sirl_test_data/`
+
+Скачано 2026-12-23 из репозитория GitHub `Cardinal-Operations/SIRL`, папка `test_data`, коммит `b329ff288e9240ecd41813fa41e7f003fd5ca47d`. **Лицензия в репозитории не указана**: файлы в Git не класть и не распространять. Все три файла в формате JSONL (поля `en_question`, `en_answer`).
+
+| Файл | Задач | Роль | MD5 |
+|---|---:|---|---|
+| `MAMO_ComplexLP_fixed.jsonl` | 203 | настройка | `db1142b6a583664111d4f299c8da1a40` |
+| `IndustryOR_fixedV2.json` | 100 | тест | `cc3da8bc3948d085bb24d6458e52cf02` |
+| `OptMATH_Bench_166.jsonl` | 166 | тест | `2691f3e9ccfdc4ab8fa7af40fc46bea1` |

@@ -208,6 +208,8 @@ nohup .venv/bin/python -m dtllm.tasks.gsm.split references --wave v2 --workers 6
 
 Отладка на других каталогах: `--derived-dir DIR`, `--chains 05 07`, `--parts tune test`, `DTLLM_CLOSED_DIR=DIR`. Модули `split`, `perturb`, `analysis` и закрытая папка недоступны агенту (тест изоляции). **Про test в документах и отчётах только агрегаты**, числа по отдельным test-цепям не приводить.
 
+Опыт D «текст задачи → модель → решатель» (`src/dtllm/tasks/optmodel/`, 2026-12-23): команды и правила в `docs/preregistration_D.md`; тестовые наборы IndustryOR и OptMATH не просматривать и не запускать до заморозки.
+
 Python только из `.venv`. Закрытая папка: переменная `DTLLM_CLOSED_DIR` (по умолчанию `~/digital_twin_closed/A`).
 
 Основной прогон на test (каркас A-v1, заморожен 2026-12-21; проведён 2026-12-21, отчёт `docs/report_A.md`; план `experiments/gsm/plan_test_A_v1.yaml`, предрегистрация `docs/preregistration_A.md`). Test не запускать и результаты не смотреть до коммита заморозки и тега `harness-A-v1`:

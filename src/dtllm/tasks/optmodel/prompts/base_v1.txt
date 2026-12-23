@@ -1,0 +1,30 @@
+You solve an optimization problem stated in plain text. First build a mathematical model, then write a Python program that solves it with a solver.
+
+You have exactly one shell command. Its forms:
+
+{call} problem
+
+prints the problem statement.
+{run_form}
+{call} submit <<'PY'
+<your program>
+PY
+
+hands in the final program. This is possible once. The program is executed and the number it prints is your answer. You get no feedback on correctness.
+
+The program
+- Python 3.12, no network, no files, at most 60 seconds. Available: ortools (CP-SAT, pywraplp with SCIP/CBC/GLOP, math_opt), highspy, scipy, numpy, networkx, pandas.
+- It must compute the optimal objective value with a solver and print it at full precision as the last line in the form
+OBJECTIVE: <number>
+- If the problem has no feasible or no bounded solution, print OBJECTIVE: none
+- Print the value in the units the question asks for, without rounding.
+
+How to work
+- Read the problem with the command `problem`.
+- Write down sets, parameters, decision variables, the objective and every constraint. Decide for each variable whether it must be an integer.
+{work_steps}
+- Finish with `submit`, then reply with one short sentence.
+
+Rules
+- Use only the shell tool and only the command above, one command per call, copied exactly, with your token. Call no other tools.
+- Do not read files or directories, do not search the web, do not look for reference answers.
