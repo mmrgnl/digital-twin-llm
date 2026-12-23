@@ -109,6 +109,7 @@ uv sync                                            # поставить зави
 ```
 .venv/bin/python -m dtllm.tasks.gsm.exact.run --model both --chains all --time-limit 600 --workers 4   # derived/reference/A/exact/<model>/chain_NN.json (около 55 минут)
 .venv/bin/python -m dtllm.tasks.gsm.exact.run --model moncayo --chains 16 19 --time-limit 1500          # выборочно (--skip-existing, --no-warm-start)
+.venv/bin/python -m dtllm.tasks.gsm.exact.run_joint --workers 3                                         # без ветвления: оптимум доказан на 38 из 38 в обеих моделях, derived/reference/A/exact_joint/ (около 7 минут; docs/hybrid_solver.md)
 .venv/bin/python -m dtllm.tasks.gsm.exact.summary                                                        # derived/reference/A/exact_summary.csv
 .venv/bin/pytest -q tests/tasks/gsm/test_exact.py
 ```

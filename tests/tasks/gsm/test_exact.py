@@ -2,10 +2,12 @@
 
 import itertools
 import math
+from dataclasses import replace
 
 import pytest
 
 from dtllm.tasks.gsm.canon.load import Chain, Stage, load_chain
+from dtllm.tasks.gsm.exact.joint import solve_joint_lp, solve_tree_dp
 from dtllm.tasks.gsm.exact.milp import solve
 from dtllm.tasks.gsm.model.evaluate import evaluate
 
@@ -85,3 +87,44 @@ def test_warm_start_does_not_change_result():
     a = solve(c, "corrected", 30, warm_start={"S": d["S"], "SI": d["SI"]})
     b = solve(c, "corrected", 30)
     assert a.cost == pytest.approx(b.cost, rel=1e-9)
+
+
+# LP по совместным распределениям и динамика по дереву (exact/joint.py)
+
+
+@pytest.mark.parametrize("model", ["moncayo", "corrected"])
+def test_joint_synthetic_matches_brute_force(model):
+    chain = synthetic()
+    expected = brute(chain, model)
+    for res in (solve_joint_lp(chain, model), solve_tree_dp(chain, model)):
+        assert res.status == "OPTIMAL"
+        assert res.cost == pytest.approx(expected, rel=1e-9)
+
+
+@pytest.mark.parametrize("model", ["moncayo", "corrected"])
+def test_cycle_matches_brute_force(model):
+    """Лишняя дуга P1 -> R1 создаёт цикл в неориентированном графе."""
+    base = synthetic()
+    chain = replace(base, arcs=base.arcs + (("P1", "R1"),))
+    expected = brute(chain, model)
+    assert solve_tree_dp(chain, model).cost == pytest.approx(expected, rel=1e-9)
+    lp = solve_joint_lp(chain, model)
+    assert lp.best_bound <= expected * (1 + 1e-9)
+
+
+@pytest.mark.parametrize("model", ["moncayo", "corrected"])
+@pytest.mark.parametrize("chain_id", ["03", "05", "07"])
+def test_joint_matches_milp(chain_id, model):
+    chain = load_chain(chain_id)
+    ref = solve(chain, model, time_limit=60)
+    assert ref.status == "OPTIMAL"
+    lp = solve_joint_lp(chain, model)
+    assert lp.status == "OPTIMAL" and lp.cost == pytest.approx(ref.cost, rel=1e-7)
+    dp = solve_tree_dp(chain, model)
+    assert dp.status in {"OPTIMAL", "NOT_ATTEMPTED"}
+    if dp.status == "OPTIMAL":
+        assert dp.cost == pytest.approx(ref.cost, rel=1e-7)
+
+
+def test_joint_size_limit():
+    assert solve_joint_lp(load_chain("07"), max_joint=10).status == "NOT_ATTEMPTED"
