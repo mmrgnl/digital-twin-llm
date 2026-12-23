@@ -1,0 +1,364 @@
+{
+ "h1": {
+  "gin": {
+   "macro_mae_mean": 1003425.8624817092,
+   "macro_mae_sd": 47559.22341665293,
+   "pooled_mae_mean": 895525.9234836381,
+   "macro_mape_mean": 78.35959938483877,
+   "pooled_mape_mean": 79.16832917655424,
+   "n_runs": 5,
+   "stochastic": true,
+   "per_run_macro_mae": [
+    1062168.8279191458,
+    1021093.4387418663,
+    1038684.0976362955,
+    953440.3377331279,
+    941742.6103781109
+   ]
+  },
+  "gin_no_edge": {
+   "macro_mae_mean": 1196795.0560791395,
+   "macro_mae_sd": 293321.16766964225,
+   "pooled_mae_mean": 1129710.6531070943,
+   "macro_mape_mean": 93.15186039009794,
+   "pooled_mape_mean": 94.70081534406964,
+   "n_runs": 5,
+   "stochastic": true,
+   "per_run_macro_mae": [
+    1087142.7585368026,
+    1293381.4639035682,
+    679875.1145009547,
+    1437443.9807420154,
+    1486131.962712357
+   ]
+  },
+  "tabular_best_name": "extratrees[full]",
+  "tabular_best": {
+   "macro_mae_mean": 974031.3107941106,
+   "macro_mae_sd": 5431.009565485253,
+   "pooled_mae_mean": 861345.7652031865,
+   "macro_mape_mean": 49.47130490582798,
+   "pooled_mape_mean": 49.89035396369688,
+   "n_runs": 5,
+   "stochastic": true,
+   "per_run_macro_mae": [
+    980429.3439236764,
+    970641.428254994,
+    975748.2119462127,
+    978030.4822747591,
+    965307.0875709113
+   ]
+  },
+  "lightgbm_best_name": "lightgbm[full]",
+  "lightgbm_best": {
+   "macro_mae_mean": 1197826.9956742327,
+   "macro_mae_sd": 57949.49776827759,
+   "pooled_mae_mean": 1206620.2230886314,
+   "macro_mape_mean": 199.36975467276721,
+   "pooled_mape_mean": 251.44048076810358,
+   "n_runs": 5,
+   "stochastic": true,
+   "per_run_macro_mae": [
+    1233232.0731756554,
+    1184031.399989633,
+    1104997.1436706171,
+    1279226.5435990677,
+    1187647.81793619
+   ]
+  },
+  "edges_gain_paired_macro_mae": {
+   "per_seed": [
+    24973.93061765679,
+    272288.02516170195,
+    -358808.98313534074,
+    484003.64300888753,
+    544389.3523342462
+   ],
+   "mean": 193369.19359743033,
+   "sd": 330807.92628162476
+  }
+ },
+ "h2_test": {
+  "per_parent": [
+   {
+    "parent_chain": "04",
+    "delta_mape_mean": -18.40391747995411,
+    "delta_mape_sd": 47.668334855477084,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "08",
+    "delta_mape_mean": -12.50925941243086,
+    "delta_mape_sd": 33.53070480425415,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "09",
+    "delta_mape_mean": 158.74632860370087,
+    "delta_mape_sd": 346.6375893798521,
+    "branch_group": "low"
+   },
+   {
+    "parent_chain": "13",
+    "delta_mape_mean": 50.50656929651975,
+    "delta_mape_sd": 70.07838945609637,
+    "branch_group": "high"
+   },
+   {
+    "parent_chain": "28",
+    "delta_mape_mean": -9.05845404367209,
+    "delta_mape_sd": 14.992223056846008,
+    "branch_group": "high"
+   },
+   {
+    "parent_chain": "33",
+    "delta_mape_mean": -18.143480649022393,
+    "delta_mape_sd": 31.368586859850396,
+    "branch_group": "low"
+   },
+   {
+    "parent_chain": "37",
+    "delta_mape_mean": -17.114777074208103,
+    "delta_mape_sd": 57.543440363677284,
+    "branch_group": "low"
+   },
+   {
+    "parent_chain": "38",
+    "delta_mape_mean": -15.684918246265733,
+    "delta_mape_sd": 19.473140257035826,
+    "branch_group": "mid"
+   }
+  ],
+  "group_means": {
+   "high": 20.72405762642383,
+   "low": 41.16269029349012,
+   "mid": -15.532698379550235
+  },
+  "group_counts": {
+   "high": 2,
+   "low": 3,
+   "mid": 3
+  },
+  "high_vs_low_consistent": false
+ },
+ "h2_dev_diagnostic": {
+  "per_parent": [
+   {
+    "parent_chain": "01",
+    "delta_mape_mean": -1001.1208874360624,
+    "delta_mape_sd": 1073.6602139123124,
+    "branch_group": "high"
+   },
+   {
+    "parent_chain": "02",
+    "delta_mape_mean": -38.250216952634936,
+    "delta_mape_sd": 17.110811862986615,
+    "branch_group": "low"
+   },
+   {
+    "parent_chain": "03",
+    "delta_mape_mean": 4.525084339494955,
+    "delta_mape_sd": 10.566847481017152,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "05",
+    "delta_mape_mean": -10.423796242045663,
+    "delta_mape_sd": 10.965822674869628,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "06",
+    "delta_mape_mean": 244874.48755855596,
+    "delta_mape_sd": 184764.20044022528,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "07",
+    "delta_mape_mean": 47.413539712049975,
+    "delta_mape_sd": 39.31316251097371,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "10",
+    "delta_mape_mean": 23.259800937524076,
+    "delta_mape_sd": 14.132299643161716,
+    "branch_group": "high"
+   },
+   {
+    "parent_chain": "11",
+    "delta_mape_mean": 11.571945067053061,
+    "delta_mape_sd": 7.798593398280921,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "12",
+    "delta_mape_mean": 6.100194127185381,
+    "delta_mape_sd": 6.1543385444913525,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "14",
+    "delta_mape_mean": 558.1894609049539,
+    "delta_mape_sd": 891.0468823778384,
+    "branch_group": "low"
+   },
+   {
+    "parent_chain": "15",
+    "delta_mape_mean": 31.727271142893244,
+    "delta_mape_sd": 33.157948706099134,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "16",
+    "delta_mape_mean": -8.709968423180609,
+    "delta_mape_sd": 31.972479808444042,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "17",
+    "delta_mape_mean": 15.629567702621017,
+    "delta_mape_sd": 74.66531090608582,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "18",
+    "delta_mape_mean": -375.0257583594356,
+    "delta_mape_sd": 339.54873767350153,
+    "branch_group": "low"
+   },
+   {
+    "parent_chain": "20",
+    "delta_mape_mean": 175.87454337936515,
+    "delta_mape_sd": 366.2339267709179,
+    "branch_group": "low"
+   },
+   {
+    "parent_chain": "21",
+    "delta_mape_mean": -49.84568239448776,
+    "delta_mape_sd": 72.34355192185916,
+    "branch_group": "low"
+   },
+   {
+    "parent_chain": "23",
+    "delta_mape_mean": 23.53154759917076,
+    "delta_mape_sd": 67.27367044958945,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "24",
+    "delta_mape_mean": -8.374756990092601,
+    "delta_mape_sd": 4.997361943647612,
+    "branch_group": "high"
+   },
+   {
+    "parent_chain": "25",
+    "delta_mape_mean": -61.685996078436574,
+    "delta_mape_sd": 122.02878167985938,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "26",
+    "delta_mape_mean": -12.386088492796846,
+    "delta_mape_sd": 34.043446068146125,
+    "branch_group": "mid"
+   },
+   {
+    "parent_chain": "29",
+    "delta_mape_mean": 589.5520260130337,
+    "delta_mape_sd": 171.5529902920412,
+    "branch_group": "low"
+   },
+   {
+    "parent_chain": "30",
+    "delta_mape_mean": -26.69570214626201,
+    "delta_mape_sd": 21.016579175700958,
+    "branch_group": "low"
+   },
+   {
+    "parent_chain": "31",
+    "delta_mape_mean": -10.727578340206062,
+    "delta_mape_sd": 4.375877985292133,
+    "branch_group": "low"
+   },
+   {
+    "parent_chain": "34",
+    "delta_mape_mean": 52.74518261017016,
+    "delta_mape_sd": 78.1083184302352,
+    "branch_group": "high"
+   },
+   {
+    "parent_chain": "35",
+    "delta_mape_mean": 6.82921253812877,
+    "delta_mape_sd": 54.24606036609253,
+    "branch_group": "low"
+   },
+   {
+    "parent_chain": "36",
+    "delta_mape_mean": 93.11881454504335,
+    "delta_mape_sd": 103.41098941951452,
+    "branch_group": "mid"
+   }
+  ],
+  "group_means": {
+   "high": -233.3726652196152,
+   "low": 92.21114496027279,
+   "mid": 18847.299974888847
+  },
+  "group_counts": {
+   "high": 4,
+   "low": 9,
+   "mid": 13
+  }
+ },
+ "example": {
+  "instance_id": "cp0a281e1f",
+  "parent_chain": "13",
+  "cost": 3637941.762254423,
+  "pred_gin": 1185407.8599999999,
+  "pred_tabular_best": 483122.2676737843,
+  "rel_err_gin": 0.6741542505437454,
+  "rel_err_tab": 0.8671990099768956,
+  "n_stages": 108,
+  "branching": 0.8796296296296297,
+  "branch_group": "high"
+ },
+ "worst_error": {
+  "instance_id": "cpd890205e",
+  "parent_chain": "09",
+  "cost": 392451.0296213847,
+  "pred_gin": 1219850.928,
+  "pred_tabular_best": 184319.8252275853,
+  "rel_err_gin": 2.1082882600074857,
+  "rel_err_tab": 0.5303367520645645,
+  "n_stages": 49,
+  "branching": 0.14285714285714285,
+  "branch_group": "low"
+ },
+ "error_breakdown": {
+  "по типу экземпляра": {
+   "course_copy": {
+    "rel_err_gin": 74.93,
+    "rel_err_tab": 44.93
+   },
+   "original": {
+    "rel_err_gin": 73.89,
+    "rel_err_tab": 48.59
+   },
+   "package_copy": {
+    "rel_err_gin": 60.64,
+    "rel_err_tab": 60.98
+   }
+  },
+  "по размеру сети": {
+   "крупные": {
+    "rel_err_gin": 72.18,
+    "rel_err_tab": 26.88
+   },
+   "небольшие": {
+    "rel_err_gin": 71.22,
+    "rel_err_tab": 63.43
+   }
+  }
+ }
+}
