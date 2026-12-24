@@ -18,12 +18,24 @@
 
 Своим точным методом доказан оптимум для всех 38 цепей Willems: [hybrid_solver.md](docs/hybrid_solver.md). Общая сводка: [summary_ABC.md](docs/summary_ABC.md). Отчёт для курса NLP: [nlp_report.pdf](docs/nlp_report/nlp_report.pdf).
 
-## Запуск стенда A
+## Быстрая проверка проекта NLP
 
-В корне проекта, с установленным `uv`:
+Из корня чистого клона, с установленным `uv`, на Windows, macOS или Linux:
 
 ```shell
-uv sync --python 3.12
+uv sync --locked --python 3.12
+uv run --locked python docs/nlp_report/demo_mcp.py
+```
+
+Сценарий запускает настоящий MCP-сервер и читает канон цепи №01. Он проверяет допустимый план (стоимость `3965.46`), отклоняет недопустимую правку и сдаёт решение `sol1` после исчерпания бюджета. Модель, API-ключ, исходные Excel и закрытые данные для этого примера не нужны.
+
+Исторические прогоны описаны в отчётах выше и в [отчёте по опыту D](docs/report_D.md). Записи закрытых прогонов хранятся отдельно; пересчитать их таблицы из одного клона нельзя. Для расширенных запусков нужны данные из [data/README.md](data/README.md) и артефакты из [инструкции по прогонам](docs/run_other_models.md).
+
+## Расширенный запуск стенда A
+
+Примеры ниже требуют исходных таблиц Willems. Полный набор тестов запускайте на macOS или Linux (на Windows — через WSL): тесты демона используют Unix-сокеты, часть тестов также требует производных данных.
+
+```shell
 .venv/bin/pytest -q                                                                   # все тесты
 .venv/bin/python -m dtllm.tasks.gsm.agent_cli 01 --eval-model corrected --stub         # эпизод агента на подставной модели, без API
 .venv/bin/python -m dtllm.tasks.gsm.experiment experiments/gsm/pilot_tune_stub.yaml    # пилот по конфигу -> derived/experiments/gsm/<run_id>/
