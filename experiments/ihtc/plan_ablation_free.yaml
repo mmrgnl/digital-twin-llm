@@ -1,0 +1,14 @@
+# Абляция запрета ранней сдачи (docs/preregistration_C_ablation.md): 20 задач validation, Sonnet 5.5, 2 повтора.
+# Условия отличаются только числом min_evaluations: 30 (ban) и 1 (free); промпт, сервер и бюджет те же.
+version: 1
+note: абляция запрета ранней сдачи, условие free
+template: agent_shell_c2
+audit_rule: v3
+items:
+  - name: ablation_free
+    part: validation
+    units: all
+    agent_models: [sonnet]
+    repeats: 2
+    budget_k: 30
+    harness: {min_evaluations: 1, batch: true}
