@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Канон семейства C: экземпляр IHTP (IHTC-2024)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "family", "instance_id", "days", "shift_types", "skill_levels", "age_groups",
+               "weights", "rooms", "operating_theaters", "surgeons", "occupants", "patients", "nurses"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "family": {"const": "C"},
+    "instance_id": {"type": "string", "minLength": 1},
+    "days": {"type": "integer", "minimum": 1},
+    "shift_types": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "skill_levels": {"type": "integer", "minimum": 1},
+    "age_groups": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["room_mixed_age", "room_nurse_skill", "continuity_of_care", "nurse_eccessive_workload",
+                   "open_operating_theater", "surgeon_transfer", "patient_delay", "unscheduled_optional"],
+      "properties": {
+        "room_mixed_age": {"$ref": "#/$defs/count"},
+        "room_nurse_skill": {"$ref": "#/$defs/count"},
+        "continuity_of_care": {"$ref": "#/$defs/count"},
+        "nurse_eccessive_workload": {"$ref": "#/$defs/count"},
+        "open_operating_theater": {"$ref": "#/$defs/count"},
+        "surgeon_transfer": {"$ref": "#/$defs/count"},
+        "patient_delay": {"$ref": "#/$defs/count"},
+        "unscheduled_optional": {"$ref": "#/$defs/count"}
+      }
+    },
+    "rooms": {"type": "array", "minItems": 1, "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "capacity"],
+      "properties": {"id": {"type": "string"}, "capacity": {"type": "integer", "minimum": 1}}}},
+    "operating_theaters": {"type": "array", "minItems": 1, "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "availability"],
+      "properties": {"id": {"type": "string"}, "availability": {"$ref": "#/$defs/counts"}}}},
+    "surgeons": {"type": "array", "minItems": 1, "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "max_surgery_time"],
+      "properties": {"id": {"type": "string"}, "max_surgery_time": {"$ref": "#/$defs/counts"}}}},
+    "occupants": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "gender", "age_group", "length_of_stay", "workload_produced", "skill_level_required", "room_id"],
+      "properties": {
+        "id": {"type": "string"}, "gender": {"enum": ["A", "B"]}, "age_group": {"type": "string"},
+        "length_of_stay": {"type": "integer", "minimum": 1}, "workload_produced": {"$ref": "#/$defs/counts"},
+        "skill_level_required": {"$ref": "#/$defs/counts"}, "room_id": {"type": "string"}}}},
+    "patients": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "mandatory", "gender", "age_group", "length_of_stay", "surgery_release_day",
+                   "surgery_duration", "surgeon_id", "workload_produced", "skill_level_required"],
+      "properties": {
+        "id": {"type": "string"}, "mandatory": {"type": "boolean"}, "gender": {"enum": ["A", "B"]},
+        "age_group": {"type": "string"}, "length_of_stay": {"type": "integer", "minimum": 1},
+        "surgery_release_day": {"$ref": "#/$defs/count"}, "surgery_due_day": {"$ref": "#/$defs/count"},
+        "surgery_duration": {"$ref": "#/$defs/count"}, "surgeon_id": {"type": "string"},
+        "incompatible_room_ids": {"type": "array", "items": {"type": "string"}},
+        "workload_produced": {"$ref": "#/$defs/counts"}, "skill_level_required": {"$ref": "#/$defs/counts"}},
+      "if": {"properties": {"mandatory": {"const": true}}},
+      "then": {"required": ["surgery_due_day"]}}},
+    "nurses": {"type": "array", "minItems": 1, "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "skill_level", "working_shifts"],
+      "properties": {
+        "id": {"type": "string"}, "skill_level": {"$ref": "#/$defs/count"},
+        "working_shifts": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false, "required": ["day", "shift", "max_load"],
+          "properties": {"day": {"$ref": "#/$defs/count"}, "shift": {"type": "string"},
+                         "max_load": {"$ref": "#/$defs/count"}}}}}}}
+  },
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "counts": {"type": "array", "items": {"type": "integer", "minimum": 0}}
+  }
+}

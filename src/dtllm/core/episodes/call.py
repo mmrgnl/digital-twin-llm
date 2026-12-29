@@ -3,18 +3,26 @@
     python -m dtllm.core.episodes.call TOKEN tools
     python -m dtllm.core.episodes.call TOKEN <tool> '<json-аргументы>'
 
-Печатает JSON-ответ инструмента. Ошибка инструмента или демона: `{"error": ...}` и код 1.
+Печатает JSON-ответ инструмента (с отступами; при `DTLLM_EPISODES_COMPACT=1` одной строкой без пробелов).
+Ошибка инструмента или демона: `{"error": ...}` и код 1.
 Знает только токен и сокет (путь из `DTLLM_EPISODES_SOCKET` или `/tmp/dtllm-episodes.sock`).
 """
 
 import json
+import os
 import sys
 
 from .protocol import request, socket_path
 
 
+COMPACT_ENV = "DTLLM_EPISODES_COMPACT"
+
+
 def _print(obj: object) -> None:
-    print(json.dumps(obj, ensure_ascii=False, indent=2))
+    if os.environ.get(COMPACT_ENV) == "1":
+        print(json.dumps(obj, ensure_ascii=False, separators=(",", ":")))
+    else:
+        print(json.dumps(obj, ensure_ascii=False, indent=2))
 
 
 def main(argv: list[str] | None = None) -> int:

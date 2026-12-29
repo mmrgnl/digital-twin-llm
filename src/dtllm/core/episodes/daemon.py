@@ -4,6 +4,11 @@
 (`secrets.token_urlsafe`), в журнал и статус не попадает (там короткий необоротимый id).
 Дочерние серверы получают безопасный минимум окружения, пути и переменные демона им не
 передаются. Предметных терминов нет: что за сервер, знает только команда запуска.
+
+Отложенный старт (`"lazy": true` в register): токен выдаётся сразу, а дочерний сервер запускается
+при первом обращении агента. Нужен для больших прогонов: сотни серверов, поднятых заранее, не
+помещаются в память. Через `release_after` секунд тишины после успешного вызова инструмента вида
+finish сервер останавливается. Ответы агенту те же, что при обычной регистрации.
 """
 
 import argparse
@@ -24,6 +29,8 @@ from dtllm.core.mcp.client import McpConnection, ServerCommand, ToolInfo
 
 from .protocol import MAX_LINE, socket_path
 
+RELEASE_AFTER = 300.0  # секунд тишины после finish до остановки отложенного сервера
+
 
 def parse_command(text: str) -> list[str]:
     """Разобрать строку команды по правилам shell (без обращения к самому shell)."""
@@ -43,6 +50,11 @@ class Session:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     calls: int = 0
     log_file: Any = None
+    lazy: bool = False
+    started: bool = True
+    release_after: float = RELEASE_AFTER
+    last_call: float = 0.0
+    releaser: Any = None
 
 
 def _short_id(token: str) -> str:
@@ -80,6 +92,16 @@ class Daemon:
             except FileExistsError:
                 return {"ok": False, "error": f"Журнал уже существует: {path}."}
         conn = McpConnection(ServerCommand(tuple(argv)))
+        if req.get("lazy") is True:
+            token = secrets.token_urlsafe(24)
+            session = Session(
+                conn, [], _short_id(token), datetime.now(UTC).isoformat(timespec="seconds"),
+                str(log_path) if log_path is not None else None, log_file=log_file, lazy=True, started=False,
+                release_after=float(req.get("release_after", RELEASE_AFTER)),
+            )
+            self.sessions[token] = session
+            self._log(session, event="register", lazy=True)
+            return {"ok": True, "token": token}
         try:
             await conn.open()
             tools = await conn.list_tools()
@@ -97,6 +119,36 @@ class Daemon:
         self._log(session, event="register", tools=[t.name for t in tools])
         return {"ok": True, "token": token}
 
+    async def _ensure_started(self, session: Session) -> str | None:
+        """Запустить отложенный сервер (под session.lock). Вернуть текст ошибки или None."""
+        if session.started:
+            return None
+        try:
+            await session.conn.open()
+            session.tools = await session.conn.list_tools()
+        except Exception as exc:  # noqa: BLE001 - следующий вызов попробует снова
+            await session.conn.close()
+            session.conn = McpConnection(session.conn.command)
+            self._log(session, event="start_failed", error=str(exc))
+            return f"Не удалось запустить сервер: {exc}"
+        session.started = True
+        self._log(session, event="start", tools=[t.name for t in session.tools])
+        return None
+
+    async def _release_when_idle(self, session: Session) -> None:
+        loop = asyncio.get_running_loop()
+        while (left := session.last_call + session.release_after - loop.time()) > 0:
+            await asyncio.sleep(left)
+        async with session.lock:
+            self._log(session, event="release", calls=session.calls)
+            await session.conn.close()
+
+    def _schedule_release(self, session: Session, tool: str) -> None:
+        session.last_call = asyncio.get_running_loop().time()
+        kind = next((t.to_dict().get("kind") for t in session.tools if t.name == tool), None)
+        if session.lazy and session.releaser is None and kind == "finish":
+            session.releaser = asyncio.create_task(self._release_when_idle(session))
+
     def _session(self, req: dict[str, Any]) -> Session | None:
         token = req.get("token")
         return self.sessions.get(token) if type(token) is str else None
@@ -105,6 +157,9 @@ class Daemon:
         session = self._session(req)
         if session is None:
             return {"ok": False, "error": "Неизвестный токен."}
+        async with session.lock:
+            if error := await self._ensure_started(session):
+                return {"ok": False, "error": error}
         return {"ok": True, "tools": [t.to_dict() for t in session.tools]}
 
     async def op_call(self, req: dict[str, Any]) -> dict[str, Any]:
@@ -115,6 +170,8 @@ class Daemon:
         if type(tool) is not str or not isinstance(arguments, dict):
             return {"ok": False, "error": "call: нужны tool (строка) и arguments (объект)."}
         async with session.lock:
+            if error := await self._ensure_started(session):
+                return {"ok": False, "error": error}
             if not session.conn.alive:
                 return {"ok": False, "error": "Сервер эпизода уже завершил работу."}
             try:
@@ -123,6 +180,10 @@ class Daemon:
                 self._log(session, event="call", tool=tool, arguments=arguments, error=str(exc))
                 return {"ok": False, "error": f"Сбой вызова: {exc}"}
             session.calls += 1
+            if result.is_error:
+                session.last_call = asyncio.get_running_loop().time()
+            else:
+                self._schedule_release(session, tool)
         self._log(session, event="call", tool=tool, arguments=arguments,
                   is_error=result.is_error, result=result.data)
         return {"ok": True, "is_error": result.is_error, "result": result.data}
@@ -131,6 +192,8 @@ class Daemon:
         session = self.sessions.pop(token, None)
         if session is None:
             return False
+        if session.releaser is not None:
+            session.releaser.cancel()
         self._log(session, event="close", calls=session.calls)
         await session.conn.close()
         if session.log_file is not None:
@@ -146,7 +209,7 @@ class Daemon:
     async def op_status(self, req: dict[str, Any]) -> dict[str, Any]:
         return {"ok": True, "sessions": [
             {"id": s.public_id, "created": s.created, "calls": s.calls,
-             "alive": s.conn.alive, "log": s.log_path}
+             "alive": s.conn.alive, "started": s.started, "log": s.log_path}
             for s in self.sessions.values()
         ]}
 

@@ -13,14 +13,34 @@ import yaml
 from dtllm.tasks.gsm.paths import CANON_A_DIR, DERIVED_DIR, closed_dir
 
 
+WAVE_V1 = "v1"
+WAVES = (WAVE_V1, "v2")
+
+
 @dataclass(frozen=True)
 class Layout:
+    """Размещение файлов. `wave` v1 (по умолчанию): как в A-v1. Волна v2 (A-v2): только test, и всё его
+    закрытое содержимое в подкаталоге `<closed>/v2/`; открытые части (tune, validation, control) в волне v2
+    недоступны (ValueError), чтобы случайно не затронуть файлы A-v1."""
     derived: Path
     closed: Path
+    wave: str = WAVE_V1
 
     @classmethod
     def default(cls) -> "Layout":
         return cls(DERIVED_DIR, closed_dir())
+
+    @classmethod
+    def for_wave(cls, wave: str = WAVE_V1, derived: Path | None = None) -> "Layout":
+        """Размещение волны: v1 как `default`, иначе закрытая папка волны `closed_dir()/wave`."""
+        if wave not in WAVES:
+            raise ValueError(f"волна: одна из {WAVES}")
+        base = closed_dir()
+        return cls(derived or DERIVED_DIR, base if wave == WAVE_V1 else base / wave, wave)
+
+    def _check_part(self, part: str) -> None:
+        if self.wave != WAVE_V1 and part != "test":
+            raise ValueError(f"волна {self.wave}: доступна только часть test (получено {part!r})")
 
     # открытые части: tune / validation / control
     @property
@@ -36,12 +56,15 @@ class Layout:
         return self.derived / "reference" / "A"
 
     def canon_dir(self, part: str) -> Path:
+        self._check_part(part)
         return self.closed / "canon" if part == "test" else self.public_canon
 
     def slots_dir(self, part: str) -> Path:
+        self._check_part(part)
         return self.closed / "slots" if part == "test" else self.public_canon / "slots"
 
     def ref_path(self, part: str, model: str, copy_id: str) -> Path:
+        self._check_part(part)
         base = self.closed / "reference" if part == "test" else self.public_ref
         return base / model / f"{copy_id}.json"
 

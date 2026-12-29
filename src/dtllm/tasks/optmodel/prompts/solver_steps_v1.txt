@@ -1,0 +1,3 @@
+- Run your program and read the output. Print the values of the variables, not only the objective.
+- Check the result against the text: is every sentence with a condition covered, are units and time periods consistent, is the solution sensible, is the direction (min or max) right? Fix the model and run again if needed.
+- If the text can be read in two ways, choose the reading that a textbook author would most likely intend.

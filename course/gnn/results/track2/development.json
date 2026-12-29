@@ -1,0 +1,795 @@
+{
+  "n_instances": 124,
+  "n_parents": 26,
+  "start_only": {
+    "macro_mae": 706267.5654603604,
+    "macro_mape": 35.67946929515861,
+    "pooled_mae": 710550.2050370395,
+    "pooled_mape": 33.161357089595526,
+    "macro_mae_sd": 0.0,
+    "n_runs": 1
+  },
+  "start_only_by_split": {
+    "train": {
+      "macro_mae": 711345.6583385894,
+      "macro_mape": 37.790270443421484,
+      "pooled_mae": 821723.7213292853,
+      "pooled_mape": 34.43906516444578,
+      "macro_mae_sd": 0.0,
+      "n_runs": 1
+    },
+    "validation": {
+      "macro_mae": 692484.1705051679,
+      "macro_mape": 29.950151892730794,
+      "pooled_mae": 438792.72076710477,
+      "pooled_mape": 30.038070684406055,
+      "macro_mae_sd": 0.0,
+      "n_runs": 1
+    }
+  },
+  "median_optimum_over_start": 0.790431559696495,
+  "selection_runs": [
+    {
+      "model": "extratrees",
+      "target": "direct",
+      "config": {
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "max_features": "sqrt"
+      },
+      "seed0_oof_macro_mae": 1485120.0079083196
+    },
+    {
+      "model": "extratrees",
+      "target": "direct",
+      "config": {
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "max_features": 0.7
+      },
+      "seed0_oof_macro_mae": 1152050.1823599082
+    },
+    {
+      "model": "extratrees",
+      "target": "direct",
+      "config": {
+        "max_depth": null,
+        "min_samples_leaf": 3,
+        "max_features": "sqrt"
+      },
+      "seed0_oof_macro_mae": 1483203.430933464
+    },
+    {
+      "model": "extratrees",
+      "target": "direct",
+      "config": {
+        "max_depth": null,
+        "min_samples_leaf": 3,
+        "max_features": 0.7
+      },
+      "seed0_oof_macro_mae": 1200766.9394749897
+    },
+    {
+      "model": "extratrees",
+      "target": "direct",
+      "config": {
+        "max_depth": 12,
+        "min_samples_leaf": 1,
+        "max_features": "sqrt"
+      },
+      "seed0_oof_macro_mae": 1468911.178390521
+    },
+    {
+      "model": "extratrees",
+      "target": "direct",
+      "config": {
+        "max_depth": 12,
+        "min_samples_leaf": 1,
+        "max_features": 0.7
+      },
+      "seed0_oof_macro_mae": 1139368.6951131644
+    },
+    {
+      "model": "extratrees",
+      "target": "direct",
+      "config": {
+        "max_depth": 12,
+        "min_samples_leaf": 3,
+        "max_features": "sqrt"
+      },
+      "seed0_oof_macro_mae": 1483373.1346920782
+    },
+    {
+      "model": "extratrees",
+      "target": "direct",
+      "config": {
+        "max_depth": 12,
+        "min_samples_leaf": 3,
+        "max_features": 0.7
+      },
+      "seed0_oof_macro_mae": 1200552.3152096868
+    },
+    {
+      "model": "extratrees",
+      "target": "residual",
+      "config": {
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "max_features": "sqrt"
+      },
+      "seed0_oof_macro_mae": 357017.99684745143
+    },
+    {
+      "model": "extratrees",
+      "target": "residual",
+      "config": {
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "max_features": 0.7
+      },
+      "seed0_oof_macro_mae": 349058.5079198387
+    },
+    {
+      "model": "extratrees",
+      "target": "residual",
+      "config": {
+        "max_depth": null,
+        "min_samples_leaf": 3,
+        "max_features": "sqrt"
+      },
+      "seed0_oof_macro_mae": 361916.5301570834
+    },
+    {
+      "model": "extratrees",
+      "target": "residual",
+      "config": {
+        "max_depth": null,
+        "min_samples_leaf": 3,
+        "max_features": 0.7
+      },
+      "seed0_oof_macro_mae": 351227.5478835347
+    },
+    {
+      "model": "extratrees",
+      "target": "residual",
+      "config": {
+        "max_depth": 12,
+        "min_samples_leaf": 1,
+        "max_features": "sqrt"
+      },
+      "seed0_oof_macro_mae": 358650.2189413031
+    },
+    {
+      "model": "extratrees",
+      "target": "residual",
+      "config": {
+        "max_depth": 12,
+        "min_samples_leaf": 1,
+        "max_features": 0.7
+      },
+      "seed0_oof_macro_mae": 355385.27035160136
+    },
+    {
+      "model": "extratrees",
+      "target": "residual",
+      "config": {
+        "max_depth": 12,
+        "min_samples_leaf": 3,
+        "max_features": "sqrt"
+      },
+      "seed0_oof_macro_mae": 361724.78064755007
+    },
+    {
+      "model": "extratrees",
+      "target": "residual",
+      "config": {
+        "max_depth": 12,
+        "min_samples_leaf": 3,
+        "max_features": 0.7
+      },
+      "seed0_oof_macro_mae": 351304.0832409076
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 15,
+        "min_child_samples": 2,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1172789.8402582132
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 15,
+        "min_child_samples": 2,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1172792.182460027
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 15,
+        "min_child_samples": 10,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1195135.313337394
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 15,
+        "min_child_samples": 10,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1200253.3404867833
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "min_child_samples": 2,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1227303.8139509936
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "min_child_samples": 2,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1227303.7207261
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "min_child_samples": 10,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1195135.313337394
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "min_child_samples": 10,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1200253.3404867833
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 15,
+        "min_child_samples": 2,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1222915.1423816918
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 15,
+        "min_child_samples": 2,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1222915.145472335
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 15,
+        "min_child_samples": 10,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1175845.9196577454
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 15,
+        "min_child_samples": 10,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1178381.1564781675
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 31,
+        "min_child_samples": 2,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1278889.4650642085
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 31,
+        "min_child_samples": 2,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1278889.4650679787
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 31,
+        "min_child_samples": 10,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1175845.9196577454
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 31,
+        "min_child_samples": 10,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1178381.1564781675
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 15,
+        "min_child_samples": 2,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 287273.75276805833
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 15,
+        "min_child_samples": 2,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 287274.62406662817
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 15,
+        "min_child_samples": 10,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 288204.2435798551
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 15,
+        "min_child_samples": 10,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 288801.10930061375
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "min_child_samples": 2,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 310375.3161660718
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "min_child_samples": 2,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 310375.4518553331
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "min_child_samples": 10,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 288204.2435798551
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "min_child_samples": 10,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 288801.10930061375
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 15,
+        "min_child_samples": 2,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 295413.5097344065
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 15,
+        "min_child_samples": 2,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 295413.5078157593
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 15,
+        "min_child_samples": 10,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 293321.14998920274
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 15,
+        "min_child_samples": 10,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 293037.2840942632
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 31,
+        "min_child_samples": 2,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 316402.29089150555
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 31,
+        "min_child_samples": 2,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 316402.2909554849
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 31,
+        "min_child_samples": 10,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 293321.14998920274
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.1,
+        "num_leaves": 31,
+        "min_child_samples": 10,
+        "n_estimators": 1500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 293037.2840942632
+    }
+  ],
+  "finalists": [
+    {
+      "model": "extratrees",
+      "target": "direct",
+      "config": {
+        "max_depth": 12,
+        "min_samples_leaf": 1,
+        "max_features": 0.7
+      },
+      "seed0_oof_macro_mae": 1139368.6951131644,
+      "oof": {
+        "macro_mae": 1148884.6389336847,
+        "macro_mape": 31.48065603696824,
+        "pooled_mae": 1191881.2414548462,
+        "pooled_mape": 32.07640382476451,
+        "macro_mae_sd": 11898.132225588166,
+        "n_runs": 5
+      },
+      "gain_vs_start": {
+        "mean": -442617.0734733241,
+        "median": 224.6896593674187,
+        "wins": 13,
+        "parents": 26,
+        "leave_one_out_min": -586499.0893083512,
+        "per_parent": {
+          "01": 0.0,
+          "02": 3154433.3224023497,
+          "03": -578570.7881377457,
+          "05": -212309.47095331948,
+          "06": 0.0,
+          "07": 365889.0148799656,
+          "10": 83609.34314581734,
+          "11": -36741.44479770539,
+          "12": -2483942.1964740558,
+          "14": 449.3793187348374,
+          "15": -85851.12379228271,
+          "16": -683599.3277236554,
+          "17": 380551.752288227,
+          "18": 997.2096369031133,
+          "20": 15146.092468872954,
+          "21": 470986.6977058373,
+          "23": -25554.46307649614,
+          "24": -2446206.6829410437,
+          "25": 309640.96080392477,
+          "26": 1069406.535440636,
+          "29": 0.0,
+          "30": 5433.793880481278,
+          "31": -11283486.82972961,
+          "34": -62244.249711165976,
+          "35": 481563.2022087637,
+          "36": 52355.362850139616
+        }
+      }
+    },
+    {
+      "model": "extratrees",
+      "target": "residual",
+      "config": {
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "max_features": 0.7
+      },
+      "seed0_oof_macro_mae": 349058.5079198387,
+      "oof": {
+        "macro_mae": 351187.01593641867,
+        "macro_mape": 15.729083166119105,
+        "pooled_mae": 393496.4637085206,
+        "pooled_mape": 15.20029862166749,
+        "macro_mae_sd": 3578.2155708917135,
+        "n_runs": 5
+      },
+      "gain_vs_start": {
+        "mean": 355080.54952394177,
+        "median": 35160.7462242395,
+        "wins": 18,
+        "parents": 26,
+        "leave_one_out_min": 222272.62947378232,
+        "per_parent": {
+          "01": -443.5215909761646,
+          "02": 3675278.5507779266,
+          "03": 555615.7068756551,
+          "05": -16824.196861389675,
+          "06": -6.838553246335202,
+          "07": 1060171.5192852153,
+          "10": 7630.214608622191,
+          "11": 1771822.3979636857,
+          "12": -333408.22763933433,
+          "14": 834.9773194880554,
+          "15": 828.4249228047702,
+          "16": 337038.3919596367,
+          "17": 398731.0763609363,
+          "18": 27141.0733094956,
+          "20": 42160.91421050288,
+          "21": 253926.1008770245,
+          "23": -31184.318167739468,
+          "24": 2114344.647038986,
+          "25": 362574.092254201,
+          "26": 694230.4738889124,
+          "29": 98101.71429818352,
+          "30": -49421.71913777072,
+          "31": -2055870.4733145512,
+          "34": -79297.16431120782,
+          "35": 369959.8930094483,
+          "36": 28160.578237976122
+        }
+      }
+    },
+    {
+      "model": "lightgbm",
+      "target": "direct",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 15,
+        "min_child_samples": 2,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 1172789.8402582132,
+      "oof": {
+        "macro_mae": 1118838.1046921068,
+        "macro_mape": 40.999680742005594,
+        "pooled_mae": 1160482.4093947422,
+        "pooled_mape": 42.75425027512473,
+        "macro_mae_sd": 45829.87249269117,
+        "n_runs": 5
+      },
+      "gain_vs_start": {
+        "mean": -412570.5392317466,
+        "median": -1430.499041835844,
+        "wins": 9,
+        "parents": 26,
+        "leave_one_out_min": -569939.4035972047,
+        "per_parent": {
+          "01": -2860.998083671688,
+          "02": 3521651.0699047064,
+          "03": -265186.1181065213,
+          "05": -576837.7209361927,
+          "06": 0.0,
+          "07": 83402.79088287358,
+          "10": -37561.171209026244,
+          "11": -762554.1132232598,
+          "12": -803235.0254906504,
+          "14": 547.6094570241139,
+          "15": -228145.3709749881,
+          "16": -472995.2641140363,
+          "17": 320229.96172151837,
+          "18": -29211.53016457942,
+          "20": 21969.639835736794,
+          "21": 212689.89550285658,
+          "23": -81415.76214802725,
+          "24": -2340147.5974564375,
+          "25": 244011.41529996382,
+          "26": 1210581.7860047386,
+          "29": 0.0,
+          "30": 0.0,
+          "31": -11033450.703672772,
+          "34": 0.0,
+          "35": 340376.98702544434,
+          "36": -48693.80008010905
+        }
+      }
+    },
+    {
+      "model": "lightgbm",
+      "target": "residual",
+      "config": {
+        "learning_rate": 0.05,
+        "num_leaves": 15,
+        "min_child_samples": 2,
+        "n_estimators": 500,
+        "feature_fraction": 0.8
+      },
+      "seed0_oof_macro_mae": 287273.75276805833,
+      "oof": {
+        "macro_mae": 294482.20019991,
+        "macro_mape": 16.19049549419625,
+        "pooled_mae": 300151.56076420407,
+        "pooled_mape": 14.911767383065484,
+        "macro_mae_sd": 8923.510525871989,
+        "n_runs": 5
+      },
+      "gain_vs_start": {
+        "mean": 411785.36526045046,
+        "median": 37442.34135563079,
+        "wins": 18,
+        "parents": 26,
+        "leave_one_out_min": 252988.71428825348,
+        "per_parent": {
+          "01": -279.2454647217098,
+          "02": 4381701.639565375,
+          "03": 361580.8632365636,
+          "05": -40670.33284349559,
+          "06": -20.846492417173387,
+          "07": 989908.819963982,
+          "10": 10313.067211512534,
+          "11": 2031416.5235069774,
+          "12": -424141.69150219386,
+          "14": -520.1748678843346,
+          "15": 27073.51700228968,
+          "16": 128922.76662293333,
+          "17": 308911.4945631975,
+          "18": 13013.075246207041,
+          "20": 40690.223996734894,
+          "21": 342235.05040891864,
+          "23": -1181.9540274102528,
+          "24": 1878718.7019747659,
+          "25": 376992.67777520505,
+          "26": 708449.2679297654,
+          "29": 93911.66052502193,
+          "30": 8331.94402085654,
+          "31": -701435.3593196478,
+          "34": -10391.739428049095,
+          "35": 148695.08845270006,
+          "36": 34194.45871452669
+        }
+      }
+    }
+  ]
+}

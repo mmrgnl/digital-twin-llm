@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "salbp_canon.schema.json",
+  "title": "Канон экземпляра SALBP-1 (семейство B)",
+  "description": "Экземпляр SALBP-1 = (граф предшествования, времена задач, время такта). Задачи нумеруются 1..n подряд; ребро [i, j] означает, что задача i должна быть выполнена не позже станции задачи j (станция i <= станция j). Эталон (оптимум, границы) в канон не входит: он лежит в производных данных и недоступен агенту.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instance_id", "problem", "set", "name", "n_tasks", "cycle_time", "tasks", "precedences", "source"],
+  "properties": {
+    "instance_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_]*$"},
+    "problem": {"const": "SALBP-1"},
+    "set": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "name": {"type": "string", "minLength": 1},
+    "n_tasks": {"type": "integer", "minimum": 1},
+    "cycle_time": {"type": "integer", "minimum": 1},
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "time"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1},
+          "time": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "precedences": {
+      "type": "array",
+      "items": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 2, "maxItems": 2}
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "md5"],
+      "properties": {
+        "file": {"type": "string", "description": "Исходный файл с графом и временами (относительно data/B_salbp/)"},
+        "md5": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "cycle_time_file": {"type": "string", "description": "Файл, из которого взято время такта, если оно не в исходном файле графа"},
+        "cycle_time_md5": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "archive": {"type": "string", "description": "Архив, внутри которого лежит файл (Otto)"},
+        "archive_md5": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "parent_instance": {"type": "string", "description": "Исходный экземпляр (только у возмущённых копий)"},
+        "perturbation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "seed_id"],
+          "properties": {
+            "version": {"type": "string"},
+            "seed_id": {"type": "string", "pattern": "^[0-9a-f]{12}$"}
+          }
+        }
+      }
+    }
+  }
+}

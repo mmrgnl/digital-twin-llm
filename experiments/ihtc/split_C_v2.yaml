@@ -1,0 +1,16 @@
+version: 1
+wave: v2
+date: '2026-12-22'
+family: C
+rules: те же, что у разбиения C (docs/family_C_split.md, раздел о волне v2)
+parts:
+  test:
+    units: 60
+    hard: 32
+rejected:
+  start_nurses: 7
+  random_plans: 1
+  random_nurses: 9
+  optimum: 2
+  start_gap: 16
+manifest_sha256: 9bdf961a7cff529437c86def27f8131afe0f3ba2bd4998c8b37bb720e9de6561

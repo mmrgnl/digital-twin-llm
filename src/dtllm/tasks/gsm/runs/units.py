@@ -26,6 +26,7 @@ from dtllm.tasks.gsm.paths import CANON_A_DIR, REPO_ROOT
 from dtllm.tasks.gsm.split.layout import Layout
 
 SPLIT_YAML = REPO_ROOT / "experiments" / "gsm" / "split_A.yaml"
+SPLIT_YAML_V2 = REPO_ROOT / "experiments" / "gsm" / "split_A_v2.yaml"
 H2_THRESHOLD = 0.005
 PARTS = ("tune", "validation", "control", "test")
 MONCAYO_GROUP = "35min"
@@ -60,6 +61,11 @@ class UnitRef:
 
     def eval_models(self) -> tuple[str, ...]:
         return ("moncayo", "corrected") if self.h2_selected else ("moncayo",)
+
+
+def split_yaml_for_wave(wave: str) -> Path:
+    """Публичный файл разбиения волны: v1 (A-v1) или v2 (A-v2)."""
+    return SPLIT_YAML if wave == "v1" else SPLIT_YAML_V2
 
 
 def load_split(split_yaml: Path | None = None) -> dict:

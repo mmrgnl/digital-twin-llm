@@ -3,6 +3,9 @@
 ```yaml
 version: 1
 note: произвольная пометка
+template: agent_shell_v2         # необязательно: agent_shell_v2 (по умолчанию, A-v1) | agent_shell_v3 (A-v2) | agent_shell_v4 (A-v2, скрытая стоимость)
+audit_rule: v2                   # необязательно: v2 (по умолчанию) | v3 (аудит A-v2)
+wave: v1                         # необязательно: v1 (по умолчанию, A-v1) | v2 (A-v2: свежие копии test, <closed>/v2/; только part: test)
 items:
   - name: pilot_small            # метка (необязательно)
     part: tune                   # tune | validation | control | test
@@ -14,6 +17,8 @@ items:
     budget_k: 50                 # K вызовов evaluate (у V1 всегда 1)
     eval_models: auto            # auto: moncayo, и corrected у h2_selected | список моделей
     baselines: {methods: [random_search, ...], seeds: 3}   # для runs.baselines
+    cost_info: full              # необязательно: full (по умолчанию, A-v1) | form | hidden (стоимость скрыта; только с
+                                 # template agent_shell_v4 и вариантами с обратной связью; у пункта без variants не используется)
 ```
 
 Один прогон либо целиком открытый (tune, validation, control), либо целиком test: у test каноны,
@@ -31,12 +36,14 @@ import yaml
 from dtllm.tasks.gsm.search import METHOD_NAMES
 from dtllm.tasks.gsm.split.layout import Layout
 
+from dtllm.tasks.gsm.mcp_server.tools import COST_INFO_MODES
+
 from .units import PARTS
 from .variants import VARIANTS
 
 RUN_ID_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
 _ITEM_KEYS = {"name", "part", "units", "clusters", "variants", "agent_models", "repeats", "budget_k",
-              "eval_models", "baselines"}
+              "eval_models", "baselines", "cost_info"}
 
 
 class PlanError(ValueError):
@@ -56,6 +63,7 @@ class PlanItem:
     eval_models: str | tuple[str, ...]
     baseline_methods: tuple[str, ...]
     baseline_seeds: tuple[int, ...]
+    cost_info: str = "full"           # режим сводки MCP-сервера: full | form | hidden
 
 
 @dataclass(frozen=True)
@@ -65,6 +73,9 @@ class Plan:
     items: tuple[PlanItem, ...]
     sha256: str
     text: str = field(repr=False, compare=False, default="")
+    template: str = "agent_shell_v2"   # шаблон промпта (prompts/<имя>.txt); по умолчанию как в A-v1
+    audit_rule: str = "v2"             # правило аудита (runs/audit.py --rule); по умолчанию как в A-v1
+    wave: str = "v1"                   # волна копий test: v1 (A-v1) | v2 (A-v2, закрытая папка <closed>/v2/)
 
     @property
     def is_test(self) -> bool:
@@ -87,7 +98,7 @@ def parse_plan(text: str) -> Plan:
     data = yaml.safe_load(text)
     if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("items"), list) or not data["items"]:
         raise PlanError("план: version: 1 и непустой список items.")
-    unknown_top = set(data) - {"version", "note", "items", "run_id"}
+    unknown_top = set(data) - {"version", "note", "items", "run_id", "template", "audit_rule", "wave"}
     if unknown_top:
         raise PlanError(f"план: неизвестные ключи {sorted(unknown_top)}.")
     items = []
@@ -130,16 +141,41 @@ def parse_plan(text: str) -> Plan:
         seeds = tuple(range(seeds)) if type(seeds) is int else tuple(seeds)
         if not seeds or not all(type(s) is int for s in seeds):
             raise PlanError(f"items[{n}].baselines.seeds: целое число повторов или список seed-ов.")
+        cost_info = raw.get("cost_info", "full")
+        if cost_info not in COST_INFO_MODES:
+            raise PlanError(f"items[{n}].cost_info: full, form или hidden.")
+        if cost_info != "full" and variants:
+            bad = [v for v in variants if VARIANTS[v].feedback != "on" or VARIANTS[v].one_shot]
+            if bad:
+                raise PlanError(f"items[{n}]: cost_info {cost_info} требует вариантов с обратной связью и бюджетом K (не {bad}).")
         if not variants and not methods:
             raise PlanError(f"items[{n}]: нужен хотя бы один из разделов variants, baselines.")
         if part == "test" and isinstance(units, tuple) and any(not u.isdigit() for u in units):
             raise PlanError(f"items[{n}]: для test явные id копий недопустимы (они приватные); используйте all/originals/copies.")
         items.append(PlanItem(raw.get("name") or f"item{n}", part, units, clusters, variants, agent_models, repeats, k,
-                              eval_models, methods, seeds))
+                              eval_models, methods, seeds, cost_info))
     kinds = {i.part == "test" for i in items}
     if len(kinds) > 1:
         raise PlanError("план смешивает test с открытыми частями: разделите на два прогона.")
-    return Plan(1, str(data.get("note", "")), tuple(items), hashlib.sha256(text.encode("utf-8")).hexdigest(), text)
+    template, audit_rule = data.get("template", "agent_shell_v2"), data.get("audit_rule", "v2")
+    if template not in ("agent_shell_v2", "agent_shell_v3", "agent_shell_v4"):
+        raise PlanError("план: template — agent_shell_v2, agent_shell_v3 или agent_shell_v4.")
+    for it in items:
+        if not it.variants:
+            continue
+        if template == "agent_shell_v4" and it.cost_info == "full":
+            raise PlanError(f"{it.name}: шаблон agent_shell_v4 (скрытая стоимость) требует cost_info form или hidden.")
+        if template != "agent_shell_v4" and it.cost_info != "full":
+            raise PlanError(f"{it.name}: cost_info {it.cost_info} требует шаблона agent_shell_v4.")
+    if audit_rule not in ("v2", "v3"):
+        raise PlanError("план: audit_rule — v2 или v3.")
+    wave = data.get("wave", "v1")
+    if wave not in ("v1", "v2"):
+        raise PlanError("план: wave — v1 или v2.")
+    if wave == "v2" and any(i.part != "test" for i in items):
+        raise PlanError("план: волна v2 содержит только часть test.")
+    return Plan(1, str(data.get("note", "")), tuple(items), hashlib.sha256(text.encode("utf-8")).hexdigest(), text,
+                template, audit_rule, wave)
 
 
 def load_plan(path: Path) -> Plan:

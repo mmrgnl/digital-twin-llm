@@ -1,0 +1,220 @@
+version: 1
+date: '2026-12-21'
+public_split_seed: 20261220
+assignment_draw: 0
+rules: 'волна A-v2: те же 20 test-цепей и то же разбиение, что в A-v1; свежие копии с новыми приватными
+  seed-ами; фильтр копий и эталоны как в A-v1'
+size_bands:
+- <=60
+- 61-200
+- 201-700
+- '>700'
+parts:
+  tune:
+  - '01'
+  - '02'
+  - '03'
+  - '04'
+  - '05'
+  - '14'
+  - '28'
+  - '37'
+  validation:
+  - '06'
+  - '08'
+  - '15'
+  - '16'
+  - '26'
+  - '29'
+  - '32'
+  - '34'
+  control:
+  - '13'
+  - '31'
+  test:
+  - '07'
+  - '09'
+  - '10'
+  - '11'
+  - '12'
+  - '17'
+  - '18'
+  - '19'
+  - '20'
+  - '21'
+  - '22'
+  - '23'
+  - '24'
+  - '25'
+  - '27'
+  - '30'
+  - '33'
+  - '35'
+  - '36'
+  - '38'
+chain_info:
+  '01':
+    n_stages: 8
+    band: <=60
+    h2_selected: false
+  '02':
+    n_stages: 13
+    band: <=60
+    h2_selected: false
+  '03':
+    n_stages: 17
+    band: <=60
+    h2_selected: true
+  '04':
+    n_stages: 22
+    band: <=60
+    h2_selected: false
+  '05':
+    n_stages: 27
+    band: <=60
+    h2_selected: false
+  '06':
+    n_stages: 28
+    band: <=60
+    h2_selected: false
+  '07':
+    n_stages: 38
+    band: <=60
+    h2_selected: true
+  '08':
+    n_stages: 40
+    band: <=60
+    h2_selected: false
+  '09':
+    n_stages: 49
+    band: <=60
+    h2_selected: true
+  '10':
+    n_stages: 58
+    band: <=60
+    h2_selected: true
+  '11':
+    n_stages: 68
+    band: 61-200
+    h2_selected: true
+  '12':
+    n_stages: 88
+    band: 61-200
+    h2_selected: true
+  '13':
+    n_stages: 108
+    band: 61-200
+    h2_selected: false
+  '14':
+    n_stages: 116
+    band: 61-200
+    h2_selected: false
+  '15':
+    n_stages: 133
+    band: 61-200
+    h2_selected: false
+  '16':
+    n_stages: 145
+    band: 61-200
+    h2_selected: false
+  '17':
+    n_stages: 152
+    band: 61-200
+    h2_selected: false
+  '18':
+    n_stages: 154
+    band: 61-200
+    h2_selected: false
+  '19':
+    n_stages: 156
+    band: 61-200
+    h2_selected: false
+  '20':
+    n_stages: 156
+    band: 61-200
+    h2_selected: true
+  '21':
+    n_stages: 186
+    band: 61-200
+    h2_selected: false
+  '22':
+    n_stages: 253
+    band: 201-700
+    h2_selected: false
+  '23':
+    n_stages: 271
+    band: 201-700
+    h2_selected: true
+  '24':
+    n_stages: 334
+    band: 201-700
+    h2_selected: false
+  '25':
+    n_stages: 409
+    band: 201-700
+    h2_selected: true
+  '26':
+    n_stages: 468
+    band: 201-700
+    h2_selected: true
+  '27':
+    n_stages: 482
+    band: 201-700
+    h2_selected: false
+  '28':
+    n_stages: 577
+    band: 201-700
+    h2_selected: false
+  '29':
+    n_stages: 617
+    band: 201-700
+    h2_selected: false
+  '30':
+    n_stages: 626
+    band: 201-700
+    h2_selected: true
+  '31':
+    n_stages: 706
+    band: '>700'
+    h2_selected: false
+  '32':
+    n_stages: 844
+    band: '>700'
+    h2_selected: false
+  '33':
+    n_stages: 976
+    band: '>700'
+    h2_selected: true
+  '34':
+    n_stages: 1206
+    band: '>700'
+    h2_selected: true
+  '35':
+    n_stages: 1386
+    band: '>700'
+    h2_selected: false
+  '36':
+    n_stages: 1451
+    band: '>700'
+    h2_selected: true
+  '37':
+    n_stages: 1479
+    band: '>700'
+    h2_selected: true
+  '38':
+    n_stages: 2025
+    band: '>700'
+    h2_selected: false
+copies_per_chain:
+  tune: 2
+  validation: 2
+  control: 1
+  test: 3
+perturb_version: '1'
+copies_public: {}
+test_copies:
+  per_chain: 3
+  total: 60
+  note: seed-ы, каноны и эталоны копий только в закрытой папке волны v2
+manifest_sha256: 17142b815746709b28423447180c63530b4bc8e474fba4dc7766d89dd0453f84
+wave: v2

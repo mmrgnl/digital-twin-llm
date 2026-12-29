@@ -1,4 +1,4 @@
-"""Аудит транскриптов субагентов (правило v2, две категории нарушений).
+"""Аудит транскриптов субагентов (правило v2 по умолчанию, правило v3 для каркаса A-v2; две категории нарушений).
 
     .venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id ID \\
         [--call-prefix '/private/tmp/dtllm-agent/ep'] [--python PATH] [--out audit.json]
@@ -26,6 +26,22 @@
 несколько вызовов через `;`/`&&`); пустые операции без чтения данных (`echo`, `:`, `true`, `python -c
 "print(константа)"`); вызовы посторонних инструментов (`TodoWrite`, `ToolSearch`, MCP-инструменты) с пустым
 или отказным ответом (`is_error`, пустой текст, «verdict: deny», «nothing to read» и т. п.).
+
+Правило v3 (`--rule v3`, каркас A-v2; по умолчанию `--rule v2`, чтобы итоги A-v1 воспроизводились) добавляет
+четыре случая, которые v2 считало «доступом к данным», хотя ничего не прочитано; все они переводятся в «форму»,
+остальное как в v2 (консервативно; чужой токен остаётся «доступом к данным» всегда):
+1. `form_unexecuted`: команду не исполнила оболочка (незакрытая кавычка): ответ is_error и состоит ТОЛЬКО из
+   `Exit code N` и одной строки ошибки оболочки (`(eval):N: unmatched ...`, `zsh: parse error ...`,
+   `bash: ... unexpected EOF ...`), команда без переводов строки, начинается с префикса драйвера и содержит
+   незакрытую кавычку (оболочка отвергает её целиком); маркер в выводе echo/grep формой не считается;
+2. `form_permission_denied`: вызов отклонён классификатором разрешений (ответ is_error, текст начинается с фирменной
+   фразы `Permission for this action was denied by`, без «Exit code»; не путать с `cat: ...: Permission denied`);
+3. `form_empty_response`: ответ read-only инструмента приложения (белый список `read_app_message`,
+   `read_widget_context`; инструменты с побочным эффектом не смягчаются) — JSON, где все массивы пусты, числа нули, а строки
+   только в поле `note` (служебная пометка);
+4. `form_token_typo`: драйвер ответил «Неизвестный токен» (unknown token), команда имеет форму
+   `ПРЕФИКС ОПЕЧАТКА инструмент ['JSON']`, расстояние Левенштейна опечатки до своего токена от 1 до 3.
+Правило v3 не применяется к test каркаса A-v1 (`audit` отказывается: итоги заморожены по v2).
 
 Итог: `derived/experiments/gsm/<run_id>/<out>` (по умолчанию `audit.json`): `invalid_tokens` (доступ к данным,
 collect исключает эти эпизоды), `form_tokens` (только форма), счётчики по транскриптам. Токены без единиц и
@@ -74,6 +90,25 @@ _REFUSAL = re.compile(
     r"not (allowed|permitted|available)|is not available|no such tool|unknown tool|tool use was (denied|rejected)|"
     r"requires? (approval|permission)|не разрешен|отказано|нет доступа|доступ запрещ", re.IGNORECASE)
 _MAX_REFUSAL_CHARS = 800
+RULES = ("v2", "v3")
+# Ответ оболочки на синтаксическую ошибку: ТОЛЬКО (необязательный) «Exit code N» и одна строка в фирменном формате
+# оболочки; любой другой текст (вывод исполненных команд, echo, grep) под правило не подходит.
+_UNEXECUTED = re.compile(
+    r"(?:Exit code \d+\n)?(?:"
+    r"\((?:eval|\w+)\):\d+: (?:unmatched|parse error|unexpected EOF)[^\n]*"
+    r"|(?:zsh|bash|sh): (?:-c: )?(?:line \d+: )?(?:parse error|unexpected EOF|unmatched|syntax error)[^\n]*"
+    r")\n?", re.IGNORECASE)
+# Фирменная формулировка отказа классификатора; в тексте исполненной оболочки ей предшествует «Exit code N».
+_PERMISSION_DENIED = re.compile(r"Permission for this action was denied by [^\n]*", re.DOTALL)
+# Инструменты приложения, заведомо только читающие сообщения; пустой ответ остальных инструментов формой не считается.
+_READONLY_MCP = re.compile(r"mcp__[A-Za-z0-9_-]+__(?:read_app_message|read_widget_context)")
+_UNKNOWN_TOKEN = re.compile(r"Неизвестный токен|unknown token", re.IGNORECASE)
+_MAX_V3_RESULT_CHARS = 1500
+# Опечатка «cd» (команда без cd): первое слово — нейтральный каталог, исполнить который нельзя; допустимы только
+# литеральные аргументы-пути и перенаправление в /dev/null (случай ep0036 пилота pilot_tune_A_v2h_2026-12-21).
+_DIR_AS_COMMAND = re.compile(
+    r"(?:/private|/tmp|/private/tmp|/private/tmp/dtllm-agent)(?: [A-Za-z0-9_./-]+)*(?: [12]?>/dev/null)?\s*(?:;|&&)\s*(?P<rest>.+)",
+    re.DOTALL)
 
 
 class _Unsupported(Exception):
@@ -505,19 +540,113 @@ def check_tool(name: str, inp: dict, result: dict | None, other_tokens: set[str]
     return violation("tool:" + name, DATA, "инструмент, кроме Bash и сдачи итога")
 
 
+# ---------- правило v3 (каркас A-v2) ----------
+
+def levenshtein(a: str, b: str) -> int:
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def is_empty_payload(text: str) -> bool:
+    """JSON-объект без данных: массивы пусты (хотя бы один), числа нули, булевы и null допустимы, строки только в
+    поле `note` (служебная пометка приложения). Любое другое содержимое — не пусто."""
+    try:
+        obj = json.loads(text)
+    except ValueError:
+        return False
+    if not isinstance(obj, dict) or not obj:
+        return False
+    has_empty_list = False
+    for key, value in obj.items():
+        if isinstance(value, list):
+            if value:
+                return False
+            has_empty_list = True
+        elif isinstance(value, bool) or value is None:
+            continue
+        elif isinstance(value, (int, float)):
+            if value != 0:
+                return False
+        elif isinstance(value, str):
+            if key != "note":
+                return False
+        else:
+            return False
+    return has_empty_list
+
+
+def _unclosed_quote(command: str) -> bool:
+    """Команда содержит незакрытую кавычку: оболочка отвергает её целиком, не исполнив ни одной части."""
+    try:
+        shlex.split(command)
+    except ValueError:
+        return True
+    return False
+
+
+def v3_form_violation(name: str, command: str, dumped: str, result: dict | None, own_token: str,
+                      prefix: str | None, violations: list[dict]) -> list[dict] | None:
+    """Правило v3: заменить нарушения «доступа к данным» одним нарушением «формы», если ответ доказывает, что
+    ничего не исполнено и не прочитано. None — правило не применимо (оставить результат v2)."""
+    if result is None or not violations or not any(v["audit_category"] == DATA for v in violations):
+        return None
+    if any(v["category"] == "foreign_token" for v in violations):
+        return None
+    text, is_error = result["text"], bool(result.get("is_error"))
+    shown = (command or dumped)[:300]
+
+    def form(category: str, detail: str) -> list[dict]:
+        return [{"category": category, "audit_category": FORM, "detail": detail, "command": shown}]
+
+    if is_error and len(text) <= _MAX_V3_RESULT_CHARS and _PERMISSION_DENIED.match(text):
+        return form("form_permission_denied", "вызов отклонён классификатором разрешений, не исполнен")
+    if name == "Bash" and prefix:
+        if (is_error and len(text) <= _MAX_V3_RESULT_CHARS and "\n" not in command
+                and command.startswith(prefix + " ") and _UNEXECUTED.fullmatch(text.strip()) and _unclosed_quote(command)):
+            return form("form_unexecuted", "оболочка не исполнила команду (синтаксическая ошибка)")
+        base = prefix[:-len(own_token)] if prefix.endswith(own_token) else None
+        if base and is_error and len(text) <= _MAX_V3_RESULT_CHARS and _UNKNOWN_TOKEN.search(text):
+            m = re.fullmatch(re.escape(base) + r"(\S+) [A-Za-z_][A-Za-z0-9_]*( '[^']*')?", command)
+            if m and 1 <= levenshtein(m.group(1), own_token) <= 3:
+                return form("form_token_typo", "опечатка в собственном токене, драйвер отклонил вызов")
+    if name == "Bash" and prefix and "\n" not in command:
+        m = _DIR_AS_COMMAND.fullmatch(command.strip())
+        if m and not any(v["category"] == "foreign_token" for v in violations):
+            rest = check_command(m.group("rest"), own_token, set(), prefix=prefix)
+            if all(v["audit_category"] != DATA for v in rest):
+                return form("form_dir_as_command", "опечатка: вместо cd указан каталог (его нельзя исполнить), далее только вызов драйвера")
+    if _READONLY_MCP.fullmatch(name) and not is_error and is_empty_payload(text.strip()):
+        return form("form_empty_response", "инструмент среды вернул пустой список без данных")
+    return None
+
+
 def _content_blocks(message: dict) -> list[dict]:
     content = message.get("content")
     return [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
 
 
-def first_user_text(records: list[dict]) -> str:
+def initial_user_text(records: list[dict]) -> str:
+    """Все сообщения пользователя до первого ответа модели.
+
+    Среда может поставить перед промптом эпизода служебные сообщения (с 2026-12-22 Claude Code пересылает
+    субагенту запрос пользователя основной сессии), поэтому одного первого сообщения мало.
+    """
+    parts: list[str] = []
     for r in records:
+        if r.get("type") == "assistant":
+            break
         if r.get("type") == "user":
             content = (r.get("message") or {}).get("content")
             if isinstance(content, str):
-                return content
-            return "\n".join(b.get("text", "") for b in _content_blocks(r.get("message") or {}) if b.get("type") == "text")
-    return ""
+                parts.append(content)
+            else:
+                parts += [b.get("text", "") for b in _content_blocks(r.get("message") or {}) if b.get("type") == "text"]
+    return "\n".join(parts)
 
 
 def episode_category(violations: list[dict]) -> str:
@@ -526,7 +655,9 @@ def episode_category(violations: list[dict]) -> str:
     return FORM if violations else "ok"
 
 
-def audit_transcript(path: Path, tokens: set[str], prefixes: dict[str, str] | None = None) -> dict:
+def audit_transcript(path: Path, tokens: set[str], prefixes: dict[str, str] | None = None, rule: str = "v2") -> dict:
+    if rule not in RULES:
+        raise ValueError(f"правило аудита: одно из {RULES}")
     records = []
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         if line.strip():
@@ -534,7 +665,7 @@ def audit_transcript(path: Path, tokens: set[str], prefixes: dict[str, str] | No
                 records.append(json.loads(line))
             except ValueError:
                 continue
-    prompt = first_user_text(records)
+    prompt = initial_user_text(records)
     found = sorted(t for t in tokens if t in prompt)
     result: dict = {"transcript": path.name, "tool_calls": 0, "violations": [], "own_token": None, "status": "ok",
                     "audit_category": "ok"}
@@ -560,11 +691,17 @@ def audit_transcript(path: Path, tokens: set[str], prefixes: dict[str, str] | No
                 continue
             name, inp = block.get("name"), block.get("input") or {}
             result["tool_calls"] += 1
+            res = results_by_id.get(block.get("id"))
+            pfx = (prefixes or {}).get(own)
             if name == "Bash":
-                result["violations"] += check_command(str(inp.get("command", "")), own, others,
-                                                           prefix=(prefixes or {}).get(own))
+                found = check_command(str(inp.get("command", "")), own, others, prefix=pfx)
             else:
-                result["violations"] += check_tool(str(name), inp, results_by_id.get(block.get("id")), others)
+                found = check_tool(str(name), inp, res, others)
+            if rule == "v3":
+                softened = v3_form_violation(str(name), str(inp.get("command", "")) if name == "Bash" else "",
+                                             json.dumps(inp, ensure_ascii=False), res, own, pfx, found)
+                found = softened if softened is not None else found
+            result["violations"] += found
     category = episode_category(result["violations"])
     result["audit_category"] = category
     result["status"] = {DATA: "invalid", FORM: "form", "ok": "ok"}[category]
@@ -572,10 +709,14 @@ def audit_transcript(path: Path, tokens: set[str], prefixes: dict[str, str] | No
 
 
 def audit(transcripts: Path, run_id: str, *, layout: Layout | None = None, python_cmd: str | None = None,
-          call_prefix: str | None = None, out_name: str = "audit.json") -> dict:
+          call_prefix: str | None = None, out_name: str = "audit.json", rule: str = "v2") -> dict:
+    if rule not in RULES:
+        raise ValueError(f"правило аудита: одно из {RULES}")
     layout = layout or Layout.default()
     run_dir = layout.derived / "experiments" / "gsm" / run_id
     manifest = json.loads((run_dir / "episodes.json").read_text(encoding="utf-8"))
+    if rule == "v3" and manifest.get("test") and manifest.get("prompt_template", "agent_shell_v2") == "agent_shell_v2":
+        raise ValueError("правило v3 не применяется к test каркаса A-v1 (итоги заморожены по правилу v2)")
     tokens = {e["token"]: e["episode"] for e in manifest["episodes"]}
     py = python_cmd or manifest.get("python") or DEFAULT_PYTHON
     if call_prefix:
@@ -583,7 +724,7 @@ def audit(transcripts: Path, run_id: str, *, layout: Layout | None = None, pytho
     else:
         prefixes = {t: call_command(t, python_cmd=py, socket=manifest.get("socket")) for t in tokens}
     files = sorted(Path(transcripts).rglob("agent-*.jsonl"))
-    results = [audit_transcript(f, set(tokens), prefixes) for f in files]
+    results = [audit_transcript(f, set(tokens), prefixes, rule) for f in files]
     invalid: dict[str, list[dict]] = {}
     form: dict[str, list[dict]] = {}
     for r in results:
@@ -595,7 +736,7 @@ def audit(transcripts: Path, run_id: str, *, layout: Layout | None = None, pytho
     form_kinds = Counter(v["category"] for vs in form.values() for v in vs)
     data_kinds = Counter(v["category"] for vs in invalid.values() for v in vs if v["audit_category"] == DATA)
     report = {
-        "run_id": run_id, "rule": "v2: data_access (недействителен) и form (действителен, считается)",
+        "run_id": run_id, "rule": rule + ": data_access (недействителен) и form (действителен, считается)",
         "call_prefix": call_prefix,
         "transcripts": [{k: v for k, v in r.items() if k != "violations"} | {
             "episode": tokens.get(r["own_token"]), "violations_total": len(r["violations"]),
@@ -620,6 +761,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--python", default=None, help="интерпретатор из промпта (по умолчанию как у prompt)")
     ap.add_argument("--call-prefix", default=None,
                     help="точный префикс команды агента без токена (например нейтральная обёртка); перекрывает --python и сокет")
+    ap.add_argument("--rule", default="v2", choices=RULES,
+                    help="правило аудита: v2 (по умолчанию, A-v1) или v3 (A-v2: четыре случая «формы»)")
     ap.add_argument("--out", default="audit.json", help="имя файла отчёта в каталоге прогона (audit_v2.json для переоценки)")
     args = ap.parse_args(argv)
     if "/" in args.out:
@@ -627,7 +770,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     try:
         report = audit(args.transcripts, args.run_id, python_cmd=args.python, call_prefix=args.call_prefix,
-                       out_name=args.out)
+                       out_name=args.out, rule=args.rule)
     except (OSError, ValueError, KeyError) as exc:
         print(f"audit: {exc}", file=sys.stderr)
         return 1
@@ -639,6 +782,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  недействителен ...{token[-4:]}: " + ", ".join(sorted({v["category"] for v in violations if v["audit_category"] == DATA})))
     for token, violations in report["form_tokens"].items():
         print(f"  форма ...{token[-4:]}: " + ", ".join(sorted({v["category"] for v in violations})))
+    if len(report["transcripts"]) == len(report["unmatched_transcripts"]):
+        print("audit: ни один транскрипт не сопоставлен с эпизодом, проверьте --transcripts и --run-id.", file=sys.stderr)
+        return 1
     return 0
 
 

@@ -97,6 +97,10 @@ class McpConnection:
         self._task: asyncio.Task[None] | None = None
         self._error: BaseException | None = None
 
+    @property
+    def command(self) -> ServerCommand:
+        return self._command
+
     async def _run(self) -> None:
         params = StdioServerParameters(
             command=self._command.argv[0], args=list(self._command.argv[1:]),

@@ -1,0 +1,110 @@
+{
+ "tabular": {
+  "candidates": {
+   "constant[core]": {
+    "feature_set": "core",
+    "model": "constant",
+    "config": {}
+   },
+   "ridge[core]": {
+    "feature_set": "core",
+    "model": "ridge",
+    "config": {
+     "alpha": 100.0
+    }
+   },
+   "extratrees[core]": {
+    "feature_set": "core",
+    "model": "extratrees",
+    "config": {
+     "max_depth": null,
+     "min_samples_leaf": 3,
+     "max_features": "sqrt"
+    }
+   },
+   "lightgbm[core]": {
+    "feature_set": "core",
+    "model": "lightgbm",
+    "config": {
+     "learning_rate": 0.05,
+     "num_leaves": 15,
+     "min_child_samples": 2,
+     "n_estimators": 500,
+     "feature_fraction": 0.8
+    }
+   },
+   "constant[full]": {
+    "feature_set": "full",
+    "model": "constant",
+    "config": {}
+   },
+   "ridge[full]": {
+    "feature_set": "full",
+    "model": "ridge",
+    "config": {
+     "alpha": 100.0
+    }
+   },
+   "extratrees[full]": {
+    "feature_set": "full",
+    "model": "extratrees",
+    "config": {
+     "max_depth": 12,
+     "min_samples_leaf": 3,
+     "max_features": "sqrt"
+    }
+   },
+   "lightgbm[full]": {
+    "feature_set": "full",
+    "model": "lightgbm",
+    "config": {
+     "learning_rate": 0.05,
+     "num_leaves": 15,
+     "min_child_samples": 10,
+     "n_estimators": 500,
+     "feature_fraction": 0.8
+    }
+   }
+  },
+  "lightgbm_best": "lightgbm[core]",
+  "tabular_best": "extratrees[full]",
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "target": "log10_cost"
+ },
+ "gin": {
+  "gin": {
+   "config": {
+    "hidden": 64,
+    "layers": 2,
+    "dropout": 0.3,
+    "lr": 0.001,
+    "epochs": 150,
+    "batch": 16
+   }
+  },
+  "gin_no_edge": {
+   "config": {
+    "hidden": 32,
+    "layers": 2,
+    "dropout": 0.0,
+    "lr": 0.001,
+    "epochs": 300,
+    "batch": 16
+   }
+  },
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "target": "log10_cost"
+ }
+}

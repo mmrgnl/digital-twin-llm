@@ -43,8 +43,10 @@ def read_journal(path: Path) -> list[dict]:
     return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def agent_label(variant: str, agent_model: str) -> str:
-    return f"agent_{variant}_{agent_model}"
+def agent_label(variant: str, agent_model: str, cost_info: str = "full") -> str:
+    """Метка метода; при скрытой стоимости (A-v2) режим добавляется суффиксом, чтобы form и hidden не слились."""
+    base = f"agent_{variant}_{agent_model}"
+    return base if cost_info == "full" else f"{base}_{cost_info}"
 
 
 def episode_outcome(records: list[dict], chain, eval_model: str) -> dict:
@@ -92,7 +94,7 @@ def audit_categories(audit: dict) -> dict[str, str]:
     return out
 
 
-def collect(run_id: str, *, layout: Layout | None = None) -> dict:
+def collect(run_id: str, *, layout: Layout | None = None, audit_name: str = "audit.json") -> dict:
     layout = layout or Layout.default()
     public_manifest = layout.derived / "experiments" / "gsm" / run_id / "episodes.json"
     head = json.loads(public_manifest.read_text(encoding="utf-8"))
@@ -100,7 +102,7 @@ def collect(run_id: str, *, layout: Layout | None = None) -> dict:
     dirs = RunDirs.of(layout, run_id, is_test)
     episodes = json.loads((dirs.private / "episodes_private.json").read_text(encoding="utf-8"))["episodes"] if is_test \
         else head["episodes"]
-    categories = audit_categories(load_audit(dirs))
+    categories = audit_categories(load_audit(dirs, audit_name))
     refs: dict[str, UnitRef] = {}
     rows: list[dict] = []
     for ep in episodes:
@@ -114,7 +116,8 @@ def collect(run_id: str, *, layout: Layout | None = None) -> dict:
         audit_category = categories.get(ep["token"], "unaudited")
         valid = audit_category != "data_access"
         rows.append({
-            "cluster": ref.unit.cluster, "unit": unit_id, "method": agent_label(ep["variant"], ep["agent_model"]),
+            "cluster": ref.unit.cluster, "unit": unit_id, "method": agent_label(ep["variant"], ep["agent_model"], ep.get("cost_info", "full")),
+            "cost_info": ep.get("cost_info", "full"),
             "repeat": ep["repeat"], "eval_model": ep["eval_model"], "cost": out["cost"], "finished": out["finished"],
             "parse_errors": out["parse_errors"], "episode": ep["episode"], "variant": ep["variant"],
             "agent_model": ep["agent_model"], "k": ep["k"], "budget": ep["budget"], "valid": valid,
@@ -193,10 +196,11 @@ def render_summary(summary: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run-id", required=True)
+    ap.add_argument("--audit", default="audit.json", help="файл отчёта аудита в каталоге прогона (audit_v3.json и т. п.)")
     args = ap.parse_args(argv)
     layout = Layout.default()
     try:
-        summary = collect(args.run_id, layout=layout)
+        summary = collect(args.run_id, layout=layout, audit_name=args.audit)
         manifest = json.loads((layout.derived / "experiments" / "gsm" / args.run_id / "episodes.json").read_text(encoding="utf-8"))
     except (OSError, ValueError, KeyError) as exc:
         print(f"collect: {exc}", file=sys.stderr)

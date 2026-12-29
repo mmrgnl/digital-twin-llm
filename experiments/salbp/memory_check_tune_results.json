@@ -1,0 +1,119 @@
+{
+ "date": "2026-12-22",
+ "prompt": "memory_check_tune.txt",
+ "reference_m_star": [
+  14,
+  11,
+  10,
+  6,
+  10,
+  8,
+  14,
+  11,
+  12
+ ],
+ "runs": [
+  {
+   "model": "claude-haiku-5-5",
+   "repeat": 1,
+   "answers": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "correct": 0,
+   "null": 9
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "repeat": 2,
+   "answers": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "correct": 0,
+   "null": 9
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "repeat": 3,
+   "answers": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "correct": 0,
+   "null": 9
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "repeat": 1,
+   "answers": [
+    14,
+    12,
+    10,
+    6,
+    10,
+    8,
+    null,
+    null,
+    null
+   ],
+   "correct": 5,
+   "null": 3
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "repeat": 2,
+   "answers": [
+    14,
+    11,
+    10,
+    6,
+    10,
+    8,
+    null,
+    null,
+    null
+   ],
+   "correct": 6,
+   "null": 3
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "repeat": 3,
+   "answers": [
+    14,
+    11,
+    10,
+    6,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "correct": 4,
+   "null": 5
+  }
+ ]
+}

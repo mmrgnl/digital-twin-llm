@@ -1,0 +1,23 @@
+# Проверочный прогон своей модели на открытых задачах tune семейства A (цепи 01 и 03, 3 эпизода). Инструкция: docs/run_other_models.md.
+# Метка в agent_models любая (латиница, цифры, дефис, точка; без «_»): та же строка передаётся в --agent-model.
+# Для полного test: скопируйте plan_test_A_v1.yaml или plan_test_A_v2.yaml и замените только agent_models.
+version: 1
+note: проверка своей модели на tune; промпт agent_shell_v4, аудит v3, V3, K = 30, режим стоимости hidden
+template: agent_shell_v4
+audit_rule: v3
+items:
+  - name: example
+    part: tune
+    units: ["01", "03"]
+    variants: [V3]
+    agent_models: [my-model]
+    repeats: 1
+    budget_k: 30
+    eval_models: auto
+    cost_info: hidden
+  - name: baselines
+    part: tune
+    units: ["01", "03"]
+    budget_k: 30
+    eval_models: auto
+    baselines: {methods: [relaxation_round, coordinate_descent], seeds: 1}

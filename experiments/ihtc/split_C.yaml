@@ -1,0 +1,344 @@
+version: 1
+date: '2026-12-22'
+family: C
+rules: 'docs/family_C_split.md: пациентов 10/12/14, дней 7/14, палат 2/3; доказанный полный оптимум (120 с, 4 потока,
+  валидатор), доказанная расстановка медсестёр, разрыв старта больше 5%'
+parts:
+  tune:
+    units: 20
+  validation:
+    units: 20
+  test:
+    units: 40
+rejected_open:
+  tune:
+    start_nurses: 2
+    random_plans: 2
+    random_nurses: 1
+    optimum: 1
+    start_gap: 6
+  validation:
+    random_nurses: 3
+    start_gap: 7
+units:
+  tune-p10d07r2-30000:
+    part: tune
+    seed: 30000
+    days: 7
+    patients: 10
+    rooms: 2
+    sha256: d973e3a93c5c0a8cb9594c63fd0efdf672765d79ed49e0eddfe57c050c761c4b
+    hard: false
+  tune-p10d07r2-30001:
+    part: tune
+    seed: 30001
+    days: 7
+    patients: 10
+    rooms: 2
+    sha256: 61be15f60616b9fab2b042c58360cdf10ea0ed244950f2b8c78dc30557a3c3e3
+    hard: true
+  tune-p10d07r3-30600:
+    part: tune
+    seed: 30600
+    days: 7
+    patients: 10
+    rooms: 3
+    sha256: fdbf602a224767bab950f4e3fcd3cffa14c372020486a64c0d4c3745192d5801
+    hard: true
+  tune-p10d07r3-30602:
+    part: tune
+    seed: 30602
+    days: 7
+    patients: 10
+    rooms: 3
+    sha256: 332b3fa36ab1dfd6d40a8836a44ae33f51009e9524c5b0bfb539f04d2bd9b6ce
+    hard: true
+  tune-p10d14r2-30900:
+    part: tune
+    seed: 30900
+    days: 14
+    patients: 10
+    rooms: 2
+    sha256: 38af60c8787297b5578ceadc0e789463b22a4e053b2f3fbab3c99283fc7544ba
+    hard: false
+  tune-p10d14r3-30300:
+    part: tune
+    seed: 30300
+    days: 14
+    patients: 10
+    rooms: 3
+    sha256: 0644396eefdf0c53a8cb132ded8c3bf7c2d6cac2248df05fa26a6b87759ea43d
+    hard: true
+  tune-p10d14r3-30301:
+    part: tune
+    seed: 30301
+    days: 14
+    patients: 10
+    rooms: 3
+    sha256: 4bccfd6ca989d618acd45b9ab55be5ae7f265780018d65729deef46dde26e52e
+    hard: false
+  tune-p12d07r2-30403:
+    part: tune
+    seed: 30403
+    days: 7
+    patients: 12
+    rooms: 2
+    sha256: 336e210807668317b684e34cb2041bf6152f533c015dc3f477b4ec6f53aaf6bf
+    hard: true
+  tune-p12d07r2-30405:
+    part: tune
+    seed: 30405
+    days: 7
+    patients: 12
+    rooms: 2
+    sha256: ec0ddfcad2121599e62c92b4d9881f29581503ab83df960a8c9efa91459572df
+    hard: false
+  tune-p12d07r3-31000:
+    part: tune
+    seed: 31000
+    days: 7
+    patients: 12
+    rooms: 3
+    sha256: e402201ba57a6027fd6ea1976359f9dbf404c173e5404f14419025da0504cb63
+    hard: true
+  tune-p12d14r2-30100:
+    part: tune
+    seed: 30100
+    days: 14
+    patients: 12
+    rooms: 2
+    sha256: 450385926d2328e1d6ceb0d6cb095c22fde9170a990cff613aecc7c88a62e134
+    hard: true
+  tune-p12d14r2-30101:
+    part: tune
+    seed: 30101
+    days: 14
+    patients: 12
+    rooms: 2
+    sha256: 930a2e08c5a9ea44c2fd7c5fa005723da27367feca5e8bba44b33f1857c1e4af
+    hard: true
+  tune-p12d14r3-30700:
+    part: tune
+    seed: 30700
+    days: 14
+    patients: 12
+    rooms: 3
+    sha256: d2c1ebb91667f173b2e4fc2e38022cf42d66910645d7422e96b99bbbc0a49547
+    hard: false
+  tune-p12d14r3-30701:
+    part: tune
+    seed: 30701
+    days: 14
+    patients: 12
+    rooms: 3
+    sha256: 21c02c588420d6a1725e1299f221ae96f90b746bab62eda445a7d3f863d23df7
+    hard: true
+  tune-p14d07r2-30801:
+    part: tune
+    seed: 30801
+    days: 7
+    patients: 14
+    rooms: 2
+    sha256: c22c4069333f0b1f131fddf0573aebfcf41f3be5abec65b9f7d78f2878d54ca8
+    hard: true
+  tune-p14d07r3-30202:
+    part: tune
+    seed: 30202
+    days: 7
+    patients: 14
+    rooms: 3
+    sha256: 4fe8b837783399a5fd2ee5c3f0d277bc19fe60bceaa9c656ba47e6991fa3e571
+    hard: false
+  tune-p14d07r3-30204:
+    part: tune
+    seed: 30204
+    days: 7
+    patients: 14
+    rooms: 3
+    sha256: 98d8b9711981267aeb1c3614bf9592d35b951866e16ad40bbb5e18ce2c5341f7
+    hard: false
+  tune-p14d14r2-30500:
+    part: tune
+    seed: 30500
+    days: 14
+    patients: 14
+    rooms: 2
+    sha256: 6ace825d515d98dd43c01b4ff05d5484b99e0c2943f44c037f2d40cf22ac0927
+    hard: true
+  tune-p14d14r2-30502:
+    part: tune
+    seed: 30502
+    days: 14
+    patients: 14
+    rooms: 2
+    sha256: bbb9cb561287b944b2297d01b3a1066e793f5bae44ac002ba2acd6206f01da7e
+    hard: true
+  tune-p14d14r3-31102:
+    part: tune
+    seed: 31102
+    days: 14
+    patients: 14
+    rooms: 3
+    sha256: f2dda72ca92f926009e0b053478627b7663d80ed6556e00317b5cbd98b0a6589
+    hard: true
+  validation-p10d07r2-40000:
+    part: validation
+    seed: 40000
+    days: 7
+    patients: 10
+    rooms: 2
+    sha256: 0d67d8a727e1734d972d6381e474e2d88a943df5ca33cf15e86694a38c28e5c9
+    hard: true
+  validation-p10d07r2-40001:
+    part: validation
+    seed: 40001
+    days: 7
+    patients: 10
+    rooms: 2
+    sha256: ac4b0fb9da79ba197a9fc1eecf127368714045398a159eab0b880c61f71b86be
+    hard: true
+  validation-p10d07r3-40600:
+    part: validation
+    seed: 40600
+    days: 7
+    patients: 10
+    rooms: 3
+    sha256: 53da1fb9e85bc87ab928097d393418ea4d76e7902e38b8ce2e95f281d5c6abe2
+    hard: false
+  validation-p10d07r3-40602:
+    part: validation
+    seed: 40602
+    days: 7
+    patients: 10
+    rooms: 3
+    sha256: 21b8cde3126170fcacf5ae5f60e8344e01dab008aad4117192da20c49eeb3a0e
+    hard: true
+  validation-p10d14r2-40900:
+    part: validation
+    seed: 40900
+    days: 14
+    patients: 10
+    rooms: 2
+    sha256: 291212901f0b6bd33cc5d5fd624927fcac5cc69f21dcef9037e3a2291e8084c9
+    hard: false
+  validation-p10d14r3-40301:
+    part: validation
+    seed: 40301
+    days: 14
+    patients: 10
+    rooms: 3
+    sha256: 6031a66cdb269f260030ce8abae48162e5cf49154808fff4fcf52b393d948186
+    hard: true
+  validation-p10d14r3-40302:
+    part: validation
+    seed: 40302
+    days: 14
+    patients: 10
+    rooms: 3
+    sha256: bd7cc950a2a85373072626ec455dbf14ae3af5b64c14956cc21f7dad84db25b5
+    hard: true
+  validation-p12d07r2-40400:
+    part: validation
+    seed: 40400
+    days: 7
+    patients: 12
+    rooms: 2
+    sha256: c7dfadfc30cd6a093f79548cc0acce549059ea2ebffba863157fbfa37ad2b537
+    hard: false
+  validation-p12d07r2-40402:
+    part: validation
+    seed: 40402
+    days: 7
+    patients: 12
+    rooms: 2
+    sha256: a0a474397a4fded949ebdb1f7fd06a9bee1dee17902a57068fb6b63b5ff2960b
+    hard: false
+  validation-p12d07r3-41000:
+    part: validation
+    seed: 41000
+    days: 7
+    patients: 12
+    rooms: 3
+    sha256: 6c86132f0b10e7b36d55e5f63a3c7e74bbd9ece80dba8d4dc6b9bacd4ff4b3e9
+    hard: false
+  validation-p12d14r2-40100:
+    part: validation
+    seed: 40100
+    days: 14
+    patients: 12
+    rooms: 2
+    sha256: 5a1b111aee6816101a4b844bdb48567c9d65e5d7b5fe0b986a899a2ddbd13efd
+    hard: false
+  validation-p12d14r2-40101:
+    part: validation
+    seed: 40101
+    days: 14
+    patients: 12
+    rooms: 2
+    sha256: 050280980e2695aaacf013cf5c620f75840c4e1186cb7f56f5488c2f43a702ad
+    hard: true
+  validation-p12d14r3-40701:
+    part: validation
+    seed: 40701
+    days: 14
+    patients: 12
+    rooms: 3
+    sha256: bfd654fad9abe90a9b64604e1e97eee62e5a576d74441f54f01b816d6a89280e
+    hard: true
+  validation-p12d14r3-40702:
+    part: validation
+    seed: 40702
+    days: 14
+    patients: 12
+    rooms: 3
+    sha256: dad2fb1eda509badb333fe3a050bf3a2817e4b04d93ba5de474ccb9cc39dfc0a
+    hard: true
+  validation-p14d07r2-40802:
+    part: validation
+    seed: 40802
+    days: 7
+    patients: 14
+    rooms: 2
+    sha256: edc8b863864768115a34e0e9fac29d7b45695c8d2f22b49b5ee78a2cfad03899
+    hard: false
+  validation-p14d07r3-40201:
+    part: validation
+    seed: 40201
+    days: 7
+    patients: 14
+    rooms: 3
+    sha256: 8a8b1113486408904a395b96e241673621c564bbe1b6399f847ae9ca8cb019e1
+    hard: true
+  validation-p14d07r3-40204:
+    part: validation
+    seed: 40204
+    days: 7
+    patients: 14
+    rooms: 3
+    sha256: cdfe8555b154aa0458de24fa580d51d3aa8862cf53368553d35d9a9b35135d29
+    hard: true
+  validation-p14d14r2-40500:
+    part: validation
+    seed: 40500
+    days: 14
+    patients: 14
+    rooms: 2
+    sha256: d58c64f7ce164ef610ce5a3fcb7158901b0056ff6b0688f2949cf4db9075305f
+    hard: false
+  validation-p14d14r2-40501:
+    part: validation
+    seed: 40501
+    days: 14
+    patients: 14
+    rooms: 2
+    sha256: 20099bad92168d49bc9f207465c64f553c2b8d3648d8c93b5958d79a51ad5074
+    hard: true
+  validation-p14d14r3-41101:
+    part: validation
+    seed: 41101
+    days: 14
+    patients: 14
+    rooms: 3
+    sha256: 6e24f5ec64629fa45ac1bdf9cba9e2aaceb4630f9909f6609d691a09840299ef
+    hard: false
+manifest_sha256: 01a915664e7caa7b2a0d7a0aa260304390c25e02af8906c9d024a66e1b53d790

@@ -39,8 +39,8 @@ from dtllm.tasks.gsm.search import STOCHASTIC
 from dtllm.tasks.gsm.split.layout import Layout
 
 from .plan import Plan, PlanError, PlanItem, RunDirs, check_run_id, load_plan
-from .prompt import TEMPLATE_NAME, template_sha256
-from .units import UnitRef, list_units, unit_reference
+from .prompt import template_sha256
+from .units import split_yaml_for_wave, UnitRef, list_units, unit_reference
 from .variants import VARIANTS
 
 
@@ -79,7 +79,8 @@ def plan_grid(plan: Plan, layout: Layout | None = None, split_yaml: Path | None 
 
     Для test проверяется ещё, что каноны копий лежат в закрытой папке (`layout.closed`), а не в `derived/`.
     """
-    layout = layout or Layout.default()
+    layout = layout or Layout.for_wave(plan.wave)
+    split_yaml = split_yaml or split_yaml_for_wave(plan.wave)
     elements = expand_elements(plan, layout, split_yaml)   # читает эталоны (для test только из закрытой папки)
     cells: dict[tuple, dict] = {}
     missing = 0
@@ -94,7 +95,7 @@ def plan_grid(plan: Plan, layout: Layout | None = None, split_yaml: Path | None 
             for variant in item.variants:
                 for agent_model in item.agent_models:
                     c = cells.setdefault((item.name, variant, agent_model, model), {
-                        "item": item.name, "part": item.part, "variant": variant, "agent_model": agent_model,
+                        "item": item.name, "part": item.part, "cost_info": item.cost_info, "variant": variant, "agent_model": agent_model,
                         "eval_model": model, "units": 0, "repeats": item.repeats, "k": item.budget_k, "episodes": 0})
                     c["units"] += 1
                     c["episodes"] += item.repeats
@@ -108,7 +109,8 @@ def plan_grid(plan: Plan, layout: Layout | None = None, split_yaml: Path | None 
                 baseline_runs += len(item.baseline_seeds) if m in STOCHASTIC else 1
     units = {(e.item.name, e.ref.unit.unit_id) for e in elements}
     return {
-        "plan_sha256": plan.sha256, "test": plan.is_test, "cells": list(cells.values()),
+        "plan_sha256": plan.sha256, "test": plan.is_test, "template": plan.template, "audit_rule": plan.audit_rule,
+        "cells": list(cells.values()),
         "episodes_total": sum(c["episodes"] for c in cells.values()),
         "units_total": len(units),
         "h2_selected_units": sum(1 for e in elements if e.ref.h2_selected),
@@ -119,12 +121,12 @@ def plan_grid(plan: Plan, layout: Layout | None = None, split_yaml: Path | None 
 def render_grid(grid: dict) -> str:
     lines = [f"план sha256 {grid['plan_sha256'][:12]}…, test: {grid['test']}, единиц в пунктах: {grid['units_total']} "
              f"(из них h2_selected: {grid['h2_selected_units']}), эпизодов агентов: {grid['episodes_total']}, "
-             f"запусков простых методов: {grid['baseline_runs']}",
+             f"запусков простых методов: {grid['baseline_runs']}, шаблон {grid['template']}, аудит {grid['audit_rule']}",
              f"нет файла канона: {grid['missing_canon_files']}, каноны копий test вне закрытой папки: "
              f"{grid['test_canons_outside_closed']}", "",
-             "| пункт | вариант | агент | оценка | единиц | повторов | K | эпизодов |", "|---|---|---|---|---|---|---|---|"]
+             "| пункт | вариант | стоимость | агент | оценка | единиц | повторов | K | эпизодов |", "|---|---|---|---|---|---|---|---|---|"]
     for c in grid["cells"]:
-        lines.append(f"| {c['item']} | {c['variant']} | {c['agent_model']} | {c['eval_model']} | {c['units']} | "
+        lines.append(f"| {c['item']} | {c['variant']} | {c['cost_info']} | {c['agent_model']} | {c['eval_model']} | {c['units']} | "
                      f"{c['repeats']} | {c['k']} | {c['episodes']} |")
     return "\n".join(lines)
 
@@ -159,9 +161,10 @@ def _git_commit() -> str:
 
 
 def prepare(plan: Plan, run_id: str, *, layout: Layout | None = None, socket: str | None = None,
-            split_yaml: Path | None = None) -> dict:
+            split_yaml: Path | None = None, lazy: bool = False) -> dict:
     """Зарегистрировать эпизоды плана; вернуть открытый манифест (приватный записан в закрытую папку)."""
-    layout = layout or Layout.default()
+    layout = layout or Layout.for_wave(plan.wave)
+    split_yaml = split_yaml or split_yaml_for_wave(plan.wave)
     check_run_id(run_id)
     is_test = plan.is_test
     dirs = RunDirs.of(layout, run_id, is_test)
@@ -189,14 +192,15 @@ def prepare(plan: Plan, run_id: str, *, layout: Layout | None = None, socket: st
                             log = dirs.data / "logs" / f"{ep}.jsonl"
                             canon = ref.unit.canon_path
                             argv = server_argv(canon, model=model, feedback=v.feedback, tools=v.tools,
-                                               budget=v.budget(item.budget_k), log=log)
-                            token = register(path, argv, log.with_suffix(".driver.jsonl"))
+                                               budget=v.budget(item.budget_k), log=log,
+                                               cost_info=item.cost_info)
+                            token = register(path, argv, log.with_suffix(".driver.jsonl"), lazy=lazy)
                             registered.append(token)
                             entries.append({
                                 "episode": ep, "token": token, "item": opaque, "variant": variant,
                                 "agent_model": agent_model, "repeat": repeat, "k": item.budget_k,
                                 "budget": v.budget(item.budget_k), "tools": v.tools, "feedback": v.feedback,
-                                "attempt": 1, "plan_item": item.name, "unit": ref.unit.unit_id,
+                                "cost_info": item.cost_info, "attempt": 1, "plan_item": item.name, "unit": ref.unit.unit_id,
                                 "cluster": ref.unit.cluster, "part": item.part, "kind": ref.unit.kind,
                                 "eval_model": model, "canon": str(canon), "log": str(log),
                                 "driver_log": str(log.with_suffix(".driver.jsonl")),
@@ -210,7 +214,8 @@ def prepare(plan: Plan, run_id: str, *, layout: Layout | None = None, socket: st
         raise
     head = {
         "run_id": run_id, "version": 1, "created": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
-        "plan_sha256": plan.sha256, "prompt_template": TEMPLATE_NAME, "prompt_sha256": template_sha256(),
+        "plan_sha256": plan.sha256, "prompt_template": plan.template, "prompt_sha256": template_sha256(plan.template),
+        "audit_rule": plan.audit_rule,
         "socket": path if path != DEFAULT_SOCKET else DEFAULT_SOCKET, "git_commit": _git_commit(),
         "test": is_test, "episodes_total": len(entries),
     }
@@ -221,7 +226,10 @@ def prepare(plan: Plan, run_id: str, *, layout: Layout | None = None, socket: st
         (dirs.private / "episodes_private.json").chmod(0o600)
         public_keys = ("episode", "token", "item", "variant", "agent_model", "repeat", "k", "budget", "tools",
                        "feedback", "attempt")
-        public = {**head, "episodes": [{k: e[k] for k in public_keys} for e in entries]}
+        # cost_info (A-v2) попадает в открытый манифест test только у скрытой стоимости: манифест A-v1 прежний
+        public = {**head, "episodes": [
+            {**{k: e[k] for k in public_keys}, **({"cost_info": e["cost_info"]} if e["cost_info"] != "full" else {})}
+            for e in entries]}
     else:
         public = {**head, "episodes": entries}
     (dirs.public / "episodes.json").write_text(json.dumps(public, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -234,6 +242,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--run-id")
     ap.add_argument("--socket", default=None)
     ap.add_argument("--dry-run", action="store_true", help="только посчитать эпизоды и проверить файлы, ничего не регистрировать")
+    ap.add_argument("--lazy", action="store_true",
+                    help="серверы эпизодов стартуют при первом обращении агента (обязательно для больших прогонов: "
+                         "около 150 МБ памяти на сервер)")
     args = ap.parse_args(argv)
     if args.dry_run:
         try:
@@ -245,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.run_id:
         ap.error("нужен --run-id (или --dry-run)")
     try:
-        manifest = prepare(load_plan(args.plan), args.run_id, socket=args.socket)
+        manifest = prepare(load_plan(args.plan), args.run_id, socket=args.socket, lazy=args.lazy)
     except (PlanError, OSError, RuntimeError, ValueError) as exc:
         print(f"prepare: {exc}", file=sys.stderr)
         return 1

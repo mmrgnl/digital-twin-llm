@@ -49,6 +49,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--model", choices=["moncayo", "corrected"], default="moncayo")
     p.add_argument("--feedback", choices=["on", "off"], default="on")
     p.add_argument("--tools", choices=["graph", "flat"], default="graph")
+    p.add_argument("--cost-info", choices=["full", "form", "hidden"], default="full",
+                   help="full: формула и коэффициенты видны (A-v1); form/hidden: стоимость скрыта (A-v2).")
     p.add_argument("--budget", type=int, required=True, help="K: число вызовов evaluate/evaluate_patch.")
     p.add_argument("--log", type=Path, default=None, help="Журнал эпизода JSONL (новый файл).")
     return p
@@ -59,7 +61,8 @@ def main(argv: list[str] | None = None) -> int:
     journal = Journal(args.log)
     try:
         episode = load_episode(args.canon, model=args.model, feedback=args.feedback == "on",
-                               tools=args.tools, budget=args.budget, journal=journal)
+                               tools=args.tools, budget=args.budget, journal=journal,
+                               cost_info=args.cost_info)
     except (OSError, ValueError) as exc:
         print(f"mcp_server: {exc}", file=sys.stderr)
         journal.close()

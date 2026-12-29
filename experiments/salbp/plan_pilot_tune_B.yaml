@@ -1,0 +1,18 @@
+# Пилот каркаса B на tune: все единицы tune (9 исходных экземпляров и 18 копий, 6 графов), вариант V3 (граф,
+# обратная связь, бюджет K), субагенты haiku и sonnet, один повтор. 54 эпизода агентов.
+# Простые методы с тем же K; настройки для K = 30 нужны заранее:
+#   .venv/bin/python -m dtllm.tasks.salbp.baselines_tune --ks 30 --date 2026-12-21_k30
+# Подготовка: .venv/bin/python -m dtllm.tasks.salbp.runs.prepare experiments/salbp/plan_pilot_tune_B.yaml --run-id pilot_tune_B_ДАТА
+version: 1
+note: пилот каркаса B (промпт agent_shell_b1, аудит v3) на tune; V3, K = 30, haiku и sonnet
+template: agent_shell_b1
+audit_rule: v3
+items:
+  - name: pilot_tune
+    part: tune
+    units: all
+    variants: [V3]
+    agent_models: [haiku, sonnet]
+    repeats: 1
+    budget_k: 30
+    baselines: {methods: [priority_rules, random_priority, local_search, simulated_annealing], seeds: 3}

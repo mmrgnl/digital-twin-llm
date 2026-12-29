@@ -1,0 +1,115 @@
+instance_id: lutz1_c2020
+problem: SALBP-1
+set: scholl1993
+name: lutz1
+n_tasks: 32
+cycle_time: 2020
+tasks:
+- id: 1
+  time: 458
+- id: 2
+  time: 276
+- id: 3
+  time: 520
+- id: 4
+  time: 1400
+- id: 5
+  time: 352
+- id: 6
+  time: 196
+- id: 7
+  time: 214
+- id: 8
+  time: 456
+- id: 9
+  time: 646
+- id: 10
+  time: 512
+- id: 11
+  time: 408
+- id: 12
+  time: 262
+- id: 13
+  time: 544
+- id: 14
+  time: 202
+- id: 15
+  time: 458
+- id: 16
+  time: 694
+- id: 17
+  time: 616
+- id: 18
+  time: 678
+- id: 19
+  time: 328
+- id: 20
+  time: 324
+- id: 21
+  time: 100
+- id: 22
+  time: 352
+- id: 23
+  time: 544
+- id: 24
+  time: 500
+- id: 25
+  time: 382
+- id: 26
+  time: 858
+- id: 27
+  time: 388
+- id: 28
+  time: 352
+- id: 29
+  time: 428
+- id: 30
+  time: 238
+- id: 31
+  time: 258
+- id: 32
+  time: 196
+precedences:
+- [1, 5]
+- [2, 6]
+- [3, 9]
+- [4, 15]
+- [5, 6]
+- [6, 7]
+- [6, 8]
+- [6, 9]
+- [7, 21]
+- [8, 21]
+- [9, 10]
+- [9, 11]
+- [10, 16]
+- [11, 12]
+- [12, 13]
+- [13, 14]
+- [13, 15]
+- [14, 16]
+- [14, 17]
+- [15, 17]
+- [16, 18]
+- [17, 19]
+- [18, 21]
+- [19, 20]
+- [20, 21]
+- [21, 22]
+- [21, 23]
+- [21, 24]
+- [22, 25]
+- [23, 32]
+- [24, 32]
+- [25, 26]
+- [26, 27]
+- [27, 28]
+- [28, 29]
+- [29, 30]
+- [30, 31]
+- [31, 32]
+source:
+  file: scholl_1993/SALBP-data-sets/precedence graphs/LUTZ1.IN2
+  md5: 6aa499872a2fb3c4e93e9351882f69ad
+  cycle_time_file: scholl_1993/SALBP-data-sets/SALBP data sets.xlsx
+  cycle_time_md5: 4b159dfdf6528aae786788eef80dba7f

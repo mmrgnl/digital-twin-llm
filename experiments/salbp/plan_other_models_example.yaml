@@ -1,0 +1,16 @@
+# Проверочный прогон своей модели на открытых задачах tune семейства B (2 задачи, 2 эпизода). Инструкция: docs/run_other_models.md.
+# Метка в agent_models любая (латиница, цифры, дефис, точка; без «_»): та же строка передаётся в --agent-model.
+# Для полного test: скопируйте plan_test_B.yaml в новый файл и замените только agent_models (не меняя прочего).
+version: 1
+note: проверка своей модели на tune; промпт agent_shell_b1, аудит v3, V3, K = 30
+template: agent_shell_b1
+audit_rule: v3
+items:
+  - name: example
+    part: tune
+    units: [gunther_c41, gunther_c49]
+    variants: [V3]
+    agent_models: [my-model]
+    repeats: 1
+    budget_k: 30
+    baselines: {methods: [priority_rules, random_priority, local_search], seeds: 1}

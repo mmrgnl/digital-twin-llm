@@ -1,0 +1,18 @@
+# Повтор теста семейства C на новой выборке (волна v2): Opus 5.6 (claude-opus-5-6) и Sonnet 5.5 (claude-sonnet-5-5).
+# Каркас C-v1 без изменений (тот же промпт, сервер, простые методы и их настройки), предрегистрация
+# docs/preregistration_C_v2.md. Все 60 задач волны v2: 60 x 2 модели x 2 повтора = 240 эпизодов.
+# Простые методы с тем же K (настройки baselines_tune/2026-12-22_k30), 3 seed-а: 720 запусков.
+version: 1
+note: test C волна v2, промпт agent_shell_c2, аудит v3, K = 30, opus и sonnet, два повтора
+wave: v2
+template: agent_shell_c2
+audit_rule: v3
+items:
+  - name: test_C_v2
+    part: test
+    units: all
+    agent_models: [opus, sonnet]
+    repeats: 2
+    budget_k: 30
+    harness: {min_evaluations: 30, batch: true}
+    baselines: {methods: [random_greedy, local_search, simulated_annealing, random_search], seeds: 3}

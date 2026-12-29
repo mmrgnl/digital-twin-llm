@@ -1,0 +1,43 @@
+# ЧЕРНОВИК плана основного прогона на новом test, каркас A-v2 (волна v2: свежие копии 20 test-цепей).
+# Решение пользователя 2026-12-21: в тесте оба режима скрытой стоимости, hidden и form (docs/harness_A_v2.md, раздел 7).
+# Не заморожен (заморозка и тег harness-A-v2 ставит оркестратор). Прогон не запускать.
+# Test не запускать и результаты не смотреть до коммита заморозки и тега harness-A-v2; пути канонов и эталоны
+# читаются только из закрытой папки <closed>/v2/.
+#   Проверка сетки без регистрации:  .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v2.yaml --dry-run
+#   Регистрация эпизодов:            .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_test_A_v2.yaml --run-id test_A_v2 --socket /private/tmp/dtllm-agent/episodes.sock
+#   Простые методы (тот же K = 30):  .venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_test_A_v2.yaml --run-id test_A_v2 --tune-dir derived/experiments/gsm/baselines_tune/2026-12-21_k30
+# Последующие шаги (audit, collect, episode_stats, analysis_report) читают закрытую папку через переменную окружения:
+#   DTLLM_CLOSED_DIR=~/digital_twin_closed/A/v2   (каталог прогона: <closed>/v2/runs/test_A_v2/)
+version: 1
+note: "Test A-v2. V3 на 60 свежих копиях 20 test-цепей (новые приватные seed-ы), haiku и sonnet, режимы стоимости hidden и form, 2 повтора, K = 30, шаблон agent_shell_v4, аудит v3. Абляции V1, V2, V4 в A-v2 не планируются. Оригиналы test A-v1 не включены: их уже решали агенты A-v1, как подтверждающие единицы они не используются. Простые методы при K = 30, 3 seed-а (не зависят от режима)."
+template: agent_shell_v4
+audit_rule: v3
+wave: v2
+items:
+  - name: main_V3_hidden
+    part: test
+    units: copies
+    variants: [V3]
+    agent_models: [haiku, sonnet]
+    repeats: 2
+    budget_k: 30
+    eval_models: auto
+    cost_info: hidden
+  - name: main_V3_form
+    part: test
+    units: copies
+    variants: [V3]
+    agent_models: [haiku, sonnet]
+    repeats: 2
+    budget_k: 30
+    eval_models: auto
+    cost_info: form
+  - name: baselines_K30
+    part: test
+    units: copies
+    budget_k: 30
+    eval_models: auto
+    baselines:
+      methods: [single, block, random_block, random_search, coordinate_descent, simulated_annealing,
+                simple_rules, moncayo_polish, relaxation_round]
+      seeds: 3

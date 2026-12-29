@@ -1,0 +1,45 @@
+# Пилот A-v2 со скрытой стоимостью на части tune (test и validation не затрагиваются). Только описание: сам прогон не запускался.
+# Решение пользователя 2026-12-21: формулы и коэффициенты стоимости скрыты, стоимость агент узнаёт только у сервера
+# (cost_info: hidden | form, docs/harness_A_v2.md, раздел 7). Промпт agent_shell_v4, аудит v3, токены в workflow передаются программно.
+#   .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_pilot_tune_A_v2_hidden.yaml --dry-run
+#   .venv/bin/python -m dtllm.tasks.gsm.runs.prepare experiments/gsm/plan_pilot_tune_A_v2_hidden.yaml --run-id ID --socket /private/tmp/dtllm-agent/episodes.sock
+#   .venv/bin/python -m dtllm.tasks.gsm.runs.workflow_script --run-id ID --out-dir DIR --call-prefix /private/tmp/dtllm-agent/ep --slices 2
+#   .venv/bin/python -m dtllm.tasks.gsm.runs.audit --transcripts DIR --run-id ID --call-prefix /private/tmp/dtllm-agent/ep --rule v3
+#   .venv/bin/python -m dtllm.tasks.gsm.runs.baselines experiments/gsm/plan_pilot_tune_A_v2_hidden.yaml --run-id ID --tune-dir derived/experiments/gsm/baselines_tune/2026-12-21_k30
+# Простые методы (чёрный ящик) не зависят от cost_info; relaxation_round и moncayo_polish используют знание модели
+# (белый/привилегированный ящик) и в сравнении со скрытой стоимостью идут как верхняя планка, не как равный соперник.
+version: 1
+note: "Пилот A-v2, скрытая стоимость: V3 (haiku, sonnet), 8 оригиналов и 4 копии tune, один повтор, K = 30; блоки cost_info hidden и form и блок простых методов."
+template: agent_shell_v4
+audit_rule: v3
+items:
+  - name: hidden_V3
+    part: tune
+    units: ["01", "02", "03", "04", "05", "14", "28", "37",
+            "cpb3a45d5d", "cp99c9696d", "cpef6dbac9", "cpbe630fb2"]
+    variants: [V3]
+    agent_models: [haiku, sonnet]
+    repeats: 1
+    budget_k: 30
+    eval_models: auto
+    cost_info: hidden
+  - name: form_V3
+    part: tune
+    units: ["01", "02", "03", "04", "05", "14", "28", "37",
+            "cpb3a45d5d", "cp99c9696d", "cpef6dbac9", "cpbe630fb2"]
+    variants: [V3]
+    agent_models: [haiku, sonnet]
+    repeats: 1
+    budget_k: 30
+    eval_models: auto
+    cost_info: form
+  - name: baselines_K30
+    part: tune
+    units: ["01", "02", "03", "04", "05", "14", "28", "37",
+            "cpb3a45d5d", "cp99c9696d", "cpef6dbac9", "cpbe630fb2"]
+    budget_k: 30
+    eval_models: auto
+    baselines:
+      methods: [single, block, random_block, random_search, coordinate_descent, simulated_annealing,
+                simple_rules, moncayo_polish, relaxation_round]
+      seeds: 3

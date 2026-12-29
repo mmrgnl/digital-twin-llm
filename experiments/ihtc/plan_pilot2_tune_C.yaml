@@ -1,0 +1,17 @@
+# Второй пилот каркаса C (c2) на tune: все 20 задач tune, субагенты haiku и sonnet, один повтор, K = 30: 40 эпизодов.
+# Простые методы с тем же K и общим стартом, 3 seed-а; настройки нужны заранее:
+#   .venv/bin/python -m dtllm.tasks.ihtc.baselines_tune --date 2026-12-22 --workers 2
+# Порядок команд: docs/family_C_runs.md.
+version: 1
+note: второй пилот каркаса C (промпт agent_shell_c2, пакетная оценка и минимум оценок перед сдачей) на tune; K = 30, haiku и sonnet
+template: agent_shell_c2
+audit_rule: v3
+items:
+  - name: pilot2_tune
+    part: tune
+    units: all
+    agent_models: [haiku, sonnet]
+    repeats: 1
+    budget_k: 30
+    harness: {min_evaluations: 30, batch: true}
+    baselines: {methods: [random_greedy, local_search, simulated_annealing, random_search], seeds: 3}

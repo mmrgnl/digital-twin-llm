@@ -16,10 +16,10 @@ def load_mcp_prompt() -> str:
 
 def gsm_mcp_environment(
     canon: Path | str, *, model: str = "moncayo", feedback: str = "on", tools: str = "graph",
-    budget: int, log: Path | str | None = None,
+    budget: int, log: Path | str | None = None, cost_info: str = "full",
 ) -> McpEnvironment:
     """Среда на отдельном процессе сервера; использовать как контекстный менеджер."""
-    argv = server_argv(canon, model=model, feedback=feedback, tools=tools, budget=budget, log=log)
+    argv = server_argv(canon, model=model, feedback=feedback, tools=tools, budget=budget, log=log, cost_info=cost_info)
     return McpEnvironment(
         argv, task_id=f"gsm-mcp-{model}-{tools}-fb{feedback}", prompt_version=MCP_PROMPT_VERSION,
         system_prompt=load_mcp_prompt(), brief={"family": "gsm", "tools": tools, "feedback": feedback},
