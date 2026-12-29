@@ -1,0 +1,16 @@
+# Проба Opus 5.6 на сборочной линии (docs/preregistration_opus_probe.md): открытая validation, 6 графов.
+# 9 исходных экземпляров, первая копия каждого и вторая копия первых двух по алфавиту: 20 единиц.
+version: 1
+note: "Проба Opus 5.6 на validation B: V3, K = 30, рядом Sonnet 5.5"
+template: agent_shell_b1
+audit_rule: v3
+items:
+  - name: probe_opus
+    part: validation
+    units: [buxey_c36, buxey_c47, lutz2_c16, lutz2_c17, n20_131, n20_329, n20_447, roszieg_c16, roszieg_c32,
+            cpe7737407, cp91fd4c68, cp2d1606a4, cp2c5dd233, cpeb652442, cpd6d4efbe, cp800fc56e, cpaafda1de, cpebd4151c,
+            cpd78b7c2f, cpbefb3713]
+    variants: [V3]
+    agent_models: [opus, sonnet]
+    repeats: 1
+    budget_k: 30

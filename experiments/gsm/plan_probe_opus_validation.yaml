@@ -1,0 +1,18 @@
+# Проба Opus 5.6 на цепях поставок (docs/preregistration_opus_probe.md): открытая validation, 8 цепей.
+# 8 исходных цепей, первая копия каждой и вторая копия первых четырёх по номеру: 20 единиц, исходная постановка.
+version: 1
+note: "Проба Opus 5.6 на validation A: V3, K = 30, рядом Sonnet 5.5"
+template: agent_shell_v2
+audit_rule: v3
+items:
+  - name: probe_opus
+    part: validation
+    units: ["06", "08", "15", "16", "26", "29", "32", "34",
+            "cpa2a8ee43", "cpcd7b3eca", "cp399c2130", "cp02a56017",
+            "cpa8c89c30", "cpff627f66", "cpbebca5d1", "cp7188c243",
+            "cpde3dd2da", "cpec4d7bd5", "cp79d2269e", "cp9d6f2571"]
+    variants: [V3]
+    agent_models: [opus, sonnet]
+    repeats: 1
+    budget_k: 30
+    eval_models: [moncayo]
