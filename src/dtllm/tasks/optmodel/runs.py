@@ -75,21 +75,25 @@ def is_test(episodes: list[dict]) -> bool:
     return any(e["dataset"] not in TUNE_SETS for e in episodes)
 
 
-def prepare(run_id: str, datasets: list[str], n_items: int | None, seed: int, slices: int, frozen: bool) -> list[Path]:
+def prepare(run_id: str, datasets: list[str], n_items: int | None, seed: int, slices: int, frozen: bool,
+            exclude_run: str | None = None) -> list[Path]:
+    """exclude_run: не брать задачи, которые уже были в этом прогоне (например, в настройке)."""
     if set(datasets) - set(TUNE_SETS) and not frozen:
         raise ValueError(f"{', '.join(datasets)}: закрытый тест, нужен --frozen после предрегистрации")
     d = run_dir(run_id)
     if d.exists():
         raise ValueError(f"каталог прогона уже есть: {d}")
     rng = random.Random(seed)
+    used = {(e["dataset"], e["index"]) for e in read_manifest(exclude_run)["episodes"]} if exclude_run else set()
+    pool = {name: [i for i in range(FILES[name][2]) if (name, i) not in used] for name in datasets}
     pairs = [(name, i, c) for name in datasets
-             for i in sorted(rng.sample(range(FILES[name][2]), n_items or FILES[name][2])) for c in CONDITIONS]
+             for i in sorted(rng.sample(pool[name], n_items or len(pool[name]))) for c in CONDITIONS]
     rng.shuffle(pairs)
     episodes = [{"episode": f"ep{k:04d}", "token": secrets.token_urlsafe(18).replace("-", "x").replace("_", "y"),
                  "dataset": name, "index": i, "condition": c, "runs": CONDITIONS[c], "slice": k % slices}
                 for k, (name, i, c) in enumerate(pairs)]
     d.mkdir(parents=True)
-    head = {"run_id": run_id, "seed": seed, "model": MODEL, "effort": EFFORT, "prompt": "v1", "runs": RUNS}
+    head = {"run_id": run_id, "seed": seed, "model": MODEL, "effort": EFFORT, "prompt": "v1", "runs": RUNS, "frozen": frozen}
     (d / "episodes.json").write_text(json.dumps(head | {"episodes": episodes}, indent=1) + "\n", encoding="utf-8")
     paths = []
     for k in range(slices):
@@ -216,8 +220,9 @@ def check_complete(run_id: str, episodes: list[dict]) -> set[str]:
 
 def report(run_id: str) -> list[dict]:
     d = run_dir(run_id)
-    episodes = read_manifest(run_id)["episodes"]
-    invalid = check_complete(run_id, episodes) if is_test(episodes) else set()
+    manifest = read_manifest(run_id)
+    episodes = manifest["episodes"]
+    invalid = check_complete(run_id, episodes) if manifest.get("frozen") or is_test(episodes) else set()
     journal = read_journal(run_id)
     submit = {r["episode"]: r for r in journal if r["op"] == "submit"}
     runs = Counter(r["episode"] for r in journal if r["op"] == "run")
@@ -250,11 +255,12 @@ def main(argv: list[str] | None = None) -> int:
     p["prepare"].add_argument("--seed", type=int, required=True)
     p["prepare"].add_argument("--slices", type=int, default=2)
     p["prepare"].add_argument("--frozen", action="store_true")
+    p["prepare"].add_argument("--exclude-run", default=None)
     p["rerun"].add_argument("--slice", type=int, required=True)
     p["audit"].add_argument("--transcripts", required=True, type=Path)
     a = ap.parse_args(argv)
     if a.cmd == "prepare":
-        for path in prepare(a.run_id, a.dataset, a.items, a.seed, a.slices, a.frozen):
+        for path in prepare(a.run_id, a.dataset, a.items, a.seed, a.slices, a.frozen, a.exclude_run):
             print(path)
     elif a.cmd == "progress":
         for k, c in progress(a.run_id).items():
