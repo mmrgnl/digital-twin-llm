@@ -415,23 +415,27 @@ The main agent variants and the simple methods used for comparison start with th
 \section{Results}
 \subsection{Summary and Comparison with Other Work}
 \label{sec:claims}
-The main results are collected in Table~\ref{tab:claims}; details are in the following sections.
+There are two main results; all figures are collected in Table~\ref{tab:claims}.
+
+\paragraph{The well-known Willems set: better than the published solutions.} Published solutions of the Gurobi optimizer are available for the 38 real chains \citep{moncayo2026}. In the same formulation our exact method found cheaper solutions on 11 chains, by up to 7.58\%, and reached the same cost on the other 27. The optimum is proven on all 38 chains, so the result cannot be improved further in this formulation. No statistical test is needed here: an independent evaluator recomputes the cost of every solution (Section~\ref{sec:willems-exact}). \emph{Caveats:} this is a result of the exact method, not of the language model; \citet{blaettchen2026} also reported the optimum on real chains, obtained with a similar method, so we do not claim to be the first to prove it.
+
+\paragraph{Our own hospital set: the best result among the tested methods limited to 30 evaluations.} On 60 held-out problems the agent based on Opus~5.6 was on average 0.6\% away from the proven optimum, against 10.8\% for the best of four heuristics ($p < 0.00001$), and beat that heuristic on 57 problems out of 60. The hypothesis was written down before the run, the problems have not been published, and the model could not have remembered them (Section~\ref{sec:hospital}, Fig.~\ref{fig:main}). \emph{Caveats:} the set is our own, and there are no results by others on it; an exact solver finds the optimum on all these problems, so it is still better.
 \begin{table}[!htb]
 \centering\footnotesize
 \begin{tabularx}{\linewidth}{P{2.4cm}P{3.2cm}P{2.3cm}L}
 \toprule
 Set & For comparison & Our result & What can be claimed \\
 \midrule
+\multicolumn{4}{l}{\emph{Exact method, no language model}} \\ \addlinespace[2pt]
+Willems, 38 chains & Gurobi: status \texttt{OPTIMAL} on 14 \citep{moncayo2023} & \textbf{optimum on all 38} & \textbf{better than the published solutions} on 11 chains, same cost on 27 \\
+\midrule
+\multicolumn{4}{l}{\emph{The model searches for a solution itself, mean gap to the optimum}} \\ \addlinespace[2pt]
+Hospital, 60 held-out problems & 10.8\%, the best of four heuristics & \textbf{0.6\%} & \textbf{best among the tested methods} limited to 30 evaluations, $p < 0.00001$ \\
+\midrule
 \multicolumn{4}{l}{\emph{The model writes a program for a solver, share of correct answers}} \\ \addlinespace[2pt]
 OptMATH, 166 problems & 62.05\% \citep{yang2026} & 68.7\% & superiority not confirmed \\ \addlinespace[2pt]
 IndustryOR, 100 problems & 75\% \citep{xie2026} & 77.0\%; without the problems the model remembers, 68.2\% & superiority not confirmed; the result may be inflated by memory \\ \addlinespace[2pt]
 MAMO ComplexLP & 93.1\% \citep{zhang2026} & 92.7\% & not higher \\
-\midrule
-\multicolumn{4}{l}{\emph{The model searches for a solution itself, mean gap to the optimum}} \\ \addlinespace[2pt]
-Hospital, 60 held-out problems & 10.8\%, the best of four heuristics & \textbf{0.6\%} & better than these heuristics, $p < 0.00001$ \\
-\midrule
-\multicolumn{4}{l}{\emph{Exact method, no language model}} \\ \addlinespace[2pt]
-Willems, 38 chains & Gurobi: status \texttt{OPTIMAL} on 14 \citep{moncayo2023} & \textbf{optimum on all 38} & proven; cheaper on 11 chains \\
 \bottomrule
 \end{tabularx}
 \caption{Our results and the best figures we found in publications. On MAMO ComplexLP we use 178 of the 203 problems, without the tuning ones. The hospital set is our own, and there are no published results on it.}
@@ -456,11 +460,7 @@ Willems, 38 chains & Gurobi: status \texttt{OPTIMAL} on 14 \citep{moncayo2023} &
 \label{fig:main}
 \end{figure}
 
-\begin{itemize}
-\item \textbf{OptMATH and IndustryOR (Section~\ref{sec:optmodel}).} Our figures are higher than the published ones, but the difference is within random variation, so we do not claim superiority. On IndustryOR the model's memory adds to this (Section~\ref{sec:memory}).
-\item \textbf{Hospital (Section~\ref{sec:hospital}).} The language model searches for the patient schedule itself (Fig.~\ref{fig:main}); an exact solver is still better.
-\item \textbf{Willems (Section~\ref{sec:willems-exact}).} This is a result of the exact method, not of the language model. \citet{blaettchen2026} also reported the optimum on real chains, obtained with a similar method.
-\end{itemize}
+\textbf{We do not claim superiority on OptMATH and IndustryOR} (Section~\ref{sec:optmodel}). Our figures are higher than the published ones, but the difference is within random variation. On IndustryOR the model's memory adds to this (Section~\ref{sec:memory}).
 
 \subsection{Main Comparison}
 \label{sec:main}
