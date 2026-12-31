@@ -1,0 +1,13 @@
+% English version of ../sizes.tex (made by experiments/report_figures.py), labels translated
+\begin{tikzpicture}
+\begin{axis}[width=0.72\linewidth,height=5.6cm,xmode=log,ymode=log,xlabel={stages},ylabel={edges},axis x line*=bottom,axis y line*=left,grid=major,grid style={gray!20},font=\small,legend style={draw=none,font=\footnotesize,at={(1.02,0.98)},anchor=north west,cells={anchor=west}}]
+\addplot[only marks,blue!65!black,mark=*] coordinates {(8,10)(13,13)(17,18)(22,39)(27,31)(116,119)(577,2262)(1479,2069)};
+\addlegendentry{tuning, 8}
+\addplot[only marks,orange!90!black,mark=square*] coordinates {(28,28)(40,48)(133,164)(145,224)(468,605)(617,753)(844,1685)(1206,4063)};
+\addlegendentry{validation, 8}
+\addplot[only marks,gray,mark=diamond*] coordinates {(108,452)(706,908)};
+\addlegendentry{control, 2}
+\addplot[only marks,black,mark=o] coordinates {(38,78)(49,52)(58,176)(68,108)(88,107)(152,211)(154,224)(156,263)(156,169)(186,359)(253,253)(271,524)(334,1245)(409,853)(482,941)(626,632)(976,1009)(1386,1857)(1451,4812)(2025,16225)};
+\addlegendentry{test, 20}
+\end{axis}
+\end{tikzpicture}

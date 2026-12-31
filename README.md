@@ -6,7 +6,7 @@
 
 ## Результаты (2026-12-31)
 
-Отчёт для курса NLP: **[nlp_report.pdf](docs/nlp_report/nlp_report.pdf)**. Гипотезы и планы записаны до запуска.
+Отчёт для курса NLP: **[nlp_report.pdf](docs/nlp_report/nlp_report.pdf)**, английская версия: **[nlp_report_en.pdf](docs/nlp_report/nlp_report_en.pdf)**. Гипотезы и планы записаны до запуска.
 
 ### Сравнение с опубликованными результатами
 

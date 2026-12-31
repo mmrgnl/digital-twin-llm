@@ -1,0 +1,38 @@
+% English version of ../chain.tex (made by experiments/report_figures.py), labels translated
+\begin{tikzpicture}[font=\scriptsize,s/.style={draw,circle,minimum size=7mm,inner sep=0pt},h/.style={s,fill=orange!55},a/.style={-{Latex[length=1.6mm]},gray!80!black}]
+\node[h] (Part0001) at (0.00,1.725) {P1};
+\node[h] (Part0002) at (0.00,0.575) {P2};
+\node[h] (Part0003) at (0.00,-0.575) {P3};
+\node[s] (Part0004) at (0.00,-1.725) {P4};
+\node[s] (Manuf0001) at (1.45,1.150) {A1};
+\node[s] (Manuf0002) at (1.45,0.000) {A2};
+\node[s] (Part0005) at (1.45,-1.150) {P5};
+\node[s] (Trans0001) at (2.90,1.725) {T1};
+\node[s] (Trans0004) at (2.90,0.575) {T4};
+\node[s] (Trans0002) at (2.90,-0.575) {T2};
+\node[s] (Trans0003) at (2.90,-1.725) {T3};
+\node[s] (Manuf0003) at (4.35,1.150) {A3};
+\node[h] (Dist0001) at (4.35,0.000) {C1};
+\node[h] (Manuf0004) at (4.35,-1.150) {A4};
+\node[h] (Dist0002) at (5.80,1.150) {C2};
+\node[h] (Dist0003) at (5.80,0.000) {C3};
+\node[h] (Dist0004) at (5.80,-1.150) {C4};
+\draw[a] (Manuf0001) -- (Trans0001);
+\draw[a] (Manuf0002) -- (Trans0004);
+\draw[a] (Manuf0003) -- (Dist0002);
+\draw[a] (Manuf0004) -- (Dist0003);
+\draw[a] (Manuf0004) -- (Dist0004);
+\draw[a] (Part0001) -- (Manuf0001);
+\draw[a] (Part0002) -- (Manuf0001);
+\draw[a] (Part0002) -- (Manuf0002);
+\draw[a] (Part0003) -- (Manuf0001);
+\draw[a] (Part0003) -- (Manuf0002);
+\draw[a] (Part0004) -- (Manuf0002);
+\draw[a] (Part0005) -- (Trans0002);
+\draw[a] (Part0005) -- (Trans0003);
+\draw[a] (Trans0001) -- (Manuf0003);
+\draw[a] (Trans0002) -- (Manuf0003);
+\draw[a] (Trans0003) -- (Manuf0004);
+\draw[a] (Trans0004) -- (Dist0001);
+\draw[a] (Trans0004) -- (Manuf0004);
+\end{tikzpicture}
