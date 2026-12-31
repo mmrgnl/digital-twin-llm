@@ -473,8 +473,8 @@ MAMO ComplexLP & 93.1\% \citep{zhang2026} & 92.7\% & not higher \\
  & Reproduction, \% & Improvement, \% & Gap, \% & Evaluations \\
 Method & (20 chains) & (15 chains) & mean / med. & median \\
 \midrule
-Agent, Sonnet~5.5 & \textbf{20.4} \ci{8.8}{33.3} & 43.3 \ci{20.0}{66.7} & 14.9 / 4.7 & 2 \\
-Agent, Haiku~5.5 & 15.4 \ci{4.6}{28.7} & 41.1 \ci{21.7}{60.6} & 17.6 / 11.5 & 4 \\
+Agent, Sonnet~5.5 & \textbf{20.4} \ci{8.8}{33.3} & 43.3 \ci{20.0}{66.7} & 14.9 / 4.7 & 2.5 \\
+Agent, Haiku~5.5 & 15.4 \ci{4.6}{28.7} & 41.1 \ci{21.7}{60.6} & 17.6 / 11.5 & 3.5 \\
 \midrule
 Coordinate descent & 3.8 \ci{0.0}{11.2} & 15.0 \ci{0.0}{31.7} & 32.8 / 34.7 & 30 \\
 Simulated annealing & 3.8 \ci{0.0}{11.2} & 7.2 \ci{0.0}{18.3} & 40.3 / 42.7 & 30 \\
@@ -639,10 +639,11 @@ Haiku~5.5, nothing known & 5.0 \ci{0.0}{14.2} & 29.8 \ci{14.3}{46.4} & 26.0 & 7 
 Haiku~5.5, form of the formula known & 5.8 \ci{0.0}{15.0} & 22.6 \ci{9.5}{38.1} & 30.0 & 3 \\
 \midrule
 Coordinate descent & 5.0 \ci{0.0}{15.0} & 20.2 \ci{4.8}{39.3} & 31.2 & 30 \\
+Relaxation rounding$^{*}$ & \textbf{20.0} \ci{7.2}{35.6} & \textbf{69.0} \ci{46.8}{89.3} & \textbf{1.9} & 14 \\
 \bottomrule
 \end{tabular}
 \end{fitbox}
-\caption{The hidden-cost experiment. The gap and the number of evaluations are given for the original formulation.}
+\caption{The hidden-cost experiment. The gap and the number of evaluations are given for the original formulation. $^{*}$The method sees the whole model, including the cost hidden from the agents.}
 \label{tab:hidden}
 \end{table}
 
@@ -712,7 +713,7 @@ The problems are open, there is one repetition and no correction for the number 
 \label{sec:hospital}
 \textbf{In short.} The agent improves an initial schedule and cannot submit it until it has used all 30 evaluations. We check whether it beats heuristics with the same budget.
 
-The agent follows approach~2 (Section~\ref{sec:agent2}); the set is described in Section~\ref{sec:hospital-data}. The rules were written down before the run. Hypotheses: H1, the gap to the optimum is at most 5\% in more than half of the problems; H2, the same on hard problems in more than 20\%; H3, the mean gap is smaller than that of the best simple method. A problem is considered hard if the best of 30 randomized greedy schedules is more than 5\% worse than the optimum; this label was computed before the agents were run.
+The agent follows approach~2 (Section~\ref{sec:agent2}); the set is described in Section~\ref{sec:hospital-data}. The rules were written down before the run. Hypotheses: H1, the gap to the optimum is at most 5\% in more than half of the problems; H2, the same on hard problems in more than 20\%; H3, the mean gap is smaller than that of the best simple method. A problem is considered hard if the best of 30 randomized greedy schedules is more than 5\% worse than the optimum; this label was computed before the agents were run. A gap above 100\% counts as 100\%; this rule was also written down before the run.
 
 \paragraph{First test.} 40 problems, Haiku~5.5 and Sonnet~5.5, two repetitions each, 160 episodes (Table~\ref{tab:hospital}).
 
@@ -785,8 +786,8 @@ Sonnet~5.5 & 3.4 pp \ci{0.5}{6.6}, $p = 0.0133$ & $p = 0.0058$ & $p = 0.0002$ \\
 
 \textbf{All hypotheses were confirmed for both models} (Table~\ref{tab:hyphosp}; the course of the search is shown in Fig.~\ref{fig:search}).
 \begin{itemize}
-\item \textbf{Opus~5.6} is better than the greedy method on 57 problems out of 60, equal to it on two and worse on one. The advantage remains even against the best of three runs of the greedy method: 8.8 percentage points \ci{5.4}{12.7}. All three hypotheses also pass a correction for all 39 checks in six tests.
-\item \textbf{Sonnet~5.5} wins thanks to the hard problems: a gap of 10.2\% against 18.0\% for the greedy method, while on the others it is 4.1\% against 2.5\%. The result is not robust: without the single most favourable problem $p = 0.026$, and against three runs of the greedy method the advantage is not proven.
+\item \textbf{Opus~5.6} is better than the greedy method on 57 problems out of 60, equal to it on two and worse on one. The advantage remains even against the best of three runs of the greedy method: 8.8 percentage points \ci{5.4}{12.7}. All three hypotheses also pass a correction for all 39 checks in six tests. Capping the gap does not affect its result.
+\item \textbf{Sonnet~5.5} wins thanks to the hard problems: a gap of 10.2\% against 18.0\% for the greedy method, while on the others it is 4.1\% against 2.5\%. The result is not robust: if the gap is not capped at 100\%, $p = 0.034$ and the threshold of $0.025$ is not met (mean gap 7.7\% instead of 7.3\%); without the single most favourable problem $p = 0.026$, and against three runs of the greedy method the advantage is not proven.
 \item \textbf{The difference between the models} is visible in the course of the search: 5\% of the variants are infeasible for Opus~5.6 and 32\% for Sonnet~5.5. The effort level of the models differed (\texttt{high} and \texttt{medium}, as the environment launched them), so the contribution of the model itself was not measured separately.
 \end{itemize}
 An exact solver finds the optimum on all these problems, so the agent does not surpass it.
@@ -833,7 +834,7 @@ ORPilot \citep{xie2026} & --- & 75.0 & --- \\
 \bottomrule
 \end{tabular}
 \end{fitbox}
-\caption{Solving problems described in words. Not all other works state their file versions and tolerances, so the comparison is approximate. On MAMO ComplexLP we have 178 problems (without the tuning ones), \citet{zhang2026} have 203.}
+\caption{Solving problems described in words. Not all other works state their file versions and tolerances, so the comparison is approximate. For OptSkills on OptMATH we take the mean of three runs, 62.05\%; the main table of their paper gives 61.45\%. On MAMO ComplexLP we have 178 problems (without the tuning ones), \citet{zhang2026} have 203.}
 \label{tab:optmodel}
 \end{table}
 
