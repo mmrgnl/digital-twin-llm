@@ -41,9 +41,9 @@ We take problems whose best solution can be computed. The main one is the placem
 What makes our work different:
 \begin{itemize}
 \item \textbf{The agent searches for the solution itself.} In the main experiments it neither writes code for an optimizer nor calls one; it proposes values of the variables and sees how they are evaluated.
-\item \textbf{Comparison with the optimum.} We computed the reference solutions with our own exact solver. Where optimality is not proven, we say so.
+\item \textbf{Comparison with the optimum.} The reference solutions are taken from publications or computed with exact solvers. Where optimality is not proven, we say so.
 \item \textbf{Held-out testing.} The prompt, the plan and the hypotheses were fixed before the first run on the test set. For every chain we added modified copies that the model could not have seen in training, and the hospital problems were created from scratch.
-\item \textbf{Equal evaluation limit.} The main comparison with simple methods that use no language model has a limit of 30 evaluations.
+\item \textbf{Equal evaluation limit.} In the main comparison, the simple methods without a language model have the same limit of 30 evaluations.
 \end{itemize}
 
 \subsection{Team}
@@ -59,7 +59,7 @@ What makes our work different:
 \label{sec:related}
 \paragraph{Exact methods for our problem.} The guaranteed-service model for safety stock was developed by \citet{graves2000}, who proposed an algorithm for tree networks. \citet{humair2011} considered general acyclic networks. \citet{blaettchen2026} proposed a sequence of linear programs and report that even the simplest of them gave the optimum on all the real chains they tested. \citet{moncayo2026} published solutions of the Gurobi optimizer for all 38 Willems chains; for some chains a gap remained between the solution and the proven bound. These are the solutions we compare the agent with. Costs from other papers are not directly comparable because the formulations differ.
 
-\paragraph{A language model writes a model for an optimizer.} OptiGuide \citep{li2023} translates a manager's questions into queries to a supply chain optimizer and explains the answers. OptiMUS \citep{ahmaditeshnizi2024} builds a model and code from the text of a problem; the authors report an advantage over previous methods of more than 20\% on easy sets and 30\% on hard ones. ORLM \citep{huang2025} trains open models for this purpose. SIRL \citep{chen2025} uses the solver's answer as a training reward. In all these works the solution is found by an optimizer, not by a language model. The problem is not closed yet: in the comparison by \citet{zhang2026} the best models correctly solve 60.2\% of the OptMATH set \citep{lu2025} and 67.0\% of the IndustryOR set, while the ORPilot agent \citep{xie2026} reports 75\% on IndustryOR. The sets themselves also make accuracy hard to judge: \citet{zhang2025optimind} estimate that 50\% of the original IndustryOR problems and 41\% of the OptMATH problems need corrections or clarifications.
+\paragraph{A language model writes a model for an optimizer.} OptiGuide \citep{li2023} translates a manager's questions into queries to a supply chain optimizer and explains the answers. OptiMUS \citep{ahmaditeshnizi2024} builds a model and code from the text of a problem; the authors report an advantage over previous methods of more than 20\% on easy sets and 30\% on hard ones. ORLM \citep{huang2025} trains open models for this purpose. SIRL \citep{chen2025} uses the solver's answer as a training reward. In all these works the solution is found by an optimizer, not by a language model. The problem is not solved yet: in the comparison by \citet{zhang2026} the best models correctly solve 60.2\% of the OptMATH set \citep{lu2025} and 67.0\% of the IndustryOR set, while the ORPilot agent \citep{xie2026} reports 75\% on IndustryOR. The sets themselves also make accuracy hard to judge: \citet{zhang2025optimind} estimate that 50\% of the original IndustryOR problems and 41\% of the OptMATH problems need corrections or clarifications.
 
 \paragraph{A language model searches for a solution.} In OPRO \citep{yang2024} the model sees past solutions with their scores and proposes new ones; the method is demonstrated on linear regression, the travelling salesman problem and prompt selection, where the gain reaches 8\% on GSM8K and 50\% on Big-Bench Hard. This is the scheme closest to ours. FunSearch \citep{romera2023} and ReEvo \citep{ye2024} search not for a solution but for a program or heuristic that builds one. The strongest result of this kind known to us was obtained by \citet{lajci2026}: a Claude Code agent running Opus~5.5 wrote solvers for the IHTC-2024 competition and improved the best known results on 51 problems out of 60. We take the formulation of the same competition but our own small problems, and we test something else: whether the model can choose days, rooms and operating theatres itself, without writing a solver.
 
@@ -99,7 +99,7 @@ We compare three ways of using a language model (Table~\ref{tab:approaches}) wit
 Approach & Problems & What the model does & What the program does \\
 \midrule
 1. Free search (\ref{sec:agent}) & inventory, assembly line & reads the graph, proposes a solution, decides itself when to stop & checks the solution and computes its cost, up to 30 times \\ \addlinespace[2pt]
-2. Search without early submission (\ref{sec:agent2}) & hospital & improves a ready schedule with batches of variants & the same, assigns nurses, does not accept a submission before 30 evaluations \\ \addlinespace[2pt]
+2. Search without early submission (\ref{sec:agent2}) & hospital & improves an initial schedule with batches of variants & the same, assigns nurses, does not accept a submission before 30 evaluations \\ \addlinespace[2pt]
 3. Program for a solver (\ref{sec:agent3}) & problems described in words & builds a mathematical model and writes code & runs the code; the solver finds the optimum \\
 \bottomrule
 \end{tabularx}
@@ -109,12 +109,12 @@ Approach & Problems & What the model does & What the program does \\
 
 \subsection{The Inventory Problem}
 \label{sec:gsm}
-A supply chain is given by a directed acyclic graph: its nodes are stages (procurement, assembly, warehouse) and its edges $E$ show the movement of goods. Stage $j$ has a duration $T_j$. Two integer times must be chosen: $SI_j$, the time within which the stage receives everything from its suppliers, and $S_j$, the time within which it promises to pass the goods on. The longer the time $\tau_j$ that has to be covered by stock, the more expensive the stock:
+A supply chain is given by a directed acyclic graph: its nodes are stages (procurement, assembly, warehouse) and its edges $E$ show the movement of goods. Stage $j$ has a duration $T_j$. Two integer service times must be chosen: $SI_j$, the time within which the stage receives everything from its suppliers, and $S_j$, the time within which it promises to pass the goods on. The longer the time $\tau_j$ that has to be covered by stock, the more expensive the stock:
 \begin{equation}
 \min \sum_j c_j\sqrt{\tau_j},\qquad \tau_j = SI_j + T_j - S_j \ge 0,
 \label{eq:cost}
 \end{equation}
-subject to $S_i \le SI_j$ for every edge $(i,j)\in E$, $SI_j = 0$ for the initial stages and $S_j \le s_j^{\max}$ for customer-facing stages. The coefficient $c_j = 0.2\,z\,C_j\sigma_j$ depends on the cumulative cost of the goods $C_j$, the cumulative demand deviation $\sigma_j$ and the quantile $z$ for the given service level.
+subject to $S_i \le SI_j$ for every edge $(i,j)\in E$, $SI_j = 0$ for the initial stages and $S_j \le s_j^{\max}$ for customer-facing stages. The coefficient $c_j = 0.2\,z\,C_j\sigma_j$ depends on the cumulative cost of the goods $C_j$, the cumulative standard deviation of demand $\sigma_j$ and the quantile $z$ for the given service level.
 
 \subsection{Two Formulations}
 While examining the code of \citet{moncayo2023}, we found a constraint that is absent from the original model: for stages with suppliers, the time $\tau_j$ is additionally bounded from above by $M_j - T_j$, where $M_j$ is the length of the longest path up to and including the stage. In addition, on three chains the cumulative cost is computed in the wrong order. We therefore use two formulations:
@@ -216,7 +216,7 @@ The same approach, with the full agent and its own evaluator, is applied to asse
 \label{sec:agent2}
 In approach~1 the agents spent a small part of their evaluations and read the data one stage at a time. For hospital scheduling we changed four things:
 \begin{itemize}
-\item \textbf{the whole problem in one call:} data, rules, penalty weights and a ready greedy schedule from which the search starts;
+\item \textbf{the whole problem in one call:} data, rules, penalty weights and an initial greedy schedule from which the search starts;
 \item \textbf{batch evaluation:} up to 10 variants per call; each variant is a list of changes to the best solution found and uses one evaluation;
 \item \textbf{no early submission:} the server does not accept a solution until all 30 evaluations are used;
 \item \textbf{search advice in the prompt:} look at the largest sources of penalty, change related patients together, do not repeat what has been tested.
@@ -273,7 +273,7 @@ The problem is described in Section~\ref{sec:gsm}: if a stage promises to delive
 \label{fig:sizes}
 \end{figure}
 
-\paragraph{Modified copies.} For every chain we created copies with the same graph structure. Costs and demand deviations are multiplied by random factors (between 0.5 and 2), durations by factors from 0.7 to 1.4, and customer times are shifted by at most 2. Stage names are replaced with neutral ones and the row order is shuffled. The factors are independent across stages: a common factor would not change the optimal solution. A copy was discarded if the solution of the original chain remained the best one in it, or if the simplest solution was less than 5\% worse than the best. If no suitable copy was found in six attempts, the condition was relaxed (3 copies out of 60 in the test part). For the control copies only feasibility was checked.
+\paragraph{Modified copies.} For every chain we created copies with the same graph structure. Costs and standard deviations of demand are multiplied by random factors (between 0.5 and 2), durations by factors from 0.7 to 1.4, and customer service times are shifted by at most 2. Stage names are replaced with neutral ones and the row order is shuffled. The factors are independent across stages: a common factor would not change the optimal solution. A copy was discarded if the solution of the original chain remained the best one in it, or if the simplest solution was less than 5\% worse than the best. If no suitable copy was found in six attempts, the condition was relaxed (3 copies out of 60 in the test part). For the control copies only feasibility was checked.
 
 \paragraph{Split.} A chain and all its copies are always in the same part (Table~\ref{tab:data}). The split and the checksums were fixed before the first agent run on the test set. Two control chains are not used in the conclusions.
 
@@ -376,7 +376,7 @@ Experiment & Question it answers & Data & Outcome \\
 \midrule
 Exact method (\ref{sec:willems-exact}) & What is the true optimum, and how close are the published solutions to it? & 38 chains & The optimum is proven everywhere; on 11 chains it is cheaper than the published solution \\ \addlinespace[2pt]
 Main (\ref{sec:main}) & Can the agent itself find an optimizer-level solution? & 20 chains and 60 copies, 353 episodes & No: 15--20\% of cases. The agent stops early \\ \addlinespace[2pt]
-Hidden cost (\ref{sec:hidden}) & Will it search longer if it cannot compute the answer itself? & 60 new copies, 768 episodes & Hardly: it uses a quarter of the evaluations \\ \addlinespace[2pt]
+Hidden cost (\ref{sec:hidden}) & Will it search longer if it cannot compute the answer itself? & 60 new copies, 768 episodes & Hardly: it uses at most a quarter of the evaluations \\ \addlinespace[2pt]
 Assembly line (\ref{sec:line}) & Is it the same on another problem? & 88 problems, 352 episodes & Yes, the behaviour is the same \\ \addlinespace[2pt]
 Hospital, two tests (\ref{sec:hospital}) & Does a ban on early submission help? & 40 and 60 problems, 400 episodes & Yes: Sonnet~5.5 and Opus~5.6 beat the tested heuristics, Opus~5.6 is almost at the optimum; not proven for Haiku~5.5 \\ \addlinespace[2pt]
 The ban alone (\ref{sec:hospital}) & Is it really the ban? & 20 problems, 160 episodes & For Sonnet~5.5 yes; Opus~5.6 uses all evaluations anyway \\ \addlinespace[2pt]
@@ -405,7 +405,7 @@ The models in all experiments are Claude Haiku~5.5 (\texttt{claude-haiku-5-5}), 
 \label{sec:baselines}
 The main agent variants and the simple methods used for comparison start with the same information about the chain and get up to 30 evaluations; one separate agent variant gets a single evaluation. The settings of the simple methods were selected on the tuning part and checked on validation.
 \begin{itemize}
-\item \textbf{Coordinate descent:} changes one time at a time, gradually reducing the step. It was the best simple method on validation, so it is the one compared in H3.
+\item \textbf{Coordinate descent:} changes one service time at a time, gradually reducing the step. On validation it was the best of the simple methods that do not see the whole model, so it is the one compared in H3.
 \item \textbf{Simulated annealing} and \textbf{random search}.
 \item \textbf{Simple rules:} stock everywhere or only at customer-facing stages.
 \item \textbf{Local search:} edits of one stage or of a group of neighbouring stages, three versions.
@@ -452,14 +452,14 @@ Willems, 38 chains & Gurobi: status \texttt{OPTIMAL} on 14 \citep{moncayo2023} &
 \legend{Opus~5.6,Sonnet~5.5,heuristic}
 \end{axis}
 \end{tikzpicture}
-\caption{The model searches for a solution itself: mean gap to the optimum, lower is better. The heuristic is the best simple method with the same limit of 30 evaluations: randomized greedy construction for the hospital, coordinate descent for the chains. The probe on chains used open problems (Section~\ref{sec:opus-probe}).}
+\caption{The model searches for a solution itself: mean gap to the optimum, lower is better. The heuristic is the best simple method with the same limit of 30 evaluations, excluding relaxation rounding, which sees the whole model: randomized greedy construction for the hospital, coordinate descent for the chains. The probe on chains used open problems (Section~\ref{sec:opus-probe}).}
 \label{fig:main}
 \end{figure}
 
 \begin{itemize}
 \item \textbf{OptMATH and IndustryOR (Section~\ref{sec:optmodel}).} Our figures are higher than the published ones, but the difference is within random variation, so we do not claim superiority. On IndustryOR the model's memory adds to this (Section~\ref{sec:memory}).
 \item \textbf{Hospital (Section~\ref{sec:hospital}).} The language model searches for the patient schedule itself (Fig.~\ref{fig:main}); an exact solver is still better.
-\item \textbf{Willems (Section~\ref{sec:willems-exact}).} This is a result of the exact method, not of the language model. \citet{blaettchen2026} also reported the optimum on real chains, obtained with a different method.
+\item \textbf{Willems (Section~\ref{sec:willems-exact}).} This is a result of the exact method, not of the language model. \citet{blaettchen2026} also reported the optimum on real chains, obtained with a similar method.
 \end{itemize}
 
 \subsection{Main Comparison}
@@ -513,7 +513,7 @@ Haiku~5.5 & $p = 0.9999$ & $p = 0.030$ & $p = 0.031$ \\
 \label{tab:hyp}
 \end{table}
 
-In the share of successes the agent is comparable to relaxation rounding, but its mean gap is four to five times larger: good solutions alternate with ones far from the reference. The agent does not replace an exact optimizer.
+In the share of successes the agent is comparable to relaxation rounding, but its mean gap is four to five times larger (3.0--3.4 times against the proven optimum, Table~\ref{tab:proven}): good solutions alternate with ones far from the reference. The agent does not replace an exact optimizer.
 
 \subsection{Exact Method vs. Published Solutions on Willems}
 \label{sec:willems-exact}
@@ -646,9 +646,9 @@ Coordinate descent & 5.0 \ci{0.0}{15.0} & 20.2 \ci{4.8}{39.3} & 31.2 & 30 \\
 \label{tab:hidden}
 \end{table}
 
-The hypotheses were again not confirmed (Table~\ref{tab:hidden}). There were more evaluations, but still about a quarter of the budget. The best improvement result, Sonnet~5.5 with no information about the cost, gave $p = 0.047$ with $0.025$ required. After the results were opened we looked at the mean gap: for Sonnet~5.5 it is 7--10 percentage points smaller than for descent. This is a reason for a new test, not a confirmed conclusion.
+The hypotheses were again not confirmed (Table~\ref{tab:hidden}). In three of the four settings the median rose to 7 evaluations, which is still about a quarter of the budget; for Haiku~5.5 with the known form of the formula it is 3. The best improvement result, Sonnet~5.5 with no information about the cost, gave $p = 0.047$ with $0.025$ required. After the results were opened we looked at the mean gap: for Sonnet~5.5 it is 7--10 percentage points smaller than for descent. This is a reason for a new test, not a confirmed conclusion.
 
-\subsection{Examples of the Agent's Output}
+\subsection{Examples of Agent Runs}
 The examples in Table~\ref{tab:ex} are taken from the tuning part because we do not disclose results for individual test chains. The agent may almost reach the optimum in five evaluations, or it may stop after the second one, as in Table~\ref{tab:trace}.
 \begin{table}[!htb]
 \centering\small
@@ -710,7 +710,7 @@ The problems are open, there is one repetition and no correction for the number 
 
 \subsection{Third Problem: Hospital Scheduling}
 \label{sec:hospital}
-\textbf{In short.} The agent improves a ready schedule and cannot submit it until it has used all 30 evaluations. We check whether it beats heuristics with the same budget.
+\textbf{In short.} The agent improves an initial schedule and cannot submit it until it has used all 30 evaluations. We check whether it beats heuristics with the same budget.
 
 The agent follows approach~2 (Section~\ref{sec:agent2}); the set is described in Section~\ref{sec:hospital-data}. The rules were written down before the run. Hypotheses: H1, the gap to the optimum is at most 5\% in more than half of the problems; H2, the same on hard problems in more than 20\%; H3, the mean gap is smaller than that of the best simple method. A problem is considered hard if the best of 30 randomized greedy schedules is more than 5\% worse than the optimum; this label was computed before the agents were run.
 
@@ -726,7 +726,7 @@ Method & \shortstack{Gap to the\\optimum, \%} & \shortstack{Gap\\$\le 5\%$} & \s
 Sonnet~5.5 & \textbf{7.2} \ci{4.6}{10.4} & 57.5 & 40.9 & 21.2 \\
 Haiku~5.5 & 9.6 \ci{6.7}{12.8} & 51.2 & 36.4 & 20.0 \\
 Randomized greedy construction & 12.6 \ci{7.8}{18.7} & 45.8 & 6.1 & 15.0 \\
-Ready start & 30.1 \ci{22.6}{38.2} & 0 & 0 & 0 \\
+Initial schedule & 30.1 \ci{22.6}{38.2} & 0 & 0 & 0 \\
 \bottomrule
 \end{tabular}
 \end{fitbox}
@@ -752,7 +752,7 @@ Randomized greedy construction & 10.8 \ci{7.2}{15.1} & 51.1 & 18.8 & 3.9 \\
 Random search & 16.8 \ci{13.5}{20.3} & 17.2 & 6.2 & 0.6 \\
 Local search & 23.1 \ci{18.3}{28.4} & 10.0 & 6.2 & 1.1 \\
 Simulated annealing & 23.4 \ci{18.7}{28.6} & 9.4 & 3.1 & 1.1 \\
-Ready start & 30.6 \ci{25.4}{36.3} & 0 & 0 & 0 \\
+Initial schedule & 30.6 \ci{25.4}{36.3} & 0 & 0 & 0 \\
 \bottomrule
 \end{tabular}
 \end{fitbox}
@@ -763,7 +763,7 @@ Ready start & 30.6 \ci{25.4}{36.3} & 0 & 0 & 0 \\
 \begin{figure}[!htb]
 \centering
 \input{figs/en/search}
-\caption{How the gap shrinks during the search: hospital, replication, mean over 60 problems. All methods start from the same schedule. With its very first edit Opus~5.6 reduces the gap from 30.6 to 7.1\%; the greedy method needs all 30 evaluations to reach 10.8\%. The figure was made after the test.}
+\caption{How the gap shrinks during the search: hospital, replication, mean over 60 problems. All methods shown start from the same schedule. With its very first edit Opus~5.6 reduces the gap from 30.6 to 7.1\%; the greedy method needs nearly all 30 evaluations to reach 10.8\%. The figure was made after the test.}
 \label{fig:search}
 \end{figure}
 
@@ -804,7 +804,7 @@ Without the ban & 6.8 \ci{3.6}{10.8} & 10.4 & 59.0 & 10.3 & 13.8 \\
 \bottomrule
 \end{tabular}
 \end{fitbox}
-\caption{The ban on early submission: 20 problems, 11 of them hard. The last shares are percentages of episodes.}
+\caption{The ban on early submission: 20 problems, 11 of them hard. The columns ``Gap $\le 5\%$'' and ``Exact optimum'' are percentages of episodes.}
 \label{tab:ban}
 \end{table}
 \textbf{The ban helps} (Table~\ref{tab:ban}): the gap is smaller by 2.6 percentage points \ci{0.4}{5.9}, $p = 0.010$ with a threshold of $0.025$. With the ban 13 problems are better, 4 worse and 3 equal. More than half of the mean gain comes from one problem (28.8 points); without it 1.2 points remain, $p = 0.021$, and without the two most favourable ones the criterion is no longer met ($p = 0.041$). One episode without the ban was excluded by the record check; if it is assigned the initial schedule, the conclusion is the same. The problems are open and had already been used to check the harness, so this is not a held-out test. An unrelated question from the chat reached 19 episodes with the ban and 14 without it.
@@ -853,8 +853,8 @@ ORPilot \citep{xie2026} & --- & 75.0 & --- \\
 \midrule
 Opus~5.6 with solver, \% & 68.7 \ci{61.0}{75.6} & 77.0 \ci{67.5}{84.8} \\
 Best found, \% & 62.05 & 75.0 \\
-$p$, published figure without error & 0.045 & 0.37 \\
-$p$, published figure with error & 0.12 & 0.43 \\
+$p$, published figure taken as exact & 0.045 & 0.37 \\
+$p$, published figure with sampling error & 0.12 & 0.43 \\
 \bottomrule
 \end{tabular}
 \end{fitbox}
@@ -882,11 +882,11 @@ Clear model error & 0 & 2 & 2 \\
 
 \textbf{Most often the mismatch comes from the data themselves.} In 24 scheduling problems it is not stated which operation is performed on which machine. In five transportation problems the reference is obtained only if the directions are reversed. This agrees with OptiMind, whose authors corrected both sets \citep{zhang2025optimind}. At the same time, the model almost never reported missing data and silently filled them in. The verdicts were given by Sonnet~5.6 and Opus~5.6 with checks by code, and they may have been more lenient towards a model of the same family. Correct answers were not examined in this way, so accuracy must not be recomputed from this table.
 
-A single answer gives almost the same quality as the variant with a solver, so the level reached is explained by the model itself rather than by our harness.
+A single answer gives almost the same quality as the variant with a solver, so the level reached is probably due to the model itself rather than to our harness.
 
 \subsection{Does the Model Remember the Answers?}
 \label{sec:memory}
-\textbf{In short.} All sets except the hospital one are published, and the model could have seen them in training. We asked the models for the answers without giving them the problem data (Table~\ref{tab:memory}).
+\textbf{In short.} All sets except the hospital one are published, and the model could have seen them in training. We asked the models for the answers without giving them the full statement (Table~\ref{tab:memory}).
 
 \paragraph{Why isolating the episodes is not enough.} Every episode ran in a separate call: the agent was given neither the references nor solutions from other episodes. For the problems in words we checked the records of all 888 episodes: they contain no access to other data and no unrelated chat messages. This closes leakage through the context, but not through training. If a published problem and its answer were in the training texts, knowledge of it is stored in the model's weights and is available in every new call. It cannot be removed by the run settings; one can only estimate it with a separate check or use problems that are not publicly available. This is why we made modified copies for the chains and the assembly line and created the hospital problems ourselves. There are no copies for the problems in words, so only the check remains.
 
@@ -907,13 +907,13 @@ MAMO ComplexLP, 203 problems & --- & 10 & remembers a small part \\ \addlinespac
 Hospital & --- & --- & the problems were created by us in December 2026 and are not published \\
 \bottomrule
 \end{tabularx}
-\caption{Memory check: how many correct answers were given without the problem data. For chains an answer counted as correct with an error of up to 1\%. For the sets in words a correct answer or a verbatim continuation counted. Sonnet~5.5 was checked earlier and only on the assembly line: 15 correct answers out of 18 on Scholl, 0 of 9 on Otto.}
+\caption{Memory check: how many problems the model recalled without the full statement. For chains an answer counted as correct with an error of up to 1\%. For the sets in words a correct answer or a verbatim continuation counted (47 and 28 problems on IndustryOR, partly overlapping). Sonnet~5.5 was checked earlier and only on the assembly line: 15 correct answers out of 18 on Scholl, 0 of 9 on Otto.}
 \label{tab:memory}
 \end{table}
 
 \paragraph{What this means for our conclusions.}
 \begin{itemize}
-\item \textbf{Supply chains and the hospital: memory does not explain the result.} Haiku~5.5 and Opus~5.6 did not name the Willems optima (Sonnet~5.5 was not asked directly), and the copies and hospital problems are not publicly available. On the original chains reproduction is even lower than on the copies, by 8--9 percentage points (the intervals include zero). The only hint to the contrary: Sonnet~5.5 has 18 percentage points more improvements on the original chains \ci{0}{39}.
+\item \textbf{Supply chains and the hospital: memory does not explain the result.} Haiku~5.5 and Opus~5.6 did not name the optima of the 16 open Willems chains (Sonnet~5.5 was not asked directly), and the copies and hospital problems are not publicly available. On the original chains reproduction is even lower than on the copies, by 8--9 percentage points (the intervals include zero). The only hint to the contrary: Sonnet~5.5 has 18 percentage points more improvements on the original chains \ci{0}{39}.
 \item \textbf{IndustryOR: the result may be inflated by memory.} On the 56 problems the model remembered there are more correct answers than on the other 44 (Table~\ref{tab:memsplit}). On these 44 problems the accuracy is 68.2\%, which is below the 75\% of \citet{xie2026}, although that figure was computed on the full set. Therefore 77.0\% cannot be considered a clean estimate of the ability to solve new problems. The exact contribution of memory is unknown: the difference between the groups is itself not statistically proven ($p = 0.09$ with solver, $p = 0.05$ for a single answer, two-sided Fisher's test), and the remembered problems may also have been easier. We did not check the models from other works in this way.
 \item \textbf{OptMATH and MAMO.} There are no signs of memory on OptMATH. On MAMO 10 problems out of 203 were remembered, and without them the accuracy is almost the same, 92.3\%.
 \item \textbf{Assembly line.} Both Opus~5.6 and Sonnet~5.5 remember the numbers of stations for Scholl. This is not the assignment of operations itself, and the agent was not told the name of the problem, but memory could have suggested when to stop. In the probe Opus~5.6 also found the optimum on all 11 modified copies and on three Otto problems, which it does not remember.
@@ -960,7 +960,7 @@ We built a test bench in which a language model controls an enterprise digital t
 
 \textbf{The model searches for a solution itself.} On small hospital schedules Opus~5.6 almost reaches the optimum, and both it and Sonnet~5.5 are better than all the tested simple methods with the same evaluation limit. On supply chains and the assembly line Haiku~5.5 and Sonnet~5.5 did not cope: they stop searching early and read large graphs poorly. The cause appears to be the strength of the model rather than the approach: in the probe on open problems Opus~5.6 with the same prompt was close to the optimum. This has not yet been confirmed by a held-out test.
 
-\textbf{The exact method} proved the optimum on all 38 Willems chains and improved the published solutions on 11 of them. If a mathematical model already exists, an exact optimizer remains the best choice on all three production problems.
+\textbf{The exact method} proved the optimum on all 38 Willems chains and improved the published solutions on 11 of them. If a mathematical model already exists, an exact optimizer remains the best choice on all three planning problems.
 
 Next steps: a held-out test of Opus~5.6 on supply chains and the assembly line, reading data in batches, a comparison with stronger heuristics, and a repetition of the experiment with problems in words on cleaned and new sets that the model could not have seen.
 
